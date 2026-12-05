@@ -64,6 +64,11 @@ Wir wissen, dass wir richtig liegen, wenn wir **4 Wochen in Folge** die Picnic-B
 - [x] Portionen-Vorschlag beim Übernehmen: **Anzahl der an dem Tag anwesenden Mitglieder**, änderbar (Anwender, 2026-10-18).
 - [x] Kind darf das Kochen einer Woche **absagen** (z. B. Krankheit, Termin).
 - [x] Absage muss mit **Freitext begründet** werden; keine Bestätigung durch Eltern nötig (sie sehen sie im Wochenstatus).
+- [x] Rezept-Notizen (Anwender, 2026-12-05): **genau ein Beitrag je Person und Rezept**, angezeigt mit Autor und Datum der
+  letzten Änderung, höchstens **500 Zeichen**; nur der Autor schreibt oder ändert seinen Beitrag, **Eltern dürfen fremde
+  Beiträge löschen** (nicht bearbeiten).
+- [x] Rezept-Notizen sichtbar und schreibbar in **Rezeptansicht und Kochansicht** (REQ-MEAL-063), nicht in der
+  Rezeptauswahl; **kein eigenes Offline-Lesen** — sie verhalten sich wie die Rezeptansicht (Anwender, 2026-12-05).
 
 ---
 
@@ -107,6 +112,11 @@ Alle außer den fünf Familienmitgliedern (anderer Elternhaushalt, Großeltern, 
 - **Einkaufsliste:** führt Zutaten mit gleichem Namen und gleicher Einheit zusammen; keine Einheiten-Umrechnung.
 - **Kochtage:** Ein Kind kann nur an einem Tag kochen, an dem es in der Planwoche anwesend ist.
 - **Qualitätsregeln** (z. B. „enthält Gemüse“): zunächst durch Elternfreigabe geprüft, nicht automatisch.
+- **Rezept-Notizen:** Jedes Rezept hat einen gemeinsamen Notizbereich. Jedes Familienmitglied (auch Kinder) hat darin
+  höchstens einen eigenen Beitrag (Freitext, 1–500 Zeichen), den nur es selbst schreibt, überschreibt oder löscht.
+  Eltern dürfen fremde Beiträge löschen, aber nicht ändern. Notizen hängen am Rezept, nicht am Gericht: Beim Übernehmen
+  in ein Gericht werden sie nicht kopiert, die Kochansicht zeigt immer die aktuellen Notizen des Rezepts. Rezept ändern
+  lässt die Notizen stehen, Rezept löschen entfernt sie (ADR-0019).
 
 ### Anforderungen
 
@@ -304,6 +314,69 @@ Als kochendes Kind möchte ich zu meinem Gericht das Rezept mit Zubereitungsschr
 - Given ein Gericht, das aus einem Rezept mit Schritten übernommen wurde, When ich es öffne, Then kann ich die
   Zubereitungsschritte und die Zutaten mit den Mengen des Gerichts ansehen.
 
+#### Rezept-Notizen
+
+##### REQ-MEAL-064 Notizen zu einem Rezept ansehen
+Als Familienmitglied möchte ich beim Rezept die Hinweise der anderen lesen (z. B. „übrigens: weniger Salz nehmen“),
+damit Erfahrungen mit dem Rezept nicht verloren gehen.
+
+**Abnahmekriterien**
+- Given ein Rezept mit Beiträgen von zwei Familienmitgliedern, When ich die Rezeptansicht öffne, Then sehe ich unter dem
+  Rezept einen Notizbereich mit beiden Beiträgen, je mit Name des Autors und Datum der letzten Änderung, der zuletzt
+  geänderte zuerst.
+- Given ein Gericht, das aus diesem Rezept übernommen wurde, When ich es in der Kochansicht (REQ-MEAL-063) öffne, Then
+  sehe ich dieselben, aktuellen Beiträge.
+- Given ein Rezept ohne Beiträge, When ich es öffne, Then ist der Notizbereich leer und lädt zum Schreiben ein.
+- Given ich bin Kind, When ich ein Rezept öffne, Then sehe ich alle Beiträge (auch die der Eltern).
+- Given die Rezeptansicht ist nicht ladbar (kein Heimnetz), When ich sie öffne, Then gilt dasselbe wie für das Rezept
+  selbst — kein eigener Offline-Stand für Notizen.
+
+##### REQ-MEAL-065 Eigenen Beitrag schreiben und ändern
+Als Familienmitglied, auch als Kind, möchte ich zu einem Rezept meinen eigenen Hinweis schreiben und später ändern.
+
+**Abnahmekriterien**
+- Given ich habe zu einem Rezept noch keinen Beitrag, When ich einen Text eingebe und speichere, Then erscheint er für
+  alle als mein Beitrag mit heutigem Datum.
+- Given ich habe schon einen Beitrag, When ich ihn ändere und speichere, Then ersetzt der neue Text meinen Beitrag und
+  das Datum wird aktualisiert; es entsteht kein zweiter Beitrag.
+- Given ein leerer Text (nur Leerzeichen) oder mehr als 500 Zeichen, When ich speichere, Then wird der Fehler gemeldet
+  und nichts geändert.
+- Given ich schreibe in der Rezeptansicht oder in der Kochansicht, Then wirkt es gleich (derselbe Beitrag).
+
+##### REQ-MEAL-066 Eigenen Beitrag löschen
+Als Familienmitglied möchte ich meinen eigenen Beitrag wieder entfernen können.
+
+**Abnahmekriterien**
+- Given ich habe einen Beitrag, When ich ihn lösche und bestätige, Then ist er für alle verschwunden.
+- Given mein Beitrag wurde inzwischen schon gelöscht, When ich lösche, Then gilt das als erledigt (kein Fehler).
+
+##### REQ-MEAL-067 Nur den eigenen Beitrag bearbeiten
+Als Familienmitglied möchte ich mich darauf verlassen, dass niemand meinen Beitrag umschreibt.
+
+**Abnahmekriterien**
+- Given ein Beitrag einer anderen Person, When ich das Rezept ansehe, Then kann ich ihn nicht bearbeiten (kein
+  Bearbeiten-Element).
+- Given eine Anfrage an den Server, When sie einen Beitrag schreibt, Then gehört er immer dem angemeldeten Mitglied des
+  Geräts — einen fremden Beitrag zu schreiben ist über die API nicht möglich (ADR-0019).
+- Given ich bin Kind, When ich den Beitrag einer anderen Person löschen will, Then lehnt der Server mit 403 ab.
+
+##### REQ-MEAL-068 Fremde Beiträge löschen (Eltern)
+Als Elternteil möchte ich unpassende Beiträge anderer entfernen können, ohne ihren Text zu verändern.
+
+**Abnahmekriterien**
+- Given der Beitrag eines Kindes, When ich als Elternteil lösche und bestätige, Then ist er für alle verschwunden.
+- Given der Beitrag einer anderen Person, When ich als Elternteil das Rezept ansehe, Then kann ich ihn löschen, aber
+  nicht bearbeiten.
+
+##### REQ-MEAL-069 Notizen beim Ändern und Löschen des Rezepts
+Als Elternteil möchte ich, dass Notizen am Rezept hängen.
+
+**Abnahmekriterien**
+- Given ein Rezept mit Beiträgen, When ich es ändere (Name, Zutaten, Schritte), Then bleiben alle Beiträge unverändert.
+- Given ein Rezept mit Beiträgen, When ich es lösche, Then sind seine Beiträge ebenfalls gelöscht; Gerichte, die daraus
+  übernommen wurden, bleiben unverändert und zeigen keine Notizen mehr.
+- Given ich übernehme ein Rezept in ein Gericht (REQ-MEAL-062), Then werden keine Notizen ins Gericht kopiert.
+
 #### Einkaufsliste
 
 ##### REQ-MEAL-040 Einkaufsliste erzeugen
@@ -392,10 +465,13 @@ freigeben oder ablehnen kann.
 | Must | Rezeptsammlung, REWE-Import, Gericht aus Rezept (REQ-MEAL-060–062) | Kein Abtippen; richtige Mengen; Grundlage der Einkaufsliste (ADR-0012) |
 | Must | Einkaufsliste mit Zusammenführung (REQ-MEAL-040/041) | Grundlage für die Picnic-Bestellung |
 | Should | Rezept beim Kochen ansehen (REQ-MEAL-063) | Kinder kochen nach Rezept; Daten liegen ohnehin vor |
+| Should | Rezept-Notizen: lesen, eigenen Beitrag schreiben/löschen, Eltern-Moderation (REQ-MEAL-064–069) | Erfahrungen der Familie („weniger Salz“) am Rezept festhalten, ohne das Rezept zu ändern |
 | Must | Erinnerungen (REQ-MEAL-050–053) | Ersetzt das Hinterherlaufen (Kinder) und das Nachfragen nach Freigaben (Eltern) |
 | Later | Vorschläge der Kinder für Elterngerichte | Mitsprache — nach MVP |
 | Later | Einheiten-Umrechnung auf der Einkaufsliste (g/kg, ml/l) | Erst wenn Mischungen in der Praxis stören |
 | Later | Rezepte offline lesen | Gericht samt Zutaten ist schon offline sichtbar (ADR-0011) |
+| Later | Notiz-Hinweis in der Rezeptauswahl (z. B. Symbol mit Anzahl) | Erst wenn Notizen beim Auswählen fehlen |
+| Won't | Antworten, Reaktionen oder Verlauf zu Notizen | Ein Beitrag je Person genügt; kein Chat im Rezept |
 | Later | Automatische Qualitätsprüfung (z. B. Gemüse) | Erst wenn manuelle Freigabe Muster zeigt |
 | Later | Übergabe an Picnic (Home Assistant `picnic.add_product`) | Ziel, braucht strukturierte Zutaten + Produktzuordnung |
 | Later | Widget/Startbildschirm „Heute gibt es …“ | Vorhersehbarkeit fürs mittlere Kind weiter erhöhen |
@@ -469,7 +545,8 @@ stehen muss.
 | 5 | Rezeptsammlung | Rezepte mit strukturierten Zutaten, REWE-Import über die App, Gericht aus Rezept (REQ-MEAL-060–063, ADR-0012) — aufgeteilt in 5a Backend/API, 5b App (Rezepte, Auswahl, Ansicht) und 5c REWE-Import | complete | with 7 | 4 | 5a: `.claude/PRPs/plans/completed/rezeptsammlung-backend.plan.md` (Backend umgesetzt, Report: `.claude/PRPs/reports/rezeptsammlung-backend-report.md`); 5b: `.claude/PRPs/plans/completed/rezepte-app.plan.md` (umgesetzt, Report: `.claude/PRPs/reports/rezepte-app-report.md`); 5c: `.claude/PRPs/plans/completed/rezepte-import.plan.md` (umgesetzt und auf dem Gerät abgenommen; Report: `.claude/PRPs/reports/rezepte-import-report.md`) |
 | 6 | Einkaufsliste | Zusammengeführte Zutaten, ergänzen, abhaken (REQ-MEAL-040/041) — aufgeteilt in 6a Backend/API und 6b App | complete | with 7 | 5 | 6a umgesetzt (Bericht: `.claude/PRPs/reports/einkaufsliste-backend-report.md`); 6b umgesetzt (Bericht: `.claude/PRPs/reports/einkaufsliste-app-report.md`), Geräte-Abnahme 2026-10-24 durch den Anwender |
 | 7 | Erinnerungen | Lokale Erinnerungen, WhatsApp-Hinweis, Status-Sync, Freigabe-Hinweis für Eltern (REQ-MEAL-050–053) | complete | with 5, 6 | 4 | `.claude/PRPs/plans/completed/erinnerungen-app.plan.md`, Bericht: `.claude/PRPs/reports/erinnerungen-app-report.md`; Geräte-Abnahme 2026-10-24 durch den Anwender |
-| 8 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | pending | - | 6, 7 | - |
+| 8 | Rezept-Notizen | Gemeinsamer Notizbereich je Rezept, ein Beitrag je Person, nur eigener Beitrag änderbar, Eltern-Moderation (REQ-MEAL-064–069, ADR-0019) — aufgeteilt in 8a Backend/API und 8b App | in-progress | with 9 | 5 | 8a: `.claude/PRPs/plans/rezept-notizen-backend.plan.md` (geplant); 8b: `.claude/PRPs/plans/rezept-notizen-app.plan.md` (geplant, nach 8a) |
+| 9 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | pending | with 8 | 6, 7 | - |
 
 ### Phase Details
 
@@ -511,7 +588,16 @@ stehen muss.
 - **Scope**: Lokale Erinnerungen 72/48/24 h vor der Kind-Frist (auch nach Ablehnung), WhatsApp-Hinweis, Benachrichtigung bei Freigabe/Ablehnung (Kind) und neuer Einreichung (Eltern) per Hintergrund-Abgleich im Heimnetz; nur App, keine API-Änderung.
 - **Success signal**: Kinder erhalten Erinnerungen auch außer Haus pünktlich.
 
-**Phase 8: Pilot**
+**Phase 8: Rezept-Notizen**
+- **Goal**: Hinweise der Familie zu einem Rezept stehen am Rezept, für alle sichtbar.
+- **Scope**: 8a — OpenAPI zuerst (Notizen im Rezept-Abruf, eigener Beitrag schreiben/löschen, fremden Beitrag löschen
+  nur Eltern), Flyway-Migration `meal_recipe_notes`, Autor aus dem Geräte-Token, Integrationstests der Rechte.
+  8b — Notizbereich in Rezept- und Kochansicht (`RecipeScreen`), eigenen Beitrag schreiben/ändern/löschen, Eltern
+  löschen fremde Beiträge.
+- **Success signal**: Ein Kind schreibt zu einem Lieblingsrezept einen Hinweis, alle sehen ihn beim nächsten Kochen;
+  ein fremder Beitrag lässt sich weder in der App noch über die API ändern.
+
+**Phase 9: Pilot**
 - **Goal**: Hypothese prüfen.
 - **Scope**: 4 Wochen Echtbetrieb, wöchentliche Notiz „Rückfrage ja/nein“.
 - **Success signal**: 4 Wochen in Folge ohne Rückfrage bestellt.
@@ -522,6 +608,8 @@ Phase 2 (reine Domänenlogik Anwesenheit/Fristen) und Phase 3 (Plananzeige/Elter
 des Moduls und können parallel laufen. Phase 6 (Einkaufsliste) braucht die strukturierten Zutaten und Portionen aus
 Phase 5 und folgt ihr deshalb. Phase 7 (Erinnerungen, Android-lastig) hängt nur an Phase 4 und kann parallel zu 5 und 6
 laufen — Achtung: 5b und 7 ändern beide die App; nicht gleichzeitig dieselben Dateien bearbeiten.
+Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann während des Pilotbetriebs (Phase 9) laufen.
+8b braucht den API-Vertrag aus 8a (generierter Client); 8b kann beginnen, sobald `api/openapi.yaml` aus 8a gemergt ist.
 
 ---
 
@@ -547,6 +635,13 @@ laufen — Achtung: 5b und 7 ändern beide die App; nicht gleichzeitig dieselben
 | Eigenmarken beim Import (2026-10-18) | Bekannte Marken-Präfixe entfernen („REWE Bio“, „REWE Beste Wahl“, „ja!“, „REWE“) | Namen unverändert übernehmen | Allgemeine Namen lesen sich besser, lassen sich zusammenführen und später bei Picnic finden |
 | Gericht aus Rezept (2026-10-18) | Kopie, umgerechnet auf Portionen | Live-Verknüpfung | Rezeptänderungen dürfen freigegebene Gerichte nicht verändern |
 | Absage | Kind darf mit Freitext-Begründung absagen, ohne Elternbestätigung | Nur Eltern; Bestätigung nötig | Krankheit/Termine kommen vor; Eltern sehen Begründung |
+| Notizen: Anzahl (2026-12-05) | Genau ein Beitrag je Person und Rezept | Mehrere Notizen je Person (Kommentare) | Übersichtlich (höchstens fünf Beiträge); „überschreiben“ war der Wunsch |
+| Notizen: Rechte (2026-12-05) | Nur der Autor schreibt/ändert; Eltern dürfen fremde Beiträge löschen, nicht ändern (ADR-0019) | Keine Moderation; Eltern dürfen auch ändern | Autorschaft bleibt ehrlich, Unpassendes kann trotzdem weg |
+| Notizen: Anzeige (2026-12-05) | Autor + Datum der letzten Änderung, max. 500 Zeichen | Nur Autor; 2000 Zeichen | Kurze Hinweise, Aktualität erkennbar |
+| Notizen: Ort (2026-12-05) | Rezeptansicht und Kochansicht, dort auch schreibbar | Zusätzlich Rezeptauswahl | Beim Kochen fällt der Hinweis an; Auswahlliste bleibt schlank (Later) |
+| Notizen: Offline (2026-12-05) | Wie die Rezeptansicht, kein eigener Offline-Stand | Notizen dauerhaft lokal speichern | „Rezepte offline lesen“ bleibt im Backlog; Notizen ohne Rezept wenig wert |
+| Notizen: Bindung (2026-12-05) | Am Rezept, nicht ins Gericht kopiert; mit dem Rezept gelöscht | Kopie ins Gericht | Kochansicht zeigt immer den aktuellen Stand; keine verwaisten Notizen |
+| Phase 8 (2026-12-05) | Rezept-Notizen als Phase 8, Pilot rückt auf Phase 9 | Notizen als Phase 9 | Vorgabe Anwender |
 
 ---
 
@@ -578,6 +673,7 @@ laufen — Achtung: 5b und 7 ändern beide die App; nicht gleichzeitig dieselben
 - Vorschläge der Kinder für Elterngerichte (Mitsprache).
 - ~~Rezeptsammlung; Gericht und Zutaten aus hinterlegten Rezepten übernehmen; strukturierte Zutaten.~~ → Phase 5.
 - Einheiten-Umrechnung auf der Einkaufsliste; Rezepte offline lesen.
+- Notiz-Hinweis in der Rezeptauswahl (Symbol mit Anzahl der Beiträge).
 - Automatische Qualitätsprüfung (z. B. „enthält Gemüse“).
 - Picnic-Übergabe der Einkaufsliste über Home Assistant.
 - Widget/Startbildschirm „Heute gibt es …“.
@@ -585,5 +681,5 @@ laufen — Achtung: 5b und 7 ändern beide die App; nicht gleichzeitig dieselben
 
 ---
 
-*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012)*
+*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019)*
 *Status: DRAFT - needs validation*
