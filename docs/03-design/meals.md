@@ -3,7 +3,7 @@
 ## Abgedeckte Anforderungen
 
 REQ-MEAL-010, REQ-MEAL-011, REQ-MEAL-012, REQ-MEAL-013 (Phase 2), REQ-MEAL-001, REQ-MEAL-032 und – auf der App-Seite
-(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
+(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
 Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md).
 Fristen ohne Fernzugriff: [ADR-0007](../02-architecture/adr/0007-meal-deadlines-without-remote-access.md).
 Die Eltern-UI in der App (Phase 2b) steht im Abschnitt „App-Seite (Phase 2b)“, Essensplan und Offline-Cache im Abschnitt
@@ -173,6 +173,34 @@ gelöscht wird (die API liefert dann `servings: null`; die Mengen stehen bereits
 
 Unit-Testfälle: `IngredientTest`, `RecipeRulesTest`, `RecipeServiceTest`, `MealPlanServiceTest`; Persistenz gegen echte SQLite
 (`ExposedRecipeRepositoryTest`, `ExposedMealPlanRepositoryTest`, `MealsMigrationV5Test`); Integration/Contract `MealsRecipeApiTest`.
+
+## Rezept-Notizen (Phase 8a)
+
+Architektur und Begründung: [ADR-0019](../02-architecture/adr/0019-recipe-notes-ownership.md). Phase 8a ist Backend/API; die
+Oberfläche folgt in Phase 8b.
+
+| Begriff | Definition |
+|---|---|
+| `RecipeNote` | `recipeId`, `author` (Mitglied), `text`, `updatedAt`; höchstens ein Beitrag je `(recipe_id, member_id)` |
+
+| Thema | Regel |
+|---|---|
+| Text | getrimmt, 1–500 Zeichen, Zeilenumbrüche erlaubt, sonst 400 „Notiz muss zwischen 1 und 500 Zeichen lang sein“ |
+| Autor | immer das Mitglied des Geräte-Tokens; keine Route schreibt für ein anderes Mitglied |
+| Schreiben | `PUT …/notes/mine` legt an oder ersetzt (Upsert) und setzt `updatedAt` neu |
+| Löschen | idempotent: ohne vorhandenen Beitrag trotzdem 200 |
+| Fremden Beitrag löschen | nur Eltern, sonst 403 „Nur eigene Notizen oder Eltern“ |
+| Reihenfolge der Prüfungen | 403 → 400 → 404 |
+| Antwort | Schreib-/Löschrouten liefern die aktuelle Liste, zuletzt geändert zuerst (bei gleicher Zeit nach `memberId`) |
+| Rezept lesen/anlegen/ändern | `Recipe.notes`: GET/PUT aktuelle Notizen, POST `[]` |
+| Rezept ändern / löschen | ändern behält Notizen; löschen entfernt sie |
+| Gericht | keine Kopie der Notizen ins Gericht |
+| Logging | nur IDs, nie der Notiztext |
+
+DB-Tabelle `meal_recipe_notes` (V15): `recipe_id`, `member_id` (beide `ON DELETE CASCADE`), `text`, `updated_at`; PK `(recipe_id, member_id)`.
+
+Unit-Testfälle: `RecipeNoteServiceTest`; Persistenz gegen echte SQLite `ExposedRecipeNoteRepositoryTest`; Integration/Contract
+`MealsRecipeNoteApiTest`.
 
 ## Einkaufsliste (Phase 6a)
 

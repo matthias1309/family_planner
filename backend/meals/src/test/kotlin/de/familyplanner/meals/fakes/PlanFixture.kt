@@ -12,6 +12,7 @@ import de.familyplanner.meals.attendance.DeadlineSettingsService
 import de.familyplanner.meals.plan.Actor
 import de.familyplanner.meals.plan.Ingredient
 import de.familyplanner.meals.plan.MealPlanService
+import de.familyplanner.meals.recipe.RecipeNoteService
 import de.familyplanner.meals.recipe.RecipeService
 import de.familyplanner.meals.shopping.ShoppingListService
 import java.time.Instant
@@ -33,6 +34,7 @@ class PlanFixture(
     private var nextRecipeId = 0
     val mealPlan = MealPlanService(members, planRepository, attendance, recipeRepository, clock) { "dish-${++nextId}" }
     val recipes = RecipeService(recipeRepository, clock) { "recipe-${++nextRecipeId}" }
+    val recipeNotes = RecipeNoteService(InMemoryRecipeNoteRepository(recipeRepository), clock)
     val shopping = ShoppingListService(planRepository, shoppingRepository, clock) { "item-${++nextItemId}" }
 
     suspend fun parent(): Actor = Actor(members.create(aMember(role = Role.PARENT)).id, Role.PARENT)

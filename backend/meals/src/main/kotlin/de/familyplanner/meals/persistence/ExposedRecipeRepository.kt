@@ -84,6 +84,7 @@ class ExposedRecipeRepository(
     override suspend fun delete(id: RecipeId): Boolean =
         dbQuery(db) {
             MealDishesTable.update({ MealDishesTable.recipeId eq id.value }) { it[recipeId] = null }
+            MealRecipeNotesTable.deleteWhere { MealRecipeNotesTable.recipeId eq id.value }
             deleteContent(id)
             MealRecipesTable.deleteWhere { MealRecipesTable.id eq id.value } > 0
         }
