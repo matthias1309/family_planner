@@ -21,6 +21,8 @@ import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
 import de.familyplanner.android.feature.meals.fakes.carbonara
 import de.familyplanner.android.feature.meals.fakes.carbonaraSummary
+import de.familyplanner.android.feature.meals.fakes.noteOfAnna
+import de.familyplanner.android.feature.meals.fakes.noteOfBen
 import de.familyplanner.android.feature.meals.fakes.parentAnna
 import de.familyplanner.android.feature.meals.fakes.parentTom
 import de.familyplanner.android.feature.meals.fakes.quesadilla
@@ -422,5 +424,106 @@ class RecipeScreensTest {
 
         compose.onNodeWithText("Pizza").assertIsDisplayed()
         compose.onNodeWithText("Rezept ›").assertDoesNotExist()
+    }
+
+    // ---- Notizen ----
+
+    private val names = mapOf("p-1" to "Anna", "c-1" to "Ben")
+
+    private fun notesState(
+        ownMemberId: String,
+        isParent: Boolean,
+        vararg notes: de.familyplanner.android.feature.meals.domain.recipe.RecipeNote,
+        draft: String? = null,
+        confirmDeleteOf: String? = null,
+        fromDish: Boolean = false,
+    ) = RecipeUiState(
+        recipe = carbonara,
+        isLoading = false,
+        isParent = isParent,
+        ownMemberId = ownMemberId,
+        memberNames = names,
+        notes = notes.toList(),
+        noteDraft = draft,
+        confirmDeleteNoteOf = confirmDeleteOf,
+        fromDish = fromDish,
+    )
+
+    @Test
+    fun `REQ-MEAL-064 view shows notes with author and date`() {
+        showView(notesState("c-1", false, noteOfAnna, noteOfBen))
+
+        compose.onNodeWithText("Notizen").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Anna · 04.12.2026", substring = true).assertExists()
+        compose.onNodeWithText("Du · 02.12.2026", substring = true).assertExists()
+        compose.onNodeWithText("Weniger Salz nehmen").assertExists()
+    }
+
+    @Test
+    fun `REQ-MEAL-064 empty notes show hint and write button`() {
+        val events = mutableListOf<RecipeEvent>()
+        showView(notesState("c-1", false), onEvent = { events += it })
+
+        compose.onNodeWithText("Noch keine Notizen. Schreib den ersten Hinweis zu diesem Rezept.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Notiz schreiben").performScrollTo().performClick()
+
+        assertEquals(listOf<RecipeEvent>(RecipeEvent.StartNote), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-065 own note offers edit and delete`() {
+        showView(notesState("c-1", false, noteOfBen))
+
+        compose.onNodeWithContentDescription("Eigene Notiz bearbeiten").assertExists()
+        compose.onNodeWithContentDescription("Eigene Notiz löschen").assertExists()
+        compose.onNodeWithText("Notiz schreiben").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-065 editor shows counter and reports save`() {
+        val events = mutableListOf<RecipeEvent>()
+        showView(notesState("c-1", false, draft = "Hallo"), onEvent = { events += it })
+
+        compose.onNodeWithText("5/500").performScrollTo().assertExists()
+        compose.onNodeWithText("Speichern").performScrollTo().performClick()
+
+        assertEquals(listOf<RecipeEvent>(RecipeEvent.SaveNote), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-067 child sees no actions on foreign note`() {
+        showView(notesState("c-1", false, noteOfAnna))
+
+        compose.onNodeWithContentDescription("Notiz von Anna löschen").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Notiz von Anna bearbeiten").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-068 parent sees only delete on foreign note`() {
+        showView(notesState("p-2", true, noteOfBen))
+
+        compose.onNodeWithContentDescription("Notiz von Ben löschen").assertExists()
+        compose.onNodeWithContentDescription("Notiz von Ben bearbeiten").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-066 delete note asks for confirmation`() {
+        val events = mutableListOf<RecipeEvent>()
+        showView(notesState("p-2", true, noteOfBen, confirmDeleteOf = "c-1"), onEvent = { events += it })
+
+        compose.onNodeWithText("Notiz löschen?").assertIsDisplayed()
+        compose.onNodeWithText("Die Notiz von Ben wird für alle entfernt.").assertIsDisplayed()
+        compose.onNode(hasText("Löschen") and hasAnyAncestor(isDialog())).performClick()
+
+        assertEquals(listOf<RecipeEvent>(RecipeEvent.ConfirmDeleteNote), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-064 cooking view shows notes section`() {
+        showView(notesState("c-1", false, noteOfAnna, fromDish = true))
+
+        compose.onNodeWithText("Notizen").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Weniger Salz nehmen").assertExists()
+        compose.onNodeWithText("Notiz schreiben").assertExists()
     }
 }

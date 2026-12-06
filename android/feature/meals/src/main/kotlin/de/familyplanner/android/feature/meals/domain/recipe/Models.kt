@@ -1,5 +1,7 @@
 package de.familyplanner.android.feature.meals.domain.recipe
 
+import java.time.Instant
+
 /** Zutat (ADR-0012): Name Pflicht, Menge und Einheit optional. Eine Freitextzeile ist eine Zutat nur mit Name. */
 data class Ingredient(
     val name: String,
@@ -21,6 +23,14 @@ data class Recipe(
     val steps: List<String>,
     val sourceUrl: String?,
     val createdBy: String,
+    val notes: List<RecipeNote> = emptyList(),
+)
+
+/** Beitrag eines Mitglieds zu einem Rezept (ADR-0019); höchstens einer je Mitglied. */
+data class RecipeNote(
+    val memberId: String,
+    val text: String,
+    val updatedAt: Instant,
 )
 
 /** Eingabe für Anlegen/Ändern (bereits bereinigt). */

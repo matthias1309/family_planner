@@ -55,3 +55,11 @@ internal fun isHttpUrl(url: String): Boolean =
     ) {
         false
     }
+
+/** Wie der Server: getrimmt 1..NOTE_MAX (REQ-MEAL-065). */
+internal fun validateNote(text: String): ApiResult.Failure? =
+    when {
+        text.isBlank() -> validationFailure("Bitte einen Text eingeben.")
+        text.trim().length > RecipeLimits.NOTE_MAX -> validationFailure("Die Notiz darf höchstens ${RecipeLimits.NOTE_MAX} Zeichen haben.")
+        else -> null
+    }

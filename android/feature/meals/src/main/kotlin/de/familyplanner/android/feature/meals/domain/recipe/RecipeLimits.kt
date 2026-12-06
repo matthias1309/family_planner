@@ -14,4 +14,5 @@ object RecipeLimits {
     const val STEP_LINES_RAW_MAX = 100
     const val SOURCE_URL_MAX = 500
     const val QUERY_MAX = 60
+    const val NOTE_MAX = 500
 }

@@ -8,7 +8,9 @@ import de.familyplanner.android.core.data.network.createRetrofit
 import de.familyplanner.android.feature.meals.data.recipe.RemoteRecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.Ingredient
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.api.client.MealsApi
+import de.familyplanner.api.model.SaveRecipeNoteRequest
 import de.familyplanner.api.model.SaveRecipeRequest
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.decodeFromString
@@ -18,6 +20,7 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import de.familyplanner.api.model.Ingredient as ApiIngredient
@@ -182,5 +185,78 @@ class RemoteRecipeRepositoryTest {
             server.close()
 
             assertEquals(ApiResult.Failure(AppError.Network), repository.list())
+        }
+
+    // ---- Notizen ----
+
+    private fun noteJson(
+        memberId: String = "c-1",
+        text: String = "Lauch waschen",
+        at: String = "2026-12-02T10:00:00Z",
+    ) = """{"memberId":"$memberId","text":"$text","updatedAt":"$at"}"""
+
+    @Test
+    fun `REQ-MEAL-064 recipe maps notes with author and time`() =
+        runTest {
+            enqueue(200, ok(recipeJson().replace(""""notes":[]""", """"notes":[${noteJson()}]""")))
+
+            val recipe = (repository.recipe("r-1") as ApiResult.Success).data
+
+            assertEquals(listOf(RecipeNote("c-1", "Lauch waschen", Instant.parse("2026-12-02T10:00:00Z"))), recipe.notes)
+        }
+
+    @Test
+    fun `REQ-MEAL-064 note with unreadable time is a server error`() =
+        runTest {
+            enqueue(200, ok(recipeJson().replace(""""notes":[]""", """"notes":[${noteJson(at = "kaputt")}]""")))
+
+            assertEquals(ApiResult.Failure(AppError.Server), repository.recipe("r-1"))
+        }
+
+    @Test
+    fun `REQ-MEAL-065 save my note puts trimmed text to notes mine`() =
+        runTest {
+            enqueue(200, ok("""{"notes":[${noteJson(text = "Weniger Salz")}]}"""))
+
+            val notes = (repository.saveMyNote("r-1", "Weniger Salz") as ApiResult.Success).data
+
+            assertEquals(listOf("Weniger Salz"), notes.map { it.text })
+            val request = server.takeRequest()
+            assertEquals("PUT", request.method)
+            assertEquals("/api/v1/meals/recipes/r-1/notes/mine", request.url.encodedPath)
+            assertEquals(SaveRecipeNoteRequest("Weniger Salz"), json.decodeFromString<SaveRecipeNoteRequest>(request.body!!.utf8()))
+        }
+
+    @Test
+    fun `REQ-MEAL-066 delete my note calls notes mine and returns remaining notes`() =
+        runTest {
+            enqueue(200, ok("""{"notes":[${noteJson(memberId = "p-1")}]}"""))
+
+            val notes = (repository.deleteMyNote("r-1") as ApiResult.Success).data
+
+            assertEquals(listOf("p-1"), notes.map { it.memberId })
+            val request = server.takeRequest()
+            assertEquals("DELETE", request.method)
+            assertEquals("/api/v1/meals/recipes/r-1/notes/mine", request.url.encodedPath)
+        }
+
+    @Test
+    fun `REQ-MEAL-068 delete note of member calls notes memberId`() =
+        runTest {
+            enqueue(200, ok("""{"notes":[]}"""))
+
+            repository.deleteNote("r-1", "c-1")
+
+            val request = server.takeRequest()
+            assertEquals("DELETE", request.method)
+            assertEquals("/api/v1/meals/recipes/r-1/notes/c-1", request.url.encodedPath)
+        }
+
+    @Test
+    fun `REQ-MEAL-067 forbidden delete maps to Forbidden error`() =
+        runTest {
+            enqueue(403, error("FORBIDDEN", "Nur Eltern"))
+
+            assertEquals(ApiResult.Failure(AppError.Forbidden), repository.deleteNote("r-1", "c-1"))
         }
 }

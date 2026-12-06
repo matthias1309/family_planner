@@ -466,3 +466,25 @@ Bausteine: `ReminderRules` (rein), `SyncRemindersUseCase` (Mutex), `ShowDueRemin
 
 Unit-Testfälle: `ReminderRulesTest`, `UseCasesTest` (reminder), Auslöser in `UseCasesTest` (plan/cooking), `CookingViewModelsTest`, `CookingScreensTest`;
 Integration: `DataStoreReminderStoreTest`, `AlarmReminderSchedulerTest`, `AndroidNotifierTest`, `AppNavHostTest`.
+
+## App-Seite (Phase 8b)
+
+Notizbereich in `RecipeScreen` (`RecipeNotesSection`), damit in Rezept- und Kochansicht (REQ-MEAL-063) identisch. `api/` und `backend/`
+bleiben unverändert (Phase 8a, [ADR-0019](../02-architecture/adr/0019-recipe-notes-ownership.md)).
+
+| Regel | Festlegung |
+|---|---|
+| Anzeige | Beiträge mit „Autor · Datum“ (Berlin), zuletzt geändert zuerst; eigener Beitrag als „Du“, unbekannte Mitglieder als „Ehemaliges Mitglied“ |
+| Namen | `plan.members()` parallel zum Rezept; scheitert das Laden, bleiben die Notizen sichtbar (Fallback-Label) |
+| Rechte (nur Anzeige, der Server prüft nochmals) | eigener Beitrag: Bearbeiten + Löschen; fremder Beitrag: Eltern „Löschen“, Kinder keine Aktion; nie „Bearbeiten“ |
+| Schreiben | ein Beitrag je Mitglied, getrimmt 1–500 Zeichen (`validateNote`), Zähler im Editor; unabhängig von `canManage` (auch in der Kochansicht) |
+| Antwort | jede Notiz-Operation liefert die aktuelle Liste; sie ersetzt `notes` im Zustand |
+| Entwurf | `noteDraft` bleibt bei `Refresh` (ON_RESUME) erhalten; bei Fehler bleibt der Entwurf, `noteError` zeigt die Meldung |
+| Löschen | Bestätigungsdialog; eigener Beitrag über `…/notes/mine`, fremder über `…/notes/{memberId}` (`DeleteRecipeNoteUseCase`) |
+| Offline | kein eigener Stand (ADR-0018): ohne Heimnetz Fehler + „Neu laden“ wie bisher |
+
+Bausteine: `RecipeNote`, `validateNote`, `SaveRecipeNoteUseCase`, `DeleteRecipeNoteUseCase`, `newestFirst()`, `RecipeNotesSection`.
+
+Unit-Testfälle: `ValidationTest`, `UseCasesTest` (recipe), `RemoteRecipeRepositoryTest`, `RecipeNotesViewModelTest`, `RecipeScreensTest`;
+Integration: `AppNavHostTest` (Verdrahtung).
+
