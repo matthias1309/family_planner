@@ -77,4 +77,6 @@ class RecipeUseCases(
     val load: LoadRecipeUseCase,
     val save: SaveRecipeUseCase,
     val delete: DeleteRecipeUseCase,
+    val saveNote: SaveRecipeNoteUseCase,
+    val deleteNote: DeleteRecipeNoteUseCase,
 )

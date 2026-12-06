@@ -12,6 +12,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -259,4 +260,54 @@ class UseCasesTest {
 
             assertEquals(listOf(quesadilla, carbonaraSummary), cache.read())
         }
+
+    // ---- Notizen ----
+
+    private val saveNote = SaveRecipeNoteUseCase(repository)
+    private val deleteNote = DeleteRecipeNoteUseCase(repository)
+
+    @Test
+    fun `REQ-MEAL-065 blank note is not sent`() =
+        runTest {
+            val result = saveNote("r-1", "   ")
+
+            assertIs<ApiResult.Failure>(result)
+            assertTrue(repository.savedNotes.isEmpty())
+        }
+
+    @Test
+    fun `REQ-MEAL-065 note is sent trimmed`() =
+        runTest {
+            saveNote("r-1", "  Weniger Salz \n")
+
+            assertEquals(listOf("r-1" to "Weniger Salz"), repository.savedNotes)
+        }
+
+    @Test
+    fun `REQ-MEAL-066 own note is deleted via mine`() =
+        runTest {
+            deleteNote("r-1", memberId = "c-1", ownMemberId = "c-1")
+
+            assertEquals(listOf("r-1"), repository.deletedOwnNotes)
+            assertTrue(repository.deletedNotes.isEmpty())
+        }
+
+    @Test
+    fun `REQ-MEAL-068 foreign note is deleted via member route`() =
+        runTest {
+            deleteNote("r-1", memberId = "c-1", ownMemberId = "p-1")
+
+            assertEquals(listOf("r-1" to "c-1"), repository.deletedNotes)
+            assertTrue(repository.deletedOwnNotes.isEmpty())
+        }
+
+    @Test
+    fun `REQ-MEAL-064 notes are ordered newest first`() {
+        val older = RecipeNote("c-1", "a", Instant.parse("2026-12-02T10:00:00Z"))
+        val newer = RecipeNote("p-1", "b", Instant.parse("2026-12-04T10:00:00Z"))
+        val tieB = RecipeNote("b", "c", Instant.parse("2026-12-03T10:00:00Z"))
+        val tieA = RecipeNote("a", "d", Instant.parse("2026-12-03T10:00:00Z"))
+
+        assertEquals(listOf(newer, tieA, tieB, older), listOf(older, tieB, newer, tieA).newestFirst())
+    }
 }

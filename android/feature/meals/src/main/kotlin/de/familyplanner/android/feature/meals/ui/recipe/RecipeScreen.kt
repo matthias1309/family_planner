@@ -59,6 +59,7 @@ fun RecipeScreen(
         if (recipe != null) {
             ErrorText(state.error)
             RecipeBody(recipe, state)
+            RecipeNotesSection(state, onEvent)
             if (state.canManage) ManageButtons(recipe, state, onEvent, onEdit)
         } else if (state.error != null) {
             ErrorText(state.error)
@@ -73,6 +74,18 @@ fun RecipeScreen(
             confirmLabel = stringResource(R.string.recipe_delete_confirm),
             onConfirm = { onEvent(RecipeEvent.ConfirmDelete) },
             onDismiss = { onEvent(RecipeEvent.CancelDelete) },
+        )
+    }
+    state.confirmDeleteNoteOf?.let { memberId ->
+        val ownText = stringResource(R.string.recipe_note_delete_own)
+        val unknownName = stringResource(R.string.recipe_note_author_unknown)
+        val otherText = stringResource(R.string.recipe_note_delete_other, state.memberNames[memberId] ?: unknownName)
+        ConfirmDialog(
+            title = stringResource(R.string.recipe_note_delete_title),
+            text = if (memberId == state.ownMemberId) ownText else otherText,
+            confirmLabel = stringResource(R.string.recipe_note_delete),
+            onConfirm = { onEvent(RecipeEvent.ConfirmDeleteNote) },
+            onDismiss = { onEvent(RecipeEvent.CancelDeleteNote) },
         )
     }
 }

@@ -15,4 +15,17 @@ interface RecipeRepository {
     ): ApiResult<Recipe>
 
     suspend fun delete(recipeId: String): ApiResult<Unit>
+
+    /** Antwort ist jeweils die aktuelle Notizliste des Rezepts (ADR-0019). */
+    suspend fun saveMyNote(
+        recipeId: String,
+        text: String,
+    ): ApiResult<List<RecipeNote>>
+
+    suspend fun deleteMyNote(recipeId: String): ApiResult<List<RecipeNote>>
+
+    suspend fun deleteNote(
+        recipeId: String,
+        memberId: String,
+    ): ApiResult<List<RecipeNote>>
 }

@@ -60,6 +60,7 @@ import de.familyplanner.android.feature.meals.domain.plan.PlanCache
 import de.familyplanner.android.feature.meals.domain.plan.PlanMember
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlan
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
+import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipeUseCase
@@ -67,10 +68,12 @@ import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipesUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeListCache
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSource
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
+import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SourceResult
 import de.familyplanner.android.feature.meals.domain.reminder.LoadPendingCookingUseCase
@@ -161,6 +164,18 @@ class AppNavHostTest {
             ): ApiResult<Recipe> = ApiResult.Failure(AppError.NotFound)
 
             override suspend fun delete(recipeId: String) = ApiResult.Success(Unit)
+
+            override suspend fun saveMyNote(
+                recipeId: String,
+                text: String,
+            ): ApiResult<List<RecipeNote>> = ApiResult.Failure(AppError.NotFound)
+
+            override suspend fun deleteMyNote(recipeId: String): ApiResult<List<RecipeNote>> = ApiResult.Failure(AppError.NotFound)
+
+            override suspend fun deleteNote(
+                recipeId: String,
+                memberId: String,
+            ): ApiResult<List<RecipeNote>> = ApiResult.Failure(AppError.NotFound)
         }
 
     private val recipeSource =
@@ -340,6 +355,8 @@ class AppNavHostTest {
                                 LoadRecipeUseCase(recipeRepository),
                                 SaveRecipeUseCase(recipeRepository, recipeListCache),
                                 DeleteRecipeUseCase(recipeRepository, recipeListCache),
+                                SaveRecipeNoteUseCase(recipeRepository),
+                                DeleteRecipeNoteUseCase(recipeRepository),
                             ),
                             ImportRecipeUseCase(recipeSource),
                         )

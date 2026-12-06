@@ -40,6 +40,7 @@ import de.familyplanner.android.feature.meals.domain.plan.LoadWeekPlanUseCase
 import de.familyplanner.android.feature.meals.domain.plan.MealPlanRepository
 import de.familyplanner.android.feature.meals.domain.plan.PlanCache
 import de.familyplanner.android.feature.meals.domain.plan.SaveDishUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipeUseCase
@@ -48,6 +49,7 @@ import de.familyplanner.android.feature.meals.domain.recipe.RecipeListCache
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSource
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
+import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.reminder.LoadPendingCookingUseCase
 import de.familyplanner.android.feature.meals.domain.reminder.Notifier
@@ -137,6 +139,8 @@ val mealsModule =
                 LoadRecipeUseCase(get()),
                 SaveRecipeUseCase(get(), get()),
                 DeleteRecipeUseCase(get(), get()),
+                SaveRecipeNoteUseCase(get()),
+                DeleteRecipeNoteUseCase(get()),
             )
         }
         viewModel { params -> RecipeListViewModel(params.get(), get(), get()) }

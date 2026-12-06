@@ -6,9 +6,11 @@ import de.familyplanner.android.core.data.apiCallNoContent
 import de.familyplanner.android.feature.meals.data.mapAllOrNull
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
 import de.familyplanner.api.client.MealsApi
+import de.familyplanner.api.model.SaveRecipeNoteRequest
 import kotlinx.serialization.json.Json
 
 class RemoteRecipeRepository(
@@ -29,4 +31,18 @@ class RemoteRecipeRepository(
     ): ApiResult<Recipe> = apiCall(json, { meals.updateRecipe(recipeId, draft.toApi()) }) { it.data?.toDomain() }
 
     override suspend fun delete(recipeId: String): ApiResult<Unit> = apiCallNoContent(json) { meals.deleteRecipe(recipeId) }
+
+    override suspend fun saveMyNote(
+        recipeId: String,
+        text: String,
+    ): ApiResult<List<RecipeNote>> =
+        apiCall(json, { meals.saveMyRecipeNote(recipeId, SaveRecipeNoteRequest(text)) }) { it.data?.notes?.toDomainNotes() }
+
+    override suspend fun deleteMyNote(recipeId: String): ApiResult<List<RecipeNote>> =
+        apiCall(json, { meals.deleteMyRecipeNote(recipeId) }) { it.data?.notes?.toDomainNotes() }
+
+    override suspend fun deleteNote(
+        recipeId: String,
+        memberId: String,
+    ): ApiResult<List<RecipeNote>> = apiCall(json, { meals.deleteRecipeNote(recipeId, memberId) }) { it.data?.notes?.toDomainNotes() }
 }

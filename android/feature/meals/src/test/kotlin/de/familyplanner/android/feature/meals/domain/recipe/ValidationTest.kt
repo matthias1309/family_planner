@@ -79,4 +79,17 @@ class ValidationTest {
     fun `REQ-MEAL-060 step lines are trimmed and blank lines dropped`() {
         assertEquals(listOf("a", "b"), stepLines(" a \n\n b\n"))
     }
+
+    @Test
+    fun `REQ-MEAL-065 note must not be blank`() {
+        assertEquals("Bitte einen Text eingeben.", message(validateNote("")))
+        assertEquals("Bitte einen Text eingeben.", message(validateNote("   ")))
+    }
+
+    @Test
+    fun `REQ-MEAL-065 note allows 500 and rejects 501 characters`() {
+        assertNull(validateNote("a".repeat(500)))
+        assertNull(validateNote("  " + "a".repeat(500) + "  "))
+        assertEquals("Die Notiz darf höchstens 500 Zeichen haben.", message(validateNote("a".repeat(501))))
+    }
 }

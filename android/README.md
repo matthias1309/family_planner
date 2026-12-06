@@ -165,6 +165,21 @@ Abgenommen am 2026-10-24 durch den Anwender; das Erfolgssignal wird im Pilot (Ph
 - [x] Kind sagt ab → keine Erinnerungen mehr
 - [ ] Erfolgssignal Phase 7: Kinder erhalten Erinnerungen auch außer Haus pünktlich (eine Pilotwoche)
 
+## Abnahme-Checkliste Phase 8b (manuell, zwei Testhandys gegen die Testinstanz)
+
+Voraussetzung: Backend aus Phase 8a ist auf der Testinstanz deployt (ADR-0015).
+
+- [ ] Kind öffnet ein Rezept aus der Liste → Notizbereich leer mit Hinweis „Noch keine Notizen …“
+- [ ] Kind schreibt „weniger Salz nehmen“ → erscheint mit „Du · Datum“
+- [ ] Elternhandy öffnet dasselbe Rezept → Beitrag mit Name des Kindes; nur „Löschen“, kein „Bearbeiten“
+- [ ] Elternteil schreibt eigenen Beitrag; Kind sieht ihn ohne Aktionen
+- [ ] Kind ändert seinen Beitrag → Datum/Text aktualisiert, weiterhin genau ein Beitrag
+- [ ] Gericht aus diesem Rezept im Plan → Kochansicht zeigt dieselben Notizen; Schreiben dort wirkt in der Rezeptansicht
+- [ ] Elternteil löscht den Kind-Beitrag (mit Bestätigung) → bei beiden weg
+- [ ] Elternteil ändert das Rezept → Notizen bleiben; Rezept löschen → Kochansicht zeigt keine Notizen mehr
+- [ ] 501 Zeichen / nur Leerzeichen → Meldung, nichts gespeichert
+- [ ] Ohne Heimnetz → Rezeptansicht verhält sich wie bisher (Fehler + „Neu laden“)
+
 ## Abnahme-Checkliste Phase 5c (manuell, echtes Gerät mit Internet)
 
 - [x] Release-APK 0.5.1 per `adb install -r` auf Eltern- und Kinderhandy
