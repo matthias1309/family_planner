@@ -61,7 +61,7 @@ class RemoteRecipeRepositoryTest {
     private fun recipeJson(servings: Int = 4) =
         """{"id":"r-1","name":"Carbonara","servings":$servings,"ingredients":[{"name":"Spaghetti","quantity":500.0,"unit":"g"},""" +
             """{"name":"Salz"}],""" +
-            """"steps":["Kochen."],"createdBy":"p-1","sourceUrl":"https://www.rewe.de/rezepte/x/"}"""
+            """"steps":["Kochen."],"createdBy":"p-1","notes":[],"sourceUrl":"https://www.rewe.de/rezepte/x/"}"""
 
     private val draft =
         RecipeDraft("Curry", 4, listOf(Ingredient("Reis", 200.0, "g"), Ingredient("Salz")), listOf("Kochen."), null)

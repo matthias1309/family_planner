@@ -33,11 +33,13 @@ import de.familyplanner.meals.plan.CookingConfirmationService
 import de.familyplanner.meals.plan.CookingWeekService
 import de.familyplanner.meals.plan.DishReviewService
 import de.familyplanner.meals.plan.MealPlanService
+import de.familyplanner.meals.recipe.RecipeNoteService
 import de.familyplanner.meals.recipe.RecipeService
 import de.familyplanner.meals.shopping.ShoppingListService
 import de.familyplanner.meals.web.attendanceRoutes
 import de.familyplanner.meals.web.cookingRoutes
 import de.familyplanner.meals.web.planRoutes
+import de.familyplanner.meals.web.recipeNoteRoutes
 import de.familyplanner.meals.web.recipeRoutes
 import de.familyplanner.meals.web.shoppingRoutes
 import de.familyplanner.tasks.board.BoardService
@@ -120,7 +122,8 @@ fun Application.module(
         attendanceRoutes(get<AttendanceService>(), get<DeadlineSettingsService>())
         planRoutes(get<MealPlanService>())
         cookingRoutes(get<DishReviewService>(), get<CookingWeekService>(), get<CookingConfirmationService>())
-        recipeRoutes(get<RecipeService>())
+        recipeRoutes(get<RecipeService>(), get<RecipeNoteService>())
+        recipeNoteRoutes(get<RecipeNoteService>())
         shoppingRoutes(get<ShoppingListService>())
         taskRoutes(get<CatalogService>(), get<BoardService>(), get<PoolService>())
         gamificationRoutes(get<AccountService>(), get<GameSettingsService>(), get<BadgeService>())

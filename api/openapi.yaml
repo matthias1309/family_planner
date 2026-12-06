@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.10.0
+  version: 0.11.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -567,6 +567,66 @@ paths:
       responses:
         '204':
           description: Rezept gelöscht
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/meals/recipes/{recipeId}/notes/mine:
+    put:
+      operationId: saveMyRecipeNote
+      tags: [meals]
+      summary: Eigenen Beitrag zum Rezept anlegen oder ersetzen (ein Beitrag je Mitglied)
+      description: Der Autor ergibt sich ausschließlich aus dem Geräte-Token (ADR-0019).
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveRecipeNoteRequest' }
+      responses:
+        '200':
+          description: Aktuelle Beiträge des Rezepts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeNotesResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteMyRecipeNote
+      tags: [meals]
+      summary: Eigenen Beitrag zum Rezept löschen (auch ohne vorhandenen Beitrag erfolgreich)
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      responses:
+        '200':
+          description: Aktuelle Beiträge des Rezepts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeNotesResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/meals/recipes/{recipeId}/notes/{memberId}:
+    delete:
+      operationId: deleteRecipeNote
+      tags: [meals]
+      summary: 'Beitrag eines Mitglieds löschen (eigener: alle; fremder: nur Eltern)'
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: Aktuelle Beiträge des Rezepts
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeNotesResponse' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -1993,7 +2053,7 @@ components:
 
     Recipe:
       type: object
-      required: [id, name, servings, ingredients, steps, createdBy]
+      required: [id, name, servings, ingredients, steps, createdBy, notes]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, minLength: 1, maxLength: 60 }
@@ -2002,6 +2062,47 @@ components:
         steps: { type: array, maxItems: 30, items: { type: string, minLength: 1, maxLength: 1000 } }
         sourceUrl: { type: string, maxLength: 500, nullable: true }
         createdBy: { type: string, format: uuid }
+        notes:
+          type: array
+          maxItems: 50
+          description: Additiv seit 0.11.0; POST liefert [], PUT/GET den aktuellen Stand (zuletzt geändert zuerst).
+          items: { $ref: '#/components/schemas/RecipeNote' }
+
+    RecipeNote:
+      type: object
+      description: Ein Beitrag je Mitglied und Rezept; Namen löst die App über die Mitgliederliste auf.
+      required: [memberId, text, updatedAt]
+      properties:
+        memberId: { type: string, format: uuid }
+        text: { type: string, minLength: 1, maxLength: 500 }
+        updatedAt: { type: string, format: date-time }
+
+    RecipeNotes:
+      type: object
+      description: Zuletzt geänderter Beitrag zuerst; bei gleicher Zeit nach memberId.
+      required: [notes]
+      properties:
+        notes: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/RecipeNote' } }
+
+    RecipeNotesResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          allOf:
+            - $ref: '#/components/schemas/RecipeNotes'
+          nullable: true
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    SaveRecipeNoteRequest:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, maxLength: 500 }
 
     RecipeSummary:
       type: object

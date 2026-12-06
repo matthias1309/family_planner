@@ -9,6 +9,7 @@ import de.familyplanner.core.auth.requireParent
 import de.familyplanner.core.auth.uuidParameter
 import de.familyplanner.meals.recipe.RecipeId
 import de.familyplanner.meals.recipe.RecipeInput
+import de.familyplanner.meals.recipe.RecipeNoteService
 import de.familyplanner.meals.recipe.RecipeService
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -21,7 +22,10 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 
-fun Route.recipeRoutes(recipes: RecipeService) {
+fun Route.recipeRoutes(
+    recipes: RecipeService,
+    notes: RecipeNoteService,
+) {
     authenticate(AUTH_DEVICE) {
         get("/api/v1/meals/recipes") {
             call.principalOrThrow()
@@ -31,17 +35,17 @@ fun Route.recipeRoutes(recipes: RecipeService) {
         post("/api/v1/meals/recipes") {
             val principal = call.requireParent()
             val recipe = recipes.create(principal.memberId, call.receive<SaveRecipeRequest>().toInput())
-            call.respond(HttpStatusCode.Created, RecipeResponse(success = true, data = recipe.toApi()))
+            call.respond(HttpStatusCode.Created, RecipeResponse(success = true, data = recipe.toApi(emptyList())))
         }
         get("/api/v1/meals/recipes/{recipeId}") {
             call.principalOrThrow()
-            call.respond(RecipeResponse(success = true, data = recipes.get(call.recipeId()).toApi()))
+            call.respond(RecipeResponse(success = true, data = call.recipeId().let { recipes.get(it).toApi(notes.list(it)) }))
         }
         put("/api/v1/meals/recipes/{recipeId}") {
             call.requireParent()
             val id = call.recipeId()
             val recipe = recipes.update(id, call.receive<SaveRecipeRequest>().toInput())
-            call.respond(RecipeResponse(success = true, data = recipe.toApi()))
+            call.respond(RecipeResponse(success = true, data = recipe.toApi(notes.list(id))))
         }
         delete("/api/v1/meals/recipes/{recipeId}") {
             call.requireParent()
@@ -51,6 +55,6 @@ fun Route.recipeRoutes(recipes: RecipeService) {
     }
 }
 
-private fun ApplicationCall.recipeId() = RecipeId(uuidParameter("recipeId"))
+internal fun ApplicationCall.recipeId() = RecipeId(uuidParameter("recipeId"))
 
 private fun SaveRecipeRequest.toInput() = RecipeInput(name, servings, ingredients.map { it.toDomain() }, steps, sourceUrl)
