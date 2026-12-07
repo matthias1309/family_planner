@@ -27,9 +27,12 @@ class ExposedRecipeRepository(
 ) : RecipeRepository {
     override suspend fun findAllSummaries(): List<RecipeSummary> =
         dbQuery(db) {
-            MealRecipesTable
-                .selectAll()
-                .map { RecipeSummary(RecipeId(it[MealRecipesTable.id]), it[MealRecipesTable.name], it[MealRecipesTable.servings]) }
+            val rows = MealRecipesTable.selectAll().toList()
+            val images = recipeImageIds(rows.map { it[MealRecipesTable.id] })
+            rows.map {
+                val id = it[MealRecipesTable.id]
+                RecipeSummary(RecipeId(id), it[MealRecipesTable.name], it[MealRecipesTable.servings], images[id])
+            }
         }
 
     override suspend fun findById(id: RecipeId): Recipe? =
@@ -85,6 +88,7 @@ class ExposedRecipeRepository(
         dbQuery(db) {
             MealDishesTable.update({ MealDishesTable.recipeId eq id.value }) { it[recipeId] = null }
             MealRecipeNotesTable.deleteWhere { MealRecipeNotesTable.recipeId eq id.value }
+            MealRecipeImagesTable.deleteWhere { MealRecipeImagesTable.recipeId eq id.value }
             deleteContent(id)
             MealRecipesTable.deleteWhere { MealRecipesTable.id eq id.value } > 0
         }
@@ -143,6 +147,7 @@ class ExposedRecipeRepository(
             steps = steps,
             sourceUrl = row[MealRecipesTable.sourceUrl],
             createdBy = MemberId(row[MealRecipesTable.createdBy]),
+            imageId = recipeImageIds(listOf(id))[id],
         )
     }
 }

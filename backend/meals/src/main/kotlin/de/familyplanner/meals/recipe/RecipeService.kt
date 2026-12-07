@@ -48,7 +48,7 @@ class RecipeService(
         val recipe = validated(id, existing.createdBy, input)
         requireSaved(recipes.updateIfNameFree(recipe, clock.instant()))
         log.info("Recipe updated: {}", id.value)
-        return recipe
+        return recipe.copy(imageId = existing.imageId)
     }
 
     suspend fun delete(id: RecipeId) {

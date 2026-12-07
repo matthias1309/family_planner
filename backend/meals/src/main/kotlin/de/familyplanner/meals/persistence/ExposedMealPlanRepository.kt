@@ -16,6 +16,7 @@ import de.familyplanner.meals.plan.RecipeRef
 import de.familyplanner.meals.plan.ReviewOutcome
 import de.familyplanner.meals.plan.SaveOutcome
 import de.familyplanner.meals.recipe.RecipeId
+import de.familyplanner.meals.recipe.RecipeImageId
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
@@ -51,7 +52,8 @@ class ExposedMealPlanRepository(
                     .orderBy(MealDishesTable.mealDate)
                     .toList()
             val ingredients = ingredientsOf(rows.map { it[MealDishesTable.id] })
-            rows.map { it.toDish(ingredients[it[MealDishesTable.id]].orEmpty()) }
+            val images = recipeImageIds(rows.mapNotNull { it[MealDishesTable.recipeId] })
+            rows.map { it.toDish(ingredients[it[MealDishesTable.id]].orEmpty(), images) }
         }
 
     override suspend fun findById(id: DishId): Dish? =
@@ -60,7 +62,10 @@ class ExposedMealPlanRepository(
                 .selectAll()
                 .where { MealDishesTable.id eq id.value }
                 .firstOrNull()
-                ?.let { it.toDish(ingredientsOf(listOf(id.value))[id.value].orEmpty()) }
+                ?.let {
+                    val images = recipeImageIds(listOfNotNull(it[MealDishesTable.recipeId]))
+                    it.toDish(ingredientsOf(listOf(id.value))[id.value].orEmpty(), images)
+                }
         }
 
     override suspend fun createIfDayFree(
@@ -281,25 +286,27 @@ internal fun ResultRow.toIngredient() =
         unit = this[MealDishIngredientsTable.unit],
     )
 
-internal fun ResultRow.toDish(ingredients: List<Ingredient>) =
-    Dish(
-        id = DishId(this[MealDishesTable.id]),
-        date = LocalDate.parse(this[MealDishesTable.mealDate]),
-        cookId = MemberId(this[MealDishesTable.cookMemberId]),
-        name = this[MealDishesTable.name],
-        ingredients = ingredients,
-        status = DishStatus.valueOf(this[MealDishesTable.status]),
-        rejectionReason = this[MealDishesTable.rejectionReason],
-        late = this[MealDishesTable.late],
-        recipe = toRecipeRef(),
-        cookedAt = this[MealDishesTable.cookedAt]?.let(Instant::ofEpochMilli),
-    )
+internal fun ResultRow.toDish(
+    ingredients: List<Ingredient>,
+    recipeImages: Map<String, RecipeImageId>,
+) = Dish(
+    id = DishId(this[MealDishesTable.id]),
+    date = LocalDate.parse(this[MealDishesTable.mealDate]),
+    cookId = MemberId(this[MealDishesTable.cookMemberId]),
+    name = this[MealDishesTable.name],
+    ingredients = ingredients,
+    status = DishStatus.valueOf(this[MealDishesTable.status]),
+    rejectionReason = this[MealDishesTable.rejectionReason],
+    late = this[MealDishesTable.late],
+    recipe = toRecipeRef(recipeImages),
+    cookedAt = this[MealDishesTable.cookedAt]?.let(Instant::ofEpochMilli),
+)
 
 /** Both columns are set together; after the recipe is deleted `recipe_id` is null and the reference is gone. */
-private fun ResultRow.toRecipeRef(): RecipeRef? {
+private fun ResultRow.toRecipeRef(recipeImages: Map<String, RecipeImageId>): RecipeRef? {
     val id = this[MealDishesTable.recipeId] ?: return null
     val servings = this[MealDishesTable.servings] ?: return null
-    return RecipeRef(RecipeId(id), servings)
+    return RecipeRef(RecipeId(id), servings, recipeImages[id])
 }
 
 internal fun ResultRow.toCancellation() =

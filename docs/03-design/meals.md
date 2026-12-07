@@ -3,7 +3,7 @@
 ## Abgedeckte Anforderungen
 
 REQ-MEAL-010, REQ-MEAL-011, REQ-MEAL-012, REQ-MEAL-013 (Phase 2), REQ-MEAL-001, REQ-MEAL-032 und – auf der App-Seite
-(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
+(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) sowie REQ-MEAL-073, -076, -077 und -080 (Server-Anteil: Rezeptbilder, Phase 10a; App: Phase 10b/10c) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
 Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md).
 Fristen ohne Fernzugriff: [ADR-0007](../02-architecture/adr/0007-meal-deadlines-without-remote-access.md).
 Die Eltern-UI in der App (Phase 2b) steht im Abschnitt „App-Seite (Phase 2b)“, Essensplan und Offline-Cache im Abschnitt
@@ -201,6 +201,36 @@ DB-Tabelle `meal_recipe_notes` (V15): `recipe_id`, `member_id` (beide `ON DELETE
 
 Unit-Testfälle: `RecipeNoteServiceTest`; Persistenz gegen echte SQLite `ExposedRecipeNoteRepositoryTest`; Integration/Contract
 `MealsRecipeNoteApiTest`.
+
+## Rezeptbilder (Phase 10a)
+
+Architektur und Begründung: [ADR-0020](../02-architecture/adr/0020-recipe-images.md). Phase 10a ist Backend/API; Anzeige,
+Aufnahme, Verkleinern und Nachholen folgen in der App (10b/10c).
+
+| Begriff | Definition |
+|---|---|
+| `RecipeImage` | `recipeId`, `imageId`, `content` (JPEG), `updatedAt`; höchstens ein Bild je Rezept |
+| `imageId` | neue UUID bei jedem Upload (auch bei identischem Inhalt); Cache-Schlüssel der App |
+
+| Thema | Regel |
+|---|---|
+| Endpunkte | `GET\|PUT\|DELETE /api/v1/meals/recipes/{recipeId}/image`; Lesen alle Mitglieder, Schreiben nur Eltern |
+| Inhalt | `Content-Type: image/jpeg`, 1 Byte bis 1 048 576 Bytes, Signatur `FF D8 FF`; sonst 400, das alte Bild bleibt |
+| Prüfung | `Content-Length` ist Pflicht; ein angekündigt zu großer Body wird nicht gelesen, ein unvollständiger abgelehnt (400); der Server dekodiert oder verändert das Bild nicht |
+| Reihenfolge der Prüfungen | 403 (vor dem Lesen des Bodys) → 400 → 404 |
+| Löschen | idempotent (204 auch ohne Bild), unbekanntes Rezept 404 |
+| Rezept ändern / löschen | ändern behält das Bild; löschen entfernt es |
+| Anzeige-Felder | `imageId` in `RecipeSummary` und `Recipe`, `recipeImageId` in `Dish`: immer das aktuelle Bild des Rezepts, nicht ins Gericht kopiert |
+| Listen und Wochenplan | lesen nur `recipe_id`, `image_id`, nie den Inhalt (`recipeImageIds`) |
+| Abruf | `Cache-Control: private, max-age=31536000, immutable`, `ETag`, `X-Content-Type-Options: nosniff`; der Query `v` wird ignoriert |
+| Rate-Limit | `GET …/image` zählt nicht ins globale Limit, sondern ins eigene (100 je 10 s und Absender, also 600/min; das kurze Fenster begrenzt, wie viele ungesendete Bilder gleichzeitig im Speicher liegen). Nur Pfad mit ID-Zeichen und höchstens `v=<imageId>` sind ausgenommen |
+| Logging | nur IDs und Größe, nie der Inhalt |
+
+DB-Tabelle `meal_recipe_images` (V16): `recipe_id` (PK, `ON DELETE CASCADE`), `image_id`, `content` (BLOB), `size_bytes`
+(1 bis 1 048 576), `updated_at`.
+
+Unit-Testfälle: `RecipeImageRulesTest`, `RecipeImageServiceTest`; Persistenz gegen echte SQLite
+`ExposedRecipeImageRepositoryTest`; Integration/Contract `MealsRecipeImageApiTest`, `RateLimitingTest`.
 
 ## Einkaufsliste (Phase 6a)
 

@@ -10,10 +10,14 @@ class ConfigException(
 data class RateLimits(
     val globalPerMinute: Int = DEFAULT_GLOBAL_PER_MINUTE,
     val pairingPerMinute: Int = DEFAULT_PAIRING_PER_MINUTE,
+    val recipeImagesPerTenSeconds: Int = DEFAULT_RECIPE_IMAGES_PER_TEN_SECONDS,
 ) {
     companion object {
         const val DEFAULT_GLOBAL_PER_MINUTE = 120
         const val DEFAULT_PAIRING_PER_MINUTE = 5
+
+        /** 600 per minute, but in short windows: unsent images stay in memory (about 1 MB each, ADR-0020). */
+        const val DEFAULT_RECIPE_IMAGES_PER_TEN_SECONDS = 100
     }
 }
 

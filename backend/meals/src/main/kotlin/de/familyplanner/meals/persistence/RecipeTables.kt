@@ -42,6 +42,16 @@ object MealRecipeNotesTable : Table("meal_recipe_notes") {
     override val primaryKey = PrimaryKey(recipeId, memberId)
 }
 
+object MealRecipeImagesTable : Table("meal_recipe_images") {
+    val recipeId = varchar("recipe_id", ID_LENGTH)
+    val imageId = varchar("image_id", ID_LENGTH)
+    val content = blob("content")
+    val sizeBytes = integer("size_bytes")
+    val updatedAt = long("updated_at")
+
+    override val primaryKey = PrimaryKey(recipeId)
+}
+
 private const val ID_LENGTH = 36
 private const val NAME_LENGTH = 60
 private const val INGREDIENT_LENGTH = 80

@@ -137,8 +137,8 @@ class MealPlanService(
     private suspend fun validatedRecipeRef(ref: RecipeRef?): RecipeRef? {
         if (ref == null) return null
         validatedServings(ref.servings)
-        if (!recipes.exists(ref.recipeId)) throw AppException.NotFound("Rezept nicht gefunden")
-        return ref
+        val recipe = recipes.findById(ref.recipeId) ?: throw AppException.NotFound("Rezept nicht gefunden")
+        return ref.copy(imageId = recipe.imageId)
     }
 
     private fun requireSaved(outcome: SaveOutcome) {
