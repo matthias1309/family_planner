@@ -9,3 +9,4 @@
 - Mindestabdeckung 80 % (Kover), in der CI erzwungen.
 - Testnamen beginnen mit der REQ-ID, wenn sie eine Anforderung abdecken.
 - [traceability.md](traceability.md) ordnet REQ-IDs den Tests zu.
+- [meals-pilot.md](meals-pilot.md): Pilotbetrieb des Essensplaners (Phase 9), prüft die Key Hypothesis im Alltag.
