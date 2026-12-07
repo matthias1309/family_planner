@@ -15,6 +15,8 @@ verlässlich, wann es was gibt — besonders wichtig für das mittlere Kind (lei
 - Wechselmodell (Ankunft Di, Abreise im 2-Wochen-Wechsel Do oder So) macht synchrone Absprache schwierig.
 - Bestehende Self-Hosted-Lösungen (Mealie, Tandoor, Grocy) kennen keine Kinderrollen, Kochtage, Fristen pro
   Wechselmodell oder Elternfreigabe — siehe Research Summary.
+- Erste Rückmeldung aus dem Echtbetrieb (2026-12-06): Die Kinder finden die App toll, die Partnerin ist sehr zufrieden.
+  Gemessen wird ab Phase 9 im [Pilot-Protokoll](../04-verification/meals-pilot.md).
 
 ## Proposed Solution
 
@@ -48,7 +50,7 @@ Wir wissen, dass wir richtig liegen, wenn wir **4 Wochen in Folge** die Picnic-B
 
 | Metric | Target | How Measured |
 |--------|--------|--------------|
-| Bestellungen ohne Rückfrage | 4 Wochen in Folge | Eltern notieren pro Woche: Rückfrage nötig ja/nein |
+| Bestellungen ohne Rückfrage | 4 Wochen in Folge | Eltern notieren pro Woche: Rückfrage nötig ja/nein ([Pilot-Protokoll](../04-verification/meals-pilot.md)) |
 | Wochenplan vollständig bis Bestellfrist | ≥ 90 % der Wochen | Wochenstatus zur Bestellfrist (alle 7 Tage geplant, Kindergerichte freigegeben) |
 | Kindergerichte fristgerecht eingereicht | ≥ 80 % | Einreichzeitpunkt vs. Kind-Frist (aus Daten) |
 | Zettel am Kühlschrank abgeschafft | ja, nach 4 Wochen | Beobachtung der Eltern |
@@ -546,7 +548,7 @@ stehen muss.
 | 6 | Einkaufsliste | Zusammengeführte Zutaten, ergänzen, abhaken (REQ-MEAL-040/041) — aufgeteilt in 6a Backend/API und 6b App | complete | with 7 | 5 | 6a umgesetzt (Bericht: `.claude/PRPs/reports/einkaufsliste-backend-report.md`); 6b umgesetzt (Bericht: `.claude/PRPs/reports/einkaufsliste-app-report.md`), Geräte-Abnahme 2026-10-24 durch den Anwender |
 | 7 | Erinnerungen | Lokale Erinnerungen, WhatsApp-Hinweis, Status-Sync, Freigabe-Hinweis für Eltern (REQ-MEAL-050–053) | complete | with 5, 6 | 4 | `.claude/PRPs/plans/completed/erinnerungen-app.plan.md`, Bericht: `.claude/PRPs/reports/erinnerungen-app-report.md`; Geräte-Abnahme 2026-10-24 durch den Anwender |
 | 8 | Rezept-Notizen | Gemeinsamer Notizbereich je Rezept, ein Beitrag je Person, nur eigener Beitrag änderbar, Eltern-Moderation (REQ-MEAL-064–069, ADR-0019) — aufgeteilt in 8a Backend/API und 8b App | in-progress | with 9 | 5 | 8a: umgesetzt (Bericht: `.claude/PRPs/reports/rezept-notizen-backend-report.md`); 8b: umgesetzt, Geräte-Abnahme offen (Bericht: `.claude/PRPs/reports/rezept-notizen-app-report.md`) |
-| 9 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | pending | with 8 | 6, 7 | - |
+| 9 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | in-progress | with 8 | 6, 7 | kein Plan (kein Code); Start Woche ab 2026-12-07, Protokoll: `docs/04-verification/meals-pilot.md` |
 
 ### Phase Details
 
@@ -599,7 +601,9 @@ stehen muss.
 
 **Phase 9: Pilot**
 - **Goal**: Hypothese prüfen.
-- **Scope**: 4 Wochen Echtbetrieb, wöchentliche Notiz „Rückfrage ja/nein“.
+- **Scope**: 4 Wochen Echtbetrieb, wöchentliche Notiz „Rückfrage ja/nein“ im
+  [Pilot-Protokoll](../04-verification/meals-pilot.md). Start: Woche ab Montag, 2026-12-07, erste gezählte Bestellung
+  Sonntag, 2026-12-13. Frühestes Ende nach der Bestellung am 2027-01-03.
 - **Success signal**: 4 Wochen in Folge ohne Rückfrage bestellt.
 
 ### Parallelism Notes
@@ -642,6 +646,7 @@ Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann wäh
 | Notizen: Offline (2026-12-05) | Wie die Rezeptansicht, kein eigener Offline-Stand | Notizen dauerhaft lokal speichern | „Rezepte offline lesen“ bleibt im Backlog; Notizen ohne Rezept wenig wert |
 | Notizen: Bindung (2026-12-05) | Am Rezept, nicht ins Gericht kopiert; mit dem Rezept gelöscht | Kopie ins Gericht | Kochansicht zeigt immer den aktuellen Stand; keine verwaisten Notizen |
 | Phase 8 (2026-12-05) | Rezept-Notizen als Phase 8, Pilot rückt auf Phase 9 | Notizen als Phase 9 | Vorgabe Anwender |
+| Pilotstart (2026-12-06) | Gezählt ab der Woche ab Mo 2026-12-07; Feiertagswochen zählen mit und werden vermerkt | Rückwirkend ab erster Nutzung; Feiertage ausklammern | Die App war schon im Alltag in Gebrauch, aber ohne Messung; eine klare Startlinie macht das Ergebnis belastbar |
 
 ---
 
@@ -681,5 +686,5 @@ Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann wäh
 
 ---
 
-*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019)*
+*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart)*
 *Status: DRAFT - needs validation*
