@@ -40,12 +40,14 @@ import de.familyplanner.android.feature.meals.domain.plan.DishStatus
 import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
 import de.familyplanner.android.feature.meals.ui.dish.DishEditArgs
 import de.familyplanner.android.feature.meals.ui.formatDeadline
+import de.familyplanner.android.feature.meals.ui.image.RecipeThumbnail
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewArgs
 import de.familyplanner.android.feature.meals.ui.weekdayShort
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 
 private const val INGREDIENT_PREVIEW_LINES = 2
+private val THUMBNAIL_SIZE = 48.dp
 private const val WHATSAPP_PACKAGE = "com.whatsapp"
 
 /** Textvorlage für die Eltern; ohne WhatsApp öffnet sich die allgemeine Teilen-Auswahl. */
@@ -265,6 +267,8 @@ private fun PlanDayRow(
         }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = rowModifier.padding(vertical = 4.dp)) {
         DayLabel(day, isToday)
+        // Offene Tage bekommen kein Bild (REQ-MEAL-073).
+        day.dish?.let { RecipeThumbnail(it.recipeId, it.recipeImageId, THUMBNAIL_SIZE) }
         DishSummary(
             day,
             state.canEdit,

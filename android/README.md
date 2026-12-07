@@ -180,6 +180,21 @@ Voraussetzung: Backend aus Phase 8a ist auf der Testinstanz deployt (ADR-0015).
 - [ ] 501 Zeichen / nur Leerzeichen → Meldung, nichts gespeichert
 - [ ] Ohne Heimnetz → Rezeptansicht verhält sich wie bisher (Fehler + „Neu laden“)
 
+## Abnahme-Checkliste Phase 10b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz)
+
+Voraussetzung: Backend aus Phase 10a ist auf der Testinstanz deployt (ADR-0015); Internet für den Import.
+
+- [ ] Elternhandy importiert die REWE-Lauch-Carbonara → Foto erscheint als Vorschau im Editor, nach dem Speichern in Liste, „Rezept wählen“, Wochenplan und Rezept-/Kochansicht
+- [ ] Rezept ohne Bild → überall derselbe Platzhalter; offene Tage im Wochenplan ohne Bild
+- [ ] „Foto aufnehmen“ (hochkant) → Bild steht richtig herum; „Foto wählen“ ersetzt es; keine Berechtigungsabfrage
+- [ ] Kamera abbrechen → bisheriges Bild bleibt
+- [ ] „Bild entfernen“ + Speichern → Platzhalter überall; das Foto in der Galerie ist noch da
+- [ ] Bild ersetzen → Kinderhandy zeigt nach dem Aktualisieren überall das neue Bild
+- [ ] Kinderhandy sieht Bilder, aber keine Bild-Buttons
+- [ ] Beim Speichern WLAN aus nach dem Rezept (oder Server stoppen) → Rezept bleibt gespeichert, Hinweis „Bild konnte nicht übernommen werden“
+- [ ] Flugmodus, App neu öffnen → Wochenplan zeigt bereits geladene Bilder, sonst Platzhalter
+- [ ] Rezeptliste schnell durchscrollen → Bilder erscheinen (kein dauerhafter Platzhalter durch das Abruf-Limit)
+
 ## Abnahme-Checkliste Phase 5c (manuell, echtes Gerät mit Internet)
 
 - [x] Release-APK 0.5.1 per `adb install -r` auf Eltern- und Kinderhandy

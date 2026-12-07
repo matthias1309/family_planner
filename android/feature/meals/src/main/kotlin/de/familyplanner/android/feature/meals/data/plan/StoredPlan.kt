@@ -47,10 +47,25 @@ data class StoredDish(
     val late: Boolean = false,
     val dayValid: Boolean = true,
     val cookedAtMillis: Long? = null,
+    // Für Bilder im gespeicherten Stand (REQ-MEAL-080); ältere Dateien haben die Felder nicht.
+    val recipeId: String? = null,
+    val recipeImageId: String? = null,
 )
 
 internal fun Dish.toStored() =
-    StoredDish(id, cookId, name, ingredients, status.name, rejectionReason, late, dayValid, cookedAt?.toEpochMilli())
+    StoredDish(
+        id,
+        cookId,
+        name,
+        ingredients,
+        status.name,
+        rejectionReason,
+        late,
+        dayValid,
+        cookedAt?.toEpochMilli(),
+        recipeId,
+        recipeImageId,
+    )
 
 internal fun WeekPlanSnapshot.toStored() =
     StoredWeek(
@@ -88,5 +103,7 @@ private fun StoredDish.toDomain(day: LocalDate): Dish? {
         late,
         dayValid,
         cookedAt = cookedAtMillis?.let(Instant::ofEpochMilli),
+        recipeId = recipeId,
+        recipeImageId = recipeImageId,
     )
 }

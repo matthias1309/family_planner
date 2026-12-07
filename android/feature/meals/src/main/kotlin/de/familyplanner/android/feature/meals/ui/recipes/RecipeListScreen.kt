@@ -28,9 +28,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
+import de.familyplanner.android.feature.meals.ui.image.RecipeThumbnail
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeListArgs
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+
+private val THUMBNAIL_SIZE = 56.dp
 
 @Composable
 fun RecipeListRoute(
@@ -110,6 +113,7 @@ private fun RecipeRow(
     onClick: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        RecipeThumbnail(recipe.id, recipe.imageId, THUMBNAIL_SIZE, Modifier.padding(end = 12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(recipe.name, style = MaterialTheme.typography.titleMedium)
             Text(

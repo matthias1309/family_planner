@@ -52,6 +52,21 @@ class InterceptorTest {
     }
 
     @Test
+    fun `external client has no auth interceptor`() {
+        sessions.setCurrent(session)
+        server.enqueue(MockResponse.Builder().build())
+
+        createExternalHttpClient()
+            .newCall(Request.Builder().url(server.url("/x")).build())
+            .execute()
+            .close()
+
+        assertNull(server.takeRequest().headers["Authorization"])
+        assertEquals(emptyList(), createExternalHttpClient().interceptors)
+        assertEquals(emptyList(), createExternalHttpClient().networkInterceptors)
+    }
+
+    @Test
     fun `401 with token clears session and emits SignedOut`() =
         runTest(UnconfinedTestDispatcher()) {
             sessions.setCurrent(session)

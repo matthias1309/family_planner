@@ -67,6 +67,7 @@ fun RecipeEditScreen(
             }
         } else if (!state.isLoading) {
             if (state.isNew) ImportSection(state, onEvent)
+            RecipeImageSection(state, onEvent)
             RecipeFields(state, onEvent)
             ErrorText(state.error)
             SubmitButton(
@@ -77,8 +78,10 @@ fun RecipeEditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        TextButton(onClick = onBack) { Text(stringResource(R.string.recipe_cancel)) }
+        // Während des Speicherns bliebe sonst unbemerkt das Bild auf der Strecke.
+        TextButton(onClick = onBack, enabled = !state.isBusy) { Text(stringResource(R.string.recipe_cancel)) }
     }
+    if (state.imageWarning) ImageWarningDialog { onEvent(RecipeEditEvent.ImageWarningAcknowledged) }
 }
 
 @Composable

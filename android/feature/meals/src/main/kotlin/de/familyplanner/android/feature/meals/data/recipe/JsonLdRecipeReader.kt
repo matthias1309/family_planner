@@ -12,6 +12,9 @@ import kotlinx.serialization.json.doubleOrNull
 
 // Die Eingabe ist unvertrauenswürdig: Verschachtelung begrenzen.
 private const val JSON_LD_DEPTH_MAX = 4
+private const val IMAGE_URL_MAX = 1000
+private const val HTTPS = "https://"
+private const val HTTP = "http://"
 private val DIGITS = Regex("""\d+""")
 private val WHITESPACE = Regex("""\s+""")
 
@@ -71,7 +74,38 @@ private fun toSourceRecipe(obj: JsonObject): SourceRecipe? {
             .orEmpty()
     val ingredients = strings(obj["recipeIngredient"])
     if (name.isEmpty() || ingredients.isEmpty()) return null
-    return SourceRecipe(name, servings(obj["recipeYield"]), ingredients, steps(obj["recipeInstructions"], 0))
+    return SourceRecipe(
+        name,
+        servings(obj["recipeYield"]),
+        ingredients,
+        steps(obj["recipeInstructions"], 0),
+        imageUrl(obj["image"], 0),
+    )
+}
+
+/** `image`: Zeichenkette, Liste (erster brauchbarer Eintrag) oder `ImageObject` (ADR-0020). */
+private fun imageUrl(
+    element: JsonElement?,
+    depth: Int,
+): String? =
+    when {
+        depth > JSON_LD_DEPTH_MAX -> null
+        element is JsonPrimitive -> element.takeIf { it.isString }?.content?.let(::httpsUrl)
+        element is JsonArray -> element.firstNotNullOfOrNull { imageUrl(it, depth + 1) }
+        element is JsonObject -> imageUrl(element["url"], depth + 1) ?: imageUrl(element["contentUrl"], depth + 1)
+        else -> null
+    }
+
+// Unverschlüsselt wird nie geladen; relative und andere Schemata werden verworfen.
+private fun httpsUrl(raw: String): String? {
+    val url = raw.trim()
+    val secured =
+        when {
+            url.startsWith(HTTPS, ignoreCase = true) -> url
+            url.startsWith(HTTP, ignoreCase = true) -> HTTPS + url.drop(HTTP.length)
+            else -> null
+        }
+    return secured?.takeIf { it.length <= IMAGE_URL_MAX }
 }
 
 private fun strings(element: JsonElement?): List<String> =

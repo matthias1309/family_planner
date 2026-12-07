@@ -18,6 +18,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -26,7 +27,12 @@ import java.util.concurrent.TimeUnit
 private const val CONNECT_TIMEOUT_S = 5L
 private const val READ_TIMEOUT_S = 10L
 private const val CALL_TIMEOUT_S = 15L
+private const val EXTERNAL_READ_TIMEOUT_S = 15L
+private const val EXTERNAL_CALL_TIMEOUT_S = 30L
 private const val SESSION_FILE = "session.pb"
+
+/** Koin-Name des Clients für fremde Hosts (ADR-0020). */
+const val EXTERNAL_HTTP_CLIENT = "external"
 
 fun createJson(): Json =
     Json {
@@ -45,6 +51,19 @@ fun createHttpClient(
         .callTimeout(CALL_TIMEOUT_S, TimeUnit.SECONDS)
         .addInterceptor(AuthInterceptor(sessions))
         .addInterceptor(UnauthorizedInterceptor(sessions, events))
+        .build()
+
+/**
+ * Client für Downloads aus dem Internet (ADR-0020): bewusst ein neuer Builder statt `newBuilder()` des Pi-Clients,
+ * damit nie ein Interceptor — und damit nie das Geräte-Token — mitkommt. Keine Weiterleitung von https auf http.
+ */
+fun createExternalHttpClient(): OkHttpClient =
+    OkHttpClient
+        .Builder()
+        .connectTimeout(CONNECT_TIMEOUT_S, TimeUnit.SECONDS)
+        .readTimeout(EXTERNAL_READ_TIMEOUT_S, TimeUnit.SECONDS)
+        .callTimeout(EXTERNAL_CALL_TIMEOUT_S, TimeUnit.SECONDS)
+        .followSslRedirects(false)
         .build()
 
 fun createRetrofit(
@@ -77,6 +96,7 @@ val networkModule =
     module {
         single { createJson() }
         single { createHttpClient(get(), get()) }
+        single(named(EXTERNAL_HTTP_CLIENT)) { createExternalHttpClient() }
         single { createRetrofit(get(), get(), get()) }
         single { get<Retrofit>().create(AuthApi::class.java) }
         single { get<Retrofit>().create(MembersApi::class.java) }

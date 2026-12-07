@@ -27,6 +27,7 @@ import de.familyplanner.android.feature.meals.fakes.childSession
 import de.familyplanner.android.feature.meals.fakes.parentSession
 import de.familyplanner.android.feature.meals.fakes.planWeek
 import de.familyplanner.android.feature.meals.fakes.quesadilla
+import de.familyplanner.android.feature.meals.fakes.recipeImageUseCases
 import de.familyplanner.android.feature.meals.fakes.recipeUseCases
 import de.familyplanner.android.feature.meals.fakes.thisWeek
 import de.familyplanner.android.feature.meals.fakes.weekPlanOf
@@ -69,7 +70,13 @@ class RecipeViewModelsTest {
     private fun viewViewModel(args: RecipeViewArgs = RecipeViewArgs("r-1")) = RecipeViewModel(args, sessions, recipeUseCases(recipes), plan)
 
     private fun editViewModel(recipeId: String? = null) =
-        RecipeEditViewModel(RecipeEditArgs(recipeId), sessions, recipeUseCases(recipes), ImportRecipeUseCase(FakeRecipeSource()))
+        RecipeEditViewModel(
+            RecipeEditArgs(recipeId),
+            sessions,
+            recipeUseCases(recipes),
+            ImportRecipeUseCase(FakeRecipeSource()),
+            recipeImageUseCases(),
+        )
 
     private fun dishViewModel(
         date: LocalDate = planWeek.plusDays(1),

@@ -25,6 +25,8 @@ data class Dish(
     val servings: Int? = null,
     /** Von einem Elternteil als gekocht bestätigt (REQ-MEAL-034). */
     val cookedAt: Instant? = null,
+    /** Bild des Rezepts [recipeId] (vom Server verknüpft, nie ins Gericht kopiert). */
+    val recipeImageId: String? = null,
 )
 
 data class PlanDay(

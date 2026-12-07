@@ -53,7 +53,7 @@ class SaveRecipeUseCase(
         val result = if (recipeId == null) repository.create(draft) else repository.update(recipeId, draft)
         if (result is ApiResult.Success) {
             val saved = result.data
-            cache.update { it.upsert(RecipeSummary(saved.id, saved.name, saved.servings)) }
+            cache.update { it.upsert(RecipeSummary(saved.id, saved.name, saved.servings, saved.imageId)) }
         }
         return result
     }

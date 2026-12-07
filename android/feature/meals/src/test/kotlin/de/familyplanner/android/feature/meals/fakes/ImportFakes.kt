@@ -9,6 +9,8 @@ import kotlinx.coroutines.CompletableDeferred
 const val CARBONARA_URL = "https://www.rewe.de/rezepte/spaghetti-lauch-carbonara-mit-ohne-speck/"
 const val QUESADILLA_URL = "https://www.rewe.de/rezepte/bunte-gemuese-quesadilla/"
 
+const val CARBONARA_IMAGE_URL = "https://c.rewe-static.de/34401800/2/34401800.png?impolicy=recipe-detail-page-header"
+
 // Zutatenzeilen sind Fakten (REWE-Seiten, geprüft 2026-10-18); die Schritte sind selbst formuliert.
 val carbonaraSource =
     SourceRecipe(
@@ -29,6 +31,7 @@ val carbonaraSource =
                 "50.0 g Parmesan",
             ),
         steps = listOf("Nudeln kochen.", "Lauch in Ringe schneiden.", "Alles mischen."),
+        imageUrl = CARBONARA_IMAGE_URL,
     )
 val quesadillaSource =
     SourceRecipe(
@@ -57,7 +60,7 @@ val quesadillaSource =
 val reweBlocks: List<String> =
     listOf(
         """{"@context":"https://schema.org","@type":"Webpage","mainEntity":{"@type":"Recipe","name":"Spaghetti mit Lauch-Carbonara mit & ohne Speck",
-"recipeYield":"4","recipeIngredient":["500.0 g Vollkornspaghetti","Salz","2.0 Stange(n) Lauch","2.0 Zehe(n) Knoblauch","70.0 g Optional: Bio-Bacon",
+"recipeYield":"4","image":["$CARBONARA_IMAGE_URL","https://c.rewe-static.de/34401800/2/34401800.png"],"recipeIngredient":["500.0 g Vollkornspaghetti","Salz","2.0 Stange(n) Lauch","2.0 Zehe(n) Knoblauch","70.0 g Optional: Bio-Bacon",
 "2.0 EL Rapsöl","200.0 g Sahne","2.0 Eier","Pfeffer","Muskatnuss","50.0 g Parmesan"],
 "recipeInstructions":[{"@type":"HowToStep","name":"Schritt 1","text":"Nudeln kochen."},{"@type":"HowToStep","name":"Schritt 2","text":"Lauch in Ringe schneiden."},
 {"@type":"HowToStep","name":"Schritt 3","text":"Alles mischen."}]}}""",

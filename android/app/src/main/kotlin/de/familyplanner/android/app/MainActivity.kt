@@ -19,6 +19,7 @@ import de.familyplanner.android.feature.gamification.domain.RewardSync
 import de.familyplanner.android.feature.meals.PlanOpenRequests
 import de.familyplanner.android.feature.meals.SharedRecipeInbox
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderSync
+import de.familyplanner.android.feature.meals.ui.image.ProvideRecipeImages
 import de.familyplanner.android.feature.tasks.TaskOpenRequests
 import de.familyplanner.android.feature.tasks.domain.board.TaskSync
 import org.koin.android.ext.android.get
@@ -41,7 +42,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             FamilyPlannerTheme {
                 Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
-                    AppNavHost()
+                    ProvideRecipeImages { AppNavHost() }
                 }
             }
         }

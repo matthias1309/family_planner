@@ -12,6 +12,7 @@ import de.familyplanner.android.feature.meals.fakes.FakeRecipeRepository
 import de.familyplanner.android.feature.meals.fakes.FakeRecipeSource
 import de.familyplanner.android.feature.meals.fakes.childSession
 import de.familyplanner.android.feature.meals.fakes.parentSession
+import de.familyplanner.android.feature.meals.fakes.recipeImageUseCases
 import de.familyplanner.android.feature.meals.fakes.recipeUseCases
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditArgs
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditEvent
@@ -34,7 +35,7 @@ class RecipeImportViewModelTest {
     private val shared = "Lauch-Carbonara $CARBONARA_URL"
 
     private fun viewModel(args: RecipeEditArgs = RecipeEditArgs(importText = shared)) =
-        RecipeEditViewModel(args, sessions, recipeUseCases(recipes), ImportRecipeUseCase(source))
+        RecipeEditViewModel(args, sessions, recipeUseCases(recipes), ImportRecipeUseCase(source), recipeImageUseCases())
 
     @Test
     fun `REQ-MEAL-061 shared link fills the editor`() {

@@ -20,7 +20,7 @@ internal fun Ingredient.toApi() = ApiIngredient(name, quantity, unit)
 
 /** `null` bei unlesbaren Daten (Portionen < 1): Serverfehler statt Absturz. */
 internal fun ApiRecipeSummary.toDomain(): RecipeSummary? =
-    RecipeSummary(id, name, servings).takeIf {
+    RecipeSummary(id, name, servings, imageId).takeIf {
         servings >= RecipeLimits.SERVINGS_MIN
     }
 
@@ -31,7 +31,7 @@ internal fun List<ApiRecipeNote>.toDomainNotes(): List<RecipeNote>? = mapAllOrNu
 
 internal fun ApiRecipe.toDomain(): Recipe? {
     val domainNotes = notes.toDomainNotes() ?: return null
-    return Recipe(id, name, servings, ingredients.map { it.toDomain() }, steps, sourceUrl, createdBy, domainNotes)
+    return Recipe(id, name, servings, ingredients.map { it.toDomain() }, steps, sourceUrl, createdBy, domainNotes, imageId)
         .takeIf { servings >= RecipeLimits.SERVINGS_MIN }
 }
 

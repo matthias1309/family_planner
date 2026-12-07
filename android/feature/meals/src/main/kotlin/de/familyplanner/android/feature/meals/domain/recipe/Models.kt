@@ -13,6 +13,8 @@ data class RecipeSummary(
     val id: String,
     val name: String,
     val servings: Int,
+    /** Wechselt bei jedem Ersetzen des Bildes (Cache-Schlüssel, ADR-0020); `null` = ohne Bild. */
+    val imageId: String? = null,
 )
 
 data class Recipe(
@@ -24,6 +26,7 @@ data class Recipe(
     val sourceUrl: String?,
     val createdBy: String,
     val notes: List<RecipeNote> = emptyList(),
+    val imageId: String? = null,
 )
 
 /** Beitrag eines Mitglieds zu einem Rezept (ADR-0019); höchstens einer je Mitglied. */
@@ -49,6 +52,8 @@ data class RecipeInput(
     val ingredientsText: String,
     val stepsText: String,
     val sourceUrl: String,
+    /** Beim Import gefundenes Seitenbild; wird nicht mit dem Rezept gespeichert, sondern danach hochgeladen. */
+    val imageUrl: String? = null,
 )
 
 /** Am Gericht: „übernommen aus Rezept X für N Portionen“ (ADR-0012). */
