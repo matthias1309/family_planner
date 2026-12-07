@@ -30,6 +30,15 @@ jobs:
         working-directory: .
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
+      # Robolectric lädt seine android-all-Jars erst im Testlauf nach ~/.m2 (setup-gradle deckt das nicht ab);
+      # ein fehlgeschlagener Download ließ die Tests scheitern. Die SDK-Stände stehen in robolectric.properties.
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml', 'android/**/robolectric.properties') }}
+          # libs.versions.toml ändert sich auch ohne neue Robolectric-Version: dann den alten Stand weiterverwenden.
+          restore-keys: robolectric-${{ runner.os }}-
       # koverVerifyDebug instead of koverVerify: the total report would also compile every release variant.
       - run: ./gradlew ktlintCheck detekt lintDebug testDebugUnitTest koverVerifyDebug assembleDebug
       - uses: actions/upload-artifact@v4
