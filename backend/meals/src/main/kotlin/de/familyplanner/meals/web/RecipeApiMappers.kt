@@ -28,6 +28,7 @@ fun Recipe.toApi(notes: List<RecipeNote>) =
         createdBy = createdBy.value,
         sourceUrl = sourceUrl,
         notes = notes.map { it.toApi() },
+        imageId = imageId?.value,
     )
 
-fun RecipeSummary.toApi() = ApiRecipeSummary(id = id.value, name = name, servings = servings)
+fun RecipeSummary.toApi() = ApiRecipeSummary(id = id.value, name = name, servings = servings, imageId = imageId?.value)

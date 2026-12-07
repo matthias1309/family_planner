@@ -7,6 +7,7 @@ import de.familyplanner.meals.attendance.DeadlineSettingsService
 import de.familyplanner.meals.persistence.ExposedAttendanceRepository
 import de.familyplanner.meals.persistence.ExposedDeadlineSettingsRepository
 import de.familyplanner.meals.persistence.ExposedMealPlanRepository
+import de.familyplanner.meals.persistence.ExposedRecipeImageRepository
 import de.familyplanner.meals.persistence.ExposedRecipeNoteRepository
 import de.familyplanner.meals.persistence.ExposedRecipeRepository
 import de.familyplanner.meals.persistence.ExposedShoppingListRepository
@@ -15,6 +16,8 @@ import de.familyplanner.meals.plan.CookingWeekService
 import de.familyplanner.meals.plan.DishReviewService
 import de.familyplanner.meals.plan.MealPlanRepository
 import de.familyplanner.meals.plan.MealPlanService
+import de.familyplanner.meals.recipe.RecipeImageRepository
+import de.familyplanner.meals.recipe.RecipeImageService
 import de.familyplanner.meals.recipe.RecipeNoteRepository
 import de.familyplanner.meals.recipe.RecipeNoteService
 import de.familyplanner.meals.recipe.RecipeRepository
@@ -36,6 +39,8 @@ fun mealsModule(clock: Clock) =
         single { RecipeService(get(), clock) }
         single<RecipeNoteRepository> { ExposedRecipeNoteRepository(get()) }
         single { RecipeNoteService(get(), clock) }
+        single<RecipeImageRepository> { ExposedRecipeImageRepository(get()) }
+        single { RecipeImageService(get(), clock) }
         single { MealPlanService(get(), get(), get(), get(), clock) }
         single { DishReviewService(get(), clock) }
         single { CookingConfirmationService(get(), get(), get(), clock) }

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.11.0
+  version: 0.12.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -627,6 +627,74 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RecipeNotesResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/meals/recipes/{recipeId}/image:
+    get:
+      operationId: getRecipeImage
+      tags: [meals]
+      summary: Bild eines Rezepts (alle Mitglieder)
+      description: Eigenes Rate-Limit (600/min je Absender), zählt nicht ins globale Limit (ADR-0020).
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+        - name: v
+          in: query
+          required: false
+          description: Cache-Schlüssel (imageId); der Server ignoriert den Wert.
+          schema: { type: string, maxLength: 36 }
+      responses:
+        '200':
+          description: JPEG-Bild
+          headers:
+            Cache-Control:
+              schema: { type: string }
+              description: private, max-age=31536000, immutable
+            ETag:
+              schema: { type: string }
+              description: Die imageId in Anführungszeichen
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    put:
+      operationId: saveRecipeImage
+      tags: [meals]
+      summary: Bild setzen oder ersetzen (nur Eltern, JPEG, höchstens 1 MB)
+      description: Rohe JPEG-Bytes (1 bis 1048576) mit Content-Length (kein chunked); unvollständige Uploads ergeben 400. Jeder Upload erzeugt eine neue imageId; bei 400 bleibt das alte Bild.
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: Bild gespeichert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecipeImageResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteRecipeImage
+      tags: [meals]
+      summary: Bild löschen (nur Eltern; auch ohne vorhandenes Bild erfolgreich)
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      responses:
+        '204':
+          description: Das Rezept hat kein Bild mehr
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2015,6 +2083,11 @@ components:
           maxItems: 30
           items: { $ref: '#/components/schemas/Ingredient' }
         recipeId: { type: string, format: uuid, nullable: true }
+        recipeImageId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Additiv seit 0.12.0; Bild des Rezepts, aus dem das Gericht stammt (nicht kopiert), null ohne Bild
         servings: { type: integer, minimum: 1, maximum: 20, nullable: true }
         status: { $ref: '#/components/schemas/DishStatus' }
         rejectionReason: { type: string, maxLength: 200, nullable: true }
@@ -2067,6 +2140,27 @@ components:
           maxItems: 50
           description: Additiv seit 0.11.0; POST liefert [], PUT/GET den aktuellen Stand (zuletzt geändert zuerst).
           items: { $ref: '#/components/schemas/RecipeNote' }
+        imageId: { type: string, format: uuid, nullable: true, description: 'Additiv seit 0.12.0; wechselt bei jedem Ersetzen (Cache-Schlüssel), null ohne Bild' }
+
+    RecipeImage:
+      type: object
+      required: [imageId]
+      properties:
+        imageId: { type: string, format: uuid }
+
+    RecipeImageResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          allOf:
+            - $ref: '#/components/schemas/RecipeImage'
+          nullable: true
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
 
     RecipeNote:
       type: object
@@ -2111,6 +2205,7 @@ components:
         id: { type: string, format: uuid }
         name: { type: string, minLength: 1, maxLength: 60 }
         servings: { type: integer, minimum: 1, maximum: 20 }
+        imageId: { type: string, format: uuid, nullable: true, description: 'Additiv seit 0.12.0; wechselt bei jedem Ersetzen (Cache-Schlüssel), null ohne Bild' }
 
     SaveRecipeRequest:
       type: object

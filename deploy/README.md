@@ -45,6 +45,8 @@ Die Antwort enthält das Geräte-Token (nur einmal sichtbar); weitere Aufrufe mi
 - Update/Rollback-Log: `journalctl -u family-planner-update.service`.
 - Ein Image, dessen Healthcheck scheitert, wird nach dem Rollback in `.failed-image` vermerkt und nicht erneut versucht.
 - Backups: Das Backend schreibt vor jeder ausstehenden Migration eine Kopie nach `data/backups/` (letzte 10).
+- Rezeptbilder liegen als BLOB in der SQLite-Datenbank (ADR-0020): Sie sind in jedem Backup enthalten, ein eigener
+  Bild-Ordner existiert nicht. Datenbank und Backups wachsen um die Bildgrößen (erwartet 5 bis 10 MB je Kopie).
 
 ## Testinstanz (optional, ADR-0015)
 

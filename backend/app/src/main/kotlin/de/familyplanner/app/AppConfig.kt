@@ -10,10 +10,12 @@ class ConfigException(
 data class RateLimits(
     val globalPerMinute: Int = DEFAULT_GLOBAL_PER_MINUTE,
     val pairingPerMinute: Int = DEFAULT_PAIRING_PER_MINUTE,
+    val recipeImagesPerMinute: Int = DEFAULT_RECIPE_IMAGES_PER_MINUTE,
 ) {
     companion object {
         const val DEFAULT_GLOBAL_PER_MINUTE = 120
         const val DEFAULT_PAIRING_PER_MINUTE = 5
+        const val DEFAULT_RECIPE_IMAGES_PER_MINUTE = 600
     }
 }
 

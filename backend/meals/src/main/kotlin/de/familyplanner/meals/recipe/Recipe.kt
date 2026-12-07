@@ -16,12 +16,14 @@ data class Recipe(
     val steps: List<String>,
     val sourceUrl: String?,
     val createdBy: MemberId,
+    val imageId: RecipeImageId? = null,
 )
 
 data class RecipeSummary(
     val id: RecipeId,
     val name: String,
     val servings: Int,
+    val imageId: RecipeImageId? = null,
 )
 
 /** Result of an atomic recipe write. */

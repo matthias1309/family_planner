@@ -22,6 +22,7 @@ fun Dish.toApi(dayValid: Boolean = true) =
         ingredients = ingredients.map { it.displayText() },
         structuredIngredients = ingredients.map { it.toApi() },
         recipeId = recipe?.recipeId?.value,
+        recipeImageId = recipe?.imageId?.value,
         servings = recipe?.servings,
         status = ApiDishStatus.valueOf(status.name),
         rejectionReason = rejectionReason,
