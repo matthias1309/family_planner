@@ -223,7 +223,7 @@ Aufnahme, Verkleinern und Nachholen folgen in der App (10b/10c).
 | Anzeige-Felder | `imageId` in `RecipeSummary` und `Recipe`, `recipeImageId` in `Dish`: immer das aktuelle Bild des Rezepts, nicht ins Gericht kopiert |
 | Listen und Wochenplan | lesen nur `recipe_id`, `image_id`, nie den Inhalt (`recipeImageIds`) |
 | Abruf | `Cache-Control: private, max-age=31536000, immutable`, `ETag`, `X-Content-Type-Options: nosniff`; der Query `v` wird ignoriert |
-| Rate-Limit | `GET …/image` zählt nicht ins globale Limit, sondern ins eigene (600/min je Absender). Nur Pfad mit ID-Zeichen und höchstens `v=<imageId>` sind ausgenommen |
+| Rate-Limit | `GET …/image` zählt nicht ins globale Limit, sondern ins eigene (100 je 10 s und Absender, also 600/min; das kurze Fenster begrenzt, wie viele ungesendete Bilder gleichzeitig im Speicher liegen). Nur Pfad mit ID-Zeichen und höchstens `v=<imageId>` sind ausgenommen |
 | Logging | nur IDs und Größe, nie der Inhalt |
 
 DB-Tabelle `meal_recipe_images` (V16): `recipe_id` (PK, `ON DELETE CASCADE`), `image_id`, `content` (BLOB), `size_bytes`

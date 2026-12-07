@@ -51,7 +51,9 @@ Randbedingungen:
    Cache-Schlüssel ist die `imageId`. Ein ersetztes Bild hat eine neue ID und wird nie aus dem alten Cache gezeigt.
    Der Disk-Cache ist von Cloud-Backup/Gerätetransfer ausgeschlossen (wie ADR-0011).
 6. **Eigenes Rate-Limit für Bildabrufe:** `GET …/image` zählt nicht ins globale Limit (120/min), sondern in ein eigenes,
-   höheres (600/min je Absender), damit eine erste Rezeptliste mit vielen Bildern nicht in `429` läuft.
+   höheres (600/min je Absender), damit eine erste Rezeptliste mit vielen Bildern nicht in `429` läuft. Gezählt wird in
+   Fenstern von 10 s (je 100): Eine noch nicht gesendete Antwort belegt etwa 1 MB, und 600 auf einmal beendeten den
+   Server bei `-Xmx256m` mit `OutOfMemoryError` (gemessen in Phase 10a).
 7. **Speichern im Editor:** erst Rezept speichern (`POST`/`PUT` wie bisher), danach Bild hochladen bzw. löschen. Schlägt
    nur das Bild fehl, bleibt das Rezept gespeichert und die App meldet es (REQ-MEAL-075).
 8. **Nachholen** ist eine Eltern-Aktion in der App: nacheinander je Rezept ohne Bild mit Quell-URL WebView → `image` →

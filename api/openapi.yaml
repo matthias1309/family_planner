@@ -638,7 +638,7 @@ paths:
       operationId: getRecipeImage
       tags: [meals]
       summary: Bild eines Rezepts (alle Mitglieder)
-      description: Eigenes Rate-Limit (600/min je Absender), zählt nicht ins globale Limit (ADR-0020).
+      description: Eigenes Rate-Limit (100 je 10 s und Absender, also 600/min), zählt nicht ins globale Limit (ADR-0020).
       parameters:
         - $ref: '#/components/parameters/RecipeId'
         - name: v

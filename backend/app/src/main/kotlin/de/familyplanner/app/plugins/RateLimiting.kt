@@ -13,6 +13,7 @@ import io.ktor.server.request.httpMethod
 import io.ktor.server.request.path
 import io.ktor.server.request.queryString
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Deliberately narrow: an exempted request has to reach the image limit of the route. Anything the routing might fail
@@ -36,7 +37,7 @@ fun Application.configureRateLimiting(limits: RateLimits) {
             requestKey { it.request.origin.remoteHost }
         }
         register(RateLimitName(RECIPE_IMAGE_RATE_LIMIT)) {
-            rateLimiter(limit = limits.recipeImagesPerMinute, refillPeriod = 1.minutes)
+            rateLimiter(limit = limits.recipeImagesPerTenSeconds, refillPeriod = 10.seconds)
             requestKey { it.request.origin.remoteHost }
         }
     }

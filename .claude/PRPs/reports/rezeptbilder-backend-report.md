@@ -7,7 +7,7 @@ OpenAPI 0.12.0 (`…/recipes/{recipeId}/image` mit GET/PUT/DELETE, `RecipeImage*
 
 ## Offene Punkte vom Start
 1. **`requestWeight` in Ktor 3.6:** vorhanden (3.6.0, `RateLimitProviderConfig.requestWeight`). Bild-GETs bekommen im
-   globalen Limit das Gewicht 0 und zählen nur im benannten Limit `recipe-images` (600/min). Tests belegen: viele
+   globalen Limit das Gewicht 0 und zählen nur im benannten Limit `recipe-images` (100 je 10 s). Tests belegen: viele
    Abrufe ohne 429, Abrufe auch bei erschöpftem globalen Limit, eigenes Limit greift auch ohne Token.
 2. **OpenAPI-Generatoren für `image/jpeg`:** Beide bauen. Backend nutzt nur die Modelle. Im Android-Client ist
    - `getRecipeImage(...)`: `Response<ResponseBody>` — brauchbar (die App lädt ohnehin über Coil).
@@ -50,13 +50,15 @@ Kein CRITICAL/HIGH.
 |---|---|
 | M1: GETs mit kaputter URL-Kodierung umgingen beide Rate-Limits | behoben (enge Ausnahme-Regel, `RateLimitingTest`) |
 | M2: abgebrochener Upload ersetzte das Bild durch ein Fragment | behoben (`Content-Length` Pflicht und Abgleich, API-Test) |
-| M3: viele gleichzeitige Bild-GETs können den 256-MB-Heap erschöpfen | **offen**, siehe unten |
+| M3: viele gleichzeitige Bild-GETs können den 256-MB-Heap erschöpfen | behoben (100 je 10 s statt 600 je Minute am Stück) |
 | L1: das Bild-Limit zählt auch Anfragen ohne Token | bewusst so (begrenzt auch falsche Tokens) |
 | L2: Speichern loggte nicht, wer hochgeladen hat | behoben |
 
-**M3 offen:** Beobachtet nur auf dem Mac, einmal von rund einem Dutzend Läufen mit 600 gleichzeitigen Anfragen, deren
-Antworten nicht gelesen wurden (angemeldetes Gerät nötig, 1-MB-Bild). Vorschlag: Semaphore (etwa 8) um Laden und
-Senden, oder kleineres Bild-Limit. Auf dem Pi nicht geprüft.
+**M3:** Mit 600 gleichzeitigen, nie gelesenen Abrufen eines 1-MB-Bildes endete der lokale Server zuverlässig mit
+`OutOfMemoryError`. Zuerst versucht: Sperre auf 8 gleichzeitige Abrufe im Handler. Sie wirkt nicht, weil `respondBytes`
+zurückkehrt, bevor die Bytes gesendet sind (3 von 3 Läufen abgestürzt), und wurde verworfen. Mit dem 10-s-Fenster:
+3 Läufe mit 600 und 6 Wellen zu 100 im Abstand von 10 s ohne Fehler. Gemessen auf dem Mac, nicht auf dem Pi; das Limit
+gilt je Absender, mehrere Absender zugleich sind nicht abgedeckt.
 
 Beide Fixes zusätzlich gegen den lokalen Netty-Server geprüft.
 

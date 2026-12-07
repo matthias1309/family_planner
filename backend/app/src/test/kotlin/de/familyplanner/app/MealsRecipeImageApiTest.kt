@@ -351,7 +351,7 @@ class MealsRecipeImageApiTest {
     @Test
     fun `REQ-MEAL-080 many image reads do not hit the global rate limit`() =
         testApplication {
-            start(testConfig(dir, RateLimits(globalPerMinute = GLOBAL_LIMIT, pairingPerMinute = 100, recipeImagesPerMinute = 100)))
+            start(testConfig(dir, RateLimits(globalPerMinute = GLOBAL_LIMIT, pairingPerMinute = 100, recipeImagesPerTenSeconds = 100)))
             val family = setupFamilyWithChild()
             val id = client.createRecipeId(family.parentToken)
             client.uploadedImageId(family.parentToken, id)
@@ -365,7 +365,7 @@ class MealsRecipeImageApiTest {
     @Test
     fun `REQ-MEAL-080 image reads have their own limit and still work when the global one is used up`() =
         testApplication {
-            start(testConfig(dir, RateLimits(globalPerMinute = GLOBAL_LIMIT, pairingPerMinute = 100, recipeImagesPerMinute = 3)))
+            start(testConfig(dir, RateLimits(globalPerMinute = GLOBAL_LIMIT, pairingPerMinute = 100, recipeImagesPerTenSeconds = 3)))
             val family = setupFamilyWithChild()
             val id = client.createRecipeId(family.parentToken)
             client.uploadedImageId(family.parentToken, id)
@@ -380,7 +380,7 @@ class MealsRecipeImageApiTest {
     @Test
     fun `REQ-MEAL-080 image reads with the cache key are exempt from the global limit too`() =
         testApplication {
-            start(testConfig(dir, RateLimits(globalPerMinute = GLOBAL_LIMIT, pairingPerMinute = 100, recipeImagesPerMinute = 100)))
+            start(testConfig(dir, RateLimits(globalPerMinute = GLOBAL_LIMIT, pairingPerMinute = 100, recipeImagesPerTenSeconds = 100)))
             val family = setupFamilyWithChild()
             val id = client.createRecipeId(family.parentToken)
             val imageId = client.uploadedImageId(family.parentToken, id)
@@ -393,11 +393,23 @@ class MealsRecipeImageApiTest {
     @Test
     fun `REQ-MEAL-080 image reads without a token are limited as well`() =
         testApplication {
-            start(testConfig(dir, RateLimits(globalPerMinute = 100, pairingPerMinute = 100, recipeImagesPerMinute = 3)))
+            start(testConfig(dir, RateLimits(globalPerMinute = 100, pairingPerMinute = 100, recipeImagesPerTenSeconds = 3)))
             val missing = UUID.randomUUID().toString()
 
             val reads = List(4) { client.download(null, missing).status }
 
             assertEquals(List(3) { HttpStatusCode.Unauthorized } + HttpStatusCode.TooManyRequests, reads)
+        }
+
+    /** Unsent images stay in memory, so one sender must not be able to start hundreds at once. */
+    @Test
+    fun `REQ-MEAL-080 one sender can start at most 100 image reads within ten seconds`() =
+        testApplication {
+            start(testConfig(dir, RateLimits()))
+            val missing = UUID.randomUUID().toString()
+
+            val reads = List(101) { client.download(null, missing).status }
+
+            assertEquals(List(100) { HttpStatusCode.Unauthorized } + HttpStatusCode.TooManyRequests, reads)
         }
 }
