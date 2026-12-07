@@ -31,7 +31,8 @@ Prüfung der beiden REWE-Seiten (2026-10-18):
 2. **Strukturierte Zutaten:** Eine Zutat hat `name` (Pflicht), `quantity` (Dezimalzahl, optional) und `unit` (Freitext, optional).
    Eine Freitext-Zeile ist eine Zutat nur mit `name`. Damit bleiben Gerichte ohne Rezept wie bisher möglich, und die
    vorhandenen Zutatenzeilen (`meal_dish_ingredients.text`) werden per Migration zu `name` ohne Menge.
-3. **Rezept:** Name, Basis-Portionen, Zutatenliste, optional Zubereitungsschritte und Quell-URL. Bilder werden nicht übernommen.
+3. **Rezept:** Name, Basis-Portionen, Zutatenliste, optional Zubereitungsschritte und Quell-URL. Bilder werden nicht übernommen
+   (seit 2026-12-07 ersetzt durch ADR-0020: ein Bild je Rezept, in der App geladen und zum Pi hochgeladen).
 4. **Gericht aus Rezept = Kopie:** Wählt jemand ein Rezept für ein Gericht, werden Name und Zutaten **auf die gewählten
    Portionen umgerechnet und kopiert**; das Gericht merkt sich `recipeId` und `servings`. Danach ist das Gericht frei
    änderbar. Spätere Änderungen am Rezept ändern keine bestehenden (womöglich schon freigegebenen) Gerichte.

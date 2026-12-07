@@ -71,6 +71,14 @@ Wir wissen, dass wir richtig liegen, wenn wir **4 Wochen in Folge** die Picnic-B
   Beiträge löschen** (nicht bearbeiten).
 - [x] Rezept-Notizen sichtbar und schreibbar in **Rezeptansicht und Kochansicht** (REQ-MEAL-063), nicht in der
   Rezeptauswahl; **kein eigenes Offline-Lesen** — sie verhalten sich wie die Rezeptansicht (Anwender, 2026-12-05).
+- [x] Rezeptbilder (Anwender, 2026-12-07): sichtbar in **Rezeptauswahl** (kleine Vorschaubilder), **Rezeptliste**,
+  **Rezept-/Kochansicht** und **Wochenplan**; eigenes Foto aufnehmen/auswählen, ersetzen und löschen **nur Eltern**;
+  ohne Bild ein **Symbol auf Farbfläche**; **ein Bild** je Rezept, in der App auf max. 1024 px verkleinert (JPEG).
+- [x] Bilder nachholen (Anwender, 2026-12-07): **Knopf für Eltern** in der Rezeptliste; Gescheitertes behält den
+  Platzhalter und erscheint in einer **Liste „ohne Bild“**, von der aus direkt ein Foto gesetzt werden kann;
+  beim nächsten Lauf wird es erneut versucht.
+- [x] Bilder offline (Anwender, 2026-12-07): **begrenzter Bild-Cache** in der App; Speicherung auf dem Pi **in SQLite**
+  (ADR-0020).
 
 ---
 
@@ -119,6 +127,12 @@ Alle außer den fünf Familienmitgliedern (anderer Elternhaushalt, Großeltern, 
   Eltern dürfen fremde Beiträge löschen, aber nicht ändern. Notizen hängen am Rezept, nicht am Gericht: Beim Übernehmen
   in ein Gericht werden sie nicht kopiert, die Kochansicht zeigt immer die aktuellen Notizen des Rezepts. Rezept ändern
   lässt die Notizen stehen, Rezept löschen entfernt sie (ADR-0019).
+- **Rezeptbilder:** Ein Rezept hat höchstens ein Bild. Es kommt aus dem Import (schema.org-`image`), aus dem Nachholen
+  über die gespeicherte Quell-URL oder als Foto eines Elternteils (Kamera oder Galerie). Die App lädt fremde Bilder
+  selbst herunter, verkleinert sie (max. 1024 px lange Kante, JPEG) und lädt sie zum Pi hoch; das Backend lädt nie
+  externe Inhalte (ADR-0012, ADR-0020). Das Bild hängt am Rezept, nicht am Gericht: Ein aus dem Rezept übernommenes
+  Gericht zeigt immer das aktuelle Rezeptbild; Rezept löschen entfernt das Bild, das Gericht zeigt dann den Platzhalter.
+  Setzen, Ersetzen und Löschen nur Eltern; alle sehen die Bilder.
 
 ### Anforderungen
 
@@ -379,6 +393,130 @@ Als Elternteil möchte ich, dass Notizen am Rezept hängen.
   übernommen wurden, bleiben unverändert und zeigen keine Notizen mehr.
 - Given ich übernehme ein Rezept in ein Gericht (REQ-MEAL-062), Then werden keine Notizen ins Gericht kopiert.
 
+#### Rezeptbilder
+
+##### REQ-MEAL-070 Vorschaubilder in der Rezeptauswahl
+Als kochendes Kind oder Elternteil möchte ich beim „Aus Rezept wählen“ zu jedem Rezept ein kleines Bild sehen, damit
+ich Gerichte schneller wiedererkenne und auswähle.
+
+**Abnahmekriterien**
+- Given Rezepte mit und ohne Bild, When ich im Gericht-Editor „Aus Rezept wählen“ öffne, Then zeigt jede Zeile links ein
+  kleines quadratisches Vorschaubild bzw. den Platzhalter (REQ-MEAL-074) in gleicher Größe.
+- Given die Bilder werden noch geladen, When ich die Liste öffne, Then sind Namen sofort lesbar und auswählbar; Bilder
+  erscheinen nachträglich, ohne dass die Liste springt.
+- Given ein Bild lässt sich nicht laden (Fehler, kein Heimnetz, nicht im Cache), Then erscheint der Platzhalter und die
+  Auswahl funktioniert unverändert.
+
+##### REQ-MEAL-071 Bilder in der Rezeptliste
+Als Familienmitglied möchte ich in der Rezeptliste zu jedem Rezept ein kleines Bild sehen.
+
+**Abnahmekriterien**
+- Given die Rezeptliste (auch bei Suche), When sie angezeigt wird, Then hat jede Zeile ein Vorschaubild oder den
+  Platzhalter wie in REQ-MEAL-070.
+
+##### REQ-MEAL-072 Bild in Rezept- und Kochansicht
+Als Familienmitglied möchte ich in der Rezeptansicht und beim Kochen das Bild groß sehen, damit ich weiß, wie das
+Ergebnis aussehen soll.
+
+**Abnahmekriterien**
+- Given ein Rezept mit Bild, When ich die Rezeptansicht oder die Kochansicht (REQ-MEAL-063) öffne, Then steht das Bild
+  oben in voller Breite (Seitenverhältnis erhalten, nicht verzerrt).
+- Given ein Rezept ohne Bild, When ich es öffne, Then steht dort ein flacher Platzhalter (kein großer Leerraum).
+- Given ein Gericht aus einem inzwischen gelöschten Rezept, When ich es in der Kochansicht öffne, Then gilt dasselbe wie
+  bisher (kein Rezept), ohne Bild.
+
+##### REQ-MEAL-073 Bild im Wochenplan
+Als Familienmitglied möchte ich im Wochenplan neben dem Gericht ein kleines Bild sehen, damit ich auf einen Blick
+erkenne, was es gibt.
+
+**Abnahmekriterien**
+- Given ein Tag mit einem Gericht, das aus einem Rezept mit Bild übernommen wurde, When ich den Wochenplan öffne, Then
+  zeigt der Tag das aktuelle Rezeptbild klein neben dem Gericht.
+- Given ein frei eingegebenes Gericht oder ein Rezept ohne Bild, Then zeigt der Tag den Platzhalter; ein offener Tag
+  zeigt kein Bild.
+- Given ich ersetze das Bild eines Rezepts, When der Plan neu geladen wird, Then zeigen alle Gerichte aus diesem Rezept
+  das neue Bild (das Bild wird nicht ins Gericht kopiert).
+
+##### REQ-MEAL-074 Platzhalter ohne Bild
+Als Familienmitglied möchte ich, dass Rezepte ohne Bild ruhig und einheitlich aussehen.
+
+**Abnahmekriterien**
+- Given ein Rezept ohne Bild (manuell angelegt, Import ohne Bild, Nachholen gescheitert, Bild gelöscht), When es in einer
+  der Ansichten aus REQ-MEAL-070–073 erscheint, Then zeigt die App ein neutrales Essens-Symbol auf einer ruhigen
+  Farbfläche in der Größe des Bildes.
+- Given ein Bild kann gerade nicht geladen werden, Then sieht der Platzhalter genauso aus (kein Fehlerbild).
+
+##### REQ-MEAL-075 Bild beim Import übernehmen
+Als Elternteil möchte ich, dass beim Import das Bild der Rezeptseite mitkommt.
+
+**Abnahmekriterien**
+- Given eine Rezeptseite, deren schema.org-`Recipe` ein `image` enthält (Zeichenkette, Liste von Zeichenketten oder
+  `ImageObject` mit `url`), When ich sie importiere, Then zeigt der Rezept-Editor das Bild als Vorschau.
+- Given die REWE-Seite `rewe.de/rezepte/spaghetti-lauch-carbonara-mit-ohne-speck/`, When ich sie importiere, Then zeigt
+  der Editor das Gerichtsfoto.
+- Given die Vorschau, When ich „Bild entfernen“ wähle oder ein eigenes Foto setze (REQ-MEAL-076), Then wird beim
+  Speichern das gewählte bzw. kein Bild übernommen.
+- Given ich speichere, Then wird das Rezept angelegt und das Bild danach hochgeladen; schlägt nur der Bild-Upload fehl,
+  ist das Rezept trotzdem gespeichert und ich sehe einen Hinweis, dass das Bild fehlt.
+- Given die Seite hat kein Bild oder das Bild lässt sich nicht laden, When ich importiere, Then funktioniert der Import
+  wie bisher, nur ohne Bild.
+
+##### REQ-MEAL-076 Eigenes Foto setzen, ersetzen, löschen (Eltern)
+Als Elternteil möchte ich ein eigenes Foto für ein Rezept aufnehmen oder aus der Galerie wählen, es ersetzen oder
+löschen, damit auch selbst angelegte Rezepte ein Bild bekommen.
+
+**Abnahmekriterien**
+- Given ich bin Elternteil im Rezept-Editor, When ich „Foto aufnehmen“ oder „Foto wählen“ nutze und speichere, Then hat
+  das Rezept dieses Bild (ein vorhandenes wird ersetzt).
+- Given ein Rezept mit Bild, When ich „Bild löschen“ wähle und speichere, Then zeigt es den Platzhalter.
+- Given ich bin Kind, Then sehe ich keine Elemente zum Setzen oder Löschen, und der Server lehnt Hochladen und Löschen
+  mit 403 ab.
+- Given ein Foto mit Standortdaten (EXIF), When es hochgeladen wird, Then enthält das gespeicherte Bild keine
+  Metadaten mehr.
+
+##### REQ-MEAL-077 Bildgröße und -format
+Als Elternteil möchte ich, dass Bilder wenig Platz auf dem Pi und den Handys brauchen.
+
+**Abnahmekriterien**
+- Given ein Bild beliebiger Herkunft (Import, Nachholen, Kamera, Galerie), When die App es hochlädt, Then ist es ein
+  JPEG mit höchstens 1024 px an der langen Kante (Seitenverhältnis erhalten) und höchstens 1 MB.
+- Given ein Upload über 1 MB, leer oder kein JPEG, When er beim Server ankommt, Then lehnt der Server ihn ab
+  (Validierungsfehler) und das bisherige Bild bleibt.
+- Given ein Bild lässt sich in der App nicht dekodieren (kaputt, unbekanntes Format), Then wird nichts hochgeladen und
+  ich erhalte einen verständlichen Hinweis.
+
+##### REQ-MEAL-078 Bilder für bestehende Rezepte nachholen (Eltern)
+Als Elternteil möchte ich für alle schon gespeicherten Rezepte ohne Bild die Bilder in einem Rutsch nachholen.
+
+**Abnahmekriterien**
+- Given ich bin Elternteil in der Rezeptliste im Heimnetz, When ich „Bilder nachholen“ starte, Then lädt die App für
+  jedes Rezept **ohne Bild mit Quell-URL** nacheinander die Quellseite, liest das schema.org-`image` und lädt das Bild
+  verkleinert hoch; ich sehe den Fortschritt („3 von 12“).
+- Given Rezepte, die schon ein Bild haben, Then bleiben sie unverändert.
+- Given ich breche ab oder verlasse die Ansicht, Then bleiben die bis dahin geholten Bilder erhalten; ein neuer Lauf
+  macht mit den übrigen weiter.
+- Given ich bin Kind, Then gibt es den Knopf nicht.
+
+##### REQ-MEAL-079 Nachholen gescheitert
+Als Elternteil möchte ich sehen, welche Rezepte kein Bild bekommen haben, und dort direkt ein Foto setzen können.
+
+**Abnahmekriterien**
+- Given der Lauf ist fertig, Then sehe ich „X Bilder ergänzt, Y ohne Bild“ und eine Liste der Rezepte ohne Bild mit
+  Grund („keine Quelle“, „Seite nicht erreichbar“, „kein Bild gefunden“, „Bild nicht ladbar“).
+- Given ein Eintrag der Liste, When ich ihn antippe, Then kann ich wie in REQ-MEAL-076 ein Foto aufnehmen oder wählen.
+- Given ein gescheitertes Rezept, When ich später erneut „Bilder nachholen“ starte, Then wird es erneut versucht
+  (der Server merkt sich keine Fehlversuche).
+
+##### REQ-MEAL-080 Bilder zwischenspeichern
+Als Familienmitglied möchte ich schon gesehene Bilder auch ohne Heimnetz sehen und nicht jedes Mal neu laden.
+
+**Abnahmekriterien**
+- Given ich habe ein Bild schon einmal geladen, When ich die Ansicht erneut öffne (auch ohne Heimnetz, z. B. im
+  Offline-Wochenplan, REQ-MEAL-002), Then kommt es aus dem App-Cache.
+- Given ein Bild wurde ersetzt, When die App den neuen Stand vom Server erhält, Then zeigt sie das neue Bild, nicht das
+  alte aus dem Cache.
+- Given der Cache erreicht seine Obergrenze (50 MB), Then fallen die am längsten nicht genutzten Bilder heraus.
+
 #### Einkaufsliste
 
 ##### REQ-MEAL-040 Einkaufsliste erzeugen
@@ -468,11 +606,14 @@ freigeben oder ablehnen kann.
 | Must | Einkaufsliste mit Zusammenführung (REQ-MEAL-040/041) | Grundlage für die Picnic-Bestellung |
 | Should | Rezept beim Kochen ansehen (REQ-MEAL-063) | Kinder kochen nach Rezept; Daten liegen ohnehin vor |
 | Should | Rezept-Notizen: lesen, eigenen Beitrag schreiben/löschen, Eltern-Moderation (REQ-MEAL-064–069) | Erfahrungen der Familie („weniger Salz“) am Rezept festhalten, ohne das Rezept zu ändern |
+| Should | Rezeptbilder in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen für bestehende Rezepte (REQ-MEAL-070–080, ADR-0020) | Schnelleres, ansprechenderes Auswählen, vor allem für die Kinder |
 | Must | Erinnerungen (REQ-MEAL-050–053) | Ersetzt das Hinterherlaufen (Kinder) und das Nachfragen nach Freigaben (Eltern) |
 | Later | Vorschläge der Kinder für Elterngerichte | Mitsprache — nach MVP |
 | Later | Einheiten-Umrechnung auf der Einkaufsliste (g/kg, ml/l) | Erst wenn Mischungen in der Praxis stören |
 | Later | Rezepte offline lesen | Gericht samt Zutaten ist schon offline sichtbar (ADR-0011) |
 | Later | Notiz-Hinweis in der Rezeptauswahl (z. B. Symbol mit Anzahl) | Erst wenn Notizen beim Auswählen fehlen |
+| Won't | Mehrere Bilder je Rezept, Bilder je Zubereitungsschritt, Bildbearbeitung (Zuschneiden, Filter) | Ein Bild genügt zum Wiedererkennen |
+| Later | Bilder automatisch im Hintergrund nachholen | Erst wenn der Knopf vergessen wird; unsichtbare WebView im Hintergrund ist unzuverlässig |
 | Won't | Antworten, Reaktionen oder Verlauf zu Notizen | Ein Beitrag je Person genügt; kein Chat im Rezept |
 | Later | Automatische Qualitätsprüfung (z. B. Gemüse) | Erst wenn manuelle Freigabe Muster zeigt |
 | Later | Übergabe an Picnic (Home Assistant `picnic.add_product`) | Ziel, braucht strukturierte Zutaten + Produktzuordnung |
@@ -513,6 +654,10 @@ stehen muss.
 - Zutaten seit Phase 5 strukturiert (Name, optional Menge/Einheit); Freitext bleibt als Zutat nur mit Name (ADR-0012).
 - Rezept-Import in der App (Teilen-Menü → unsichtbare WebView → schema.org-`Recipe` aus JSON-LD → Editor zur Prüfung);
   das Backend lädt keine externen Seiten (ADR-0012).
+- Rezeptbilder (ADR-0020): App liest `image` aus dem JSON-LD, lädt das Bild über einen eigenen HTTP-Client ohne Token,
+  dekodiert, verkleinert (≤ 1024 px, JPEG, ohne Metadaten) und lädt es per `PUT …/recipes/{id}/image` hoch. Der Pi
+  speichert es als BLOB in SQLite (eigene Tabelle, `ON DELETE CASCADE`) und rechnet keine Bilder um. Abruf über den
+  gepinnten Client mit Token, Cache-Schlüssel ist die `imageId` (ändert sich bei jedem Ersetzen).
 
 **Technical Risks**
 
@@ -526,6 +671,10 @@ stehen muss.
 | REWE ändert das Seitenformat oder sperrt auch die WebView | M | Allgemeiner schema.org-Leser statt HTML-Scraping; manuelles Anlegen bleibt immer möglich |
 | Zutatenzeilen falsch zerlegt (z. B. „Saft von 1 Limette“) | H | Reine Zerlege-Funktion mit Tests an echten REWE-Zeilen; Editor zur Prüfung vor dem Speichern |
 | Umstellung der Zutaten bricht ältere App-Versionen | M | API additiv erweitern, `ingredients: string[]` bleibt bis zur Ablösung lesbar |
+| Bild-CDN der Quelle sperrt App-Downloads (wie die Seiten Servern) | L | Geprüft 2026-12-07: `c.rewe-static.de` liefert Bilder an einfache HTTP-Clients (200, JPEG); sonst bleibt der Platzhalter + eigenes Foto |
+| Große Bilder sprengen Speicher (Handy beim Dekodieren, Pi-Heap 256 MB) | M | App dekodiert mit Unterabtastung, Download-Grenze; Server liest höchstens 1 MB, keine Bildverarbeitung auf dem Pi |
+| Viele Bildabrufe auf einmal reißen das Rate-Limit (120/min je Gerät) | M | Versionierte Bilder (`imageId`) mit langem `Cache-Control`; eigenes, höheres Limit für Bildabrufe (ADR-0020) |
+| Token gelangt an fremde Bildserver | L | Getrennter HTTP-Client ohne Auth-Interceptor für externe Downloads; Test sichert ab |
 
 ---
 
@@ -549,6 +698,7 @@ stehen muss.
 | 7 | Erinnerungen | Lokale Erinnerungen, WhatsApp-Hinweis, Status-Sync, Freigabe-Hinweis für Eltern (REQ-MEAL-050–053) | complete | with 5, 6 | 4 | `.claude/PRPs/plans/completed/erinnerungen-app.plan.md`, Bericht: `.claude/PRPs/reports/erinnerungen-app-report.md`; Geräte-Abnahme 2026-10-24 durch den Anwender |
 | 8 | Rezept-Notizen | Gemeinsamer Notizbereich je Rezept, ein Beitrag je Person, nur eigener Beitrag änderbar, Eltern-Moderation (REQ-MEAL-064–069, ADR-0019) — aufgeteilt in 8a Backend/API und 8b App | in-progress | with 9 | 5 | 8a: umgesetzt (Bericht: `.claude/PRPs/reports/rezept-notizen-backend-report.md`); 8b: umgesetzt, Geräte-Abnahme offen (Bericht: `.claude/PRPs/reports/rezept-notizen-app-report.md`) |
 | 9 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | in-progress | with 8 | 6, 7 | kein Plan (kein Code); Start Woche ab 2026-12-07, Protokoll: `docs/04-verification/meals-pilot.md` |
+| 10 | Rezeptbilder | Ein Bild je Rezept in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen (REQ-MEAL-070–080, ADR-0020) — aufgeteilt in 10a Backend/API, 10b App und 10c Nachholen | pending | with 9 | 5 | Pläne angelegt (2026-12-07), Umsetzung in dieser Reihenfolge: 10a: `.claude/PRPs/plans/rezeptbilder-backend.plan.md`; 10b (nach 10a): `.claude/PRPs/plans/rezeptbilder-app.plan.md`; 10c (nach 10b): `.claude/PRPs/plans/rezeptbilder-nachholen.plan.md` |
 
 ### Phase Details
 
@@ -606,6 +756,16 @@ stehen muss.
   Sonntag, 2026-12-13. Frühestes Ende nach der Bestellung am 2027-01-03.
 - **Success signal**: 4 Wochen in Folge ohne Rückfrage bestellt.
 
+**Phase 10: Rezeptbilder**
+- **Goal**: Rezepte auf einen Blick wiedererkennen, vor allem beim Auswählen.
+- **Scope**: 10a — OpenAPI zuerst (`imageId` additiv in `RecipeSummary`, `Recipe` und `Dish` als `recipeImageId`;
+  `GET`/`PUT`/`DELETE /api/v1/meals/recipes/{recipeId}/image`, Upload/Löschen nur Eltern), Flyway-Migration
+  `meal_recipe_images` (BLOB), Prüfung JPEG/≤ 1 MB, Cache-Header und eigenes Rate-Limit, Integrationstests der Rechte.
+  10b — Bildanzeige mit Cache (REQ-MEAL-070–074, 080), Bild beim Import (075), eigenes Foto/ersetzen/löschen (076),
+  Verkleinern vor dem Upload (077). 10c — „Bilder nachholen“ mit Fortschritt und Liste „ohne Bild“ (078/079).
+- **Success signal**: Die Rezeptauswahl zeigt für die importierten REWE-Rezepte deren Fotos, für selbst angelegte ein
+  Elternfoto oder den Platzhalter; ein Kind kann über die API kein Bild setzen.
+
 ### Parallelism Notes
 
 Phase 2 (reine Domänenlogik Anwesenheit/Fristen) und Phase 3 (Plananzeige/Elterngerichte) berühren getrennte Teile
@@ -614,6 +774,8 @@ Phase 5 und folgt ihr deshalb. Phase 7 (Erinnerungen, Android-lastig) hängt nur
 laufen — Achtung: 5b und 7 ändern beide die App; nicht gleichzeitig dieselben Dateien bearbeiten.
 Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann während des Pilotbetriebs (Phase 9) laufen.
 8b braucht den API-Vertrag aus 8a (generierter Client); 8b kann beginnen, sobald `api/openapi.yaml` aus 8a gemergt ist.
+Phase 10 (Rezeptbilder) läuft während des Pilots. 10b und 10c brauchen den API-Vertrag aus 10a. 10c nutzt den
+Bild-Leser, Download und Upload aus 10b und folgt ihr deshalb; beide ändern die Rezeptliste.
 
 ---
 
@@ -646,6 +808,16 @@ Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann wäh
 | Notizen: Offline (2026-12-05) | Wie die Rezeptansicht, kein eigener Offline-Stand | Notizen dauerhaft lokal speichern | „Rezepte offline lesen“ bleibt im Backlog; Notizen ohne Rezept wenig wert |
 | Notizen: Bindung (2026-12-05) | Am Rezept, nicht ins Gericht kopiert; mit dem Rezept gelöscht | Kopie ins Gericht | Kochansicht zeigt immer den aktuellen Stand; keine verwaisten Notizen |
 | Phase 8 (2026-12-05) | Rezept-Notizen als Phase 8, Pilot rückt auf Phase 9 | Notizen als Phase 9 | Vorgabe Anwender |
+| Bilder: Orte (2026-12-07) | Rezeptauswahl (klein), Rezeptliste, Rezept-/Kochansicht (groß), Wochenplan | Nur Rezeptauswahl | Wiedererkennen überall, wo Rezepte und Gerichte erscheinen |
+| Bilder: Rechte (2026-12-07) | Nur Eltern setzen, ersetzen, löschen; alle sehen | Auch Kinder dürfen Fotos setzen | Wie bei Rezepten (ADR-0012): Eltern halten die Sammlung sauber |
+| Bilder: Platzhalter (2026-12-07) | Neutrales Essens-Symbol auf Farbfläche, gleiche Größe | Anfangsbuchstabe; nichts | Liste bleibt gleichmäßig, Fehler und fehlende Bilder sehen gleich ruhig aus |
+| Bilder: Größe (2026-12-07) | Ein JPEG ≤ 1024 px, ≤ 1 MB, in der App verkleinert; kein Vorschaubild | Zusätzliches 320-px-Vorschaubild; nur 512 px | Eine Größe reicht (App-Cache skaliert), keine Bildverarbeitung auf dem Pi |
+| Bilder: Herkunft (2026-12-07) | Download und Verkleinern in der App, Upload zum Pi (ADR-0020) | Pi lädt die Bild-URL | Backend lädt nie externe Inhalte (ADR-0012); die App liest die Bild-URL ohnehin aus der Seite |
+| Bilder: Bindung (2026-12-07) | Am Rezept, nicht ins Gericht kopiert; mit dem Rezept gelöscht | Kopie ins Gericht | Wie Notizen (ADR-0019): immer aktuelles Bild, keine verwaisten Bilder |
+| Bilder: Nachholen (2026-12-07) | Knopf für Eltern, nacheinander im Vordergrund, abbrechbar; Gescheitertes in Liste „ohne Bild“ mit direktem Foto-Setzen; kein Merken von Fehlversuchen | Automatisch im Hintergrund; je Rezept einzeln; Fehlversuche merken | Einmalige Aktion, sichtbar und zuverlässig; WebView im Hintergrund ist auf Android unzuverlässig |
+| Bilder: Offline (2026-12-07) | Begrenzter Bild-Cache der App (50 MB, LRU) | Kein Cache | Offline-Wochenplan zeigt bekannte Bilder; Rezepte offline bleibt Backlog |
+| Bilder: Speicherort (2026-12-07) | BLOB in SQLite, eigene Tabelle (ADR-0020) | Dateien unter `./data/recipe-images/` | Steckt in jedem DB-Backup, löscht per CASCADE mit, keine Pfad-Logik; Datenmenge klein (~8 MB) |
+| Phase 10 (2026-12-07) | Rezeptbilder als Phase 10 (10a Backend/API, 10b App, 10c Nachholen) | Ohne eigenes Nachholen | Vorgabe Anwender |
 | Pilotstart (2026-12-06) | Gezählt ab der Woche ab Mo 2026-12-07; Feiertagswochen zählen mit und werden vermerkt | Rückwirkend ab erster Nutzung; Feiertage ausklammern | Die App war schon im Alltag in Gebrauch, aber ohne Messung; eine klare Startlinie macht das Ergebnis belastbar |
 
 ---
@@ -679,6 +851,7 @@ Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann wäh
 - ~~Rezeptsammlung; Gericht und Zutaten aus hinterlegten Rezepten übernehmen; strukturierte Zutaten.~~ → Phase 5.
 - Einheiten-Umrechnung auf der Einkaufsliste; Rezepte offline lesen.
 - Notiz-Hinweis in der Rezeptauswahl (Symbol mit Anzahl der Beiträge).
+- Rezeptbilder automatisch im Hintergrund nachholen.
 - Automatische Qualitätsprüfung (z. B. „enthält Gemüse“).
 - Picnic-Übergabe der Einkaufsliste über Home Assistant.
 - Widget/Startbildschirm „Heute gibt es …“.
@@ -686,5 +859,5 @@ Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann wäh
 
 ---
 
-*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart)*
+*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart); 2026-12-07 (Rezeptbilder, Phase 10, ADR-0020)*
 *Status: DRAFT - needs validation*
