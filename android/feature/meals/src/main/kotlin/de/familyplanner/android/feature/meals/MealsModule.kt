@@ -2,12 +2,19 @@ package de.familyplanner.android.feature.meals
 
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
+import de.familyplanner.android.core.data.network.EXTERNAL_HTTP_CLIENT
+import de.familyplanner.android.core.data.network.ServerConfig
 import de.familyplanner.android.feature.meals.data.attendance.RemoteAttendanceRepository
 import de.familyplanner.android.feature.meals.data.cooking.RemoteCookingRepository
 import de.familyplanner.android.feature.meals.data.plan.DataStorePlanCache
 import de.familyplanner.android.feature.meals.data.plan.PlanCacheSerializer
 import de.familyplanner.android.feature.meals.data.plan.RemoteMealPlanRepository
+import de.familyplanner.android.feature.meals.data.recipe.AndroidLocalPhotos
+import de.familyplanner.android.feature.meals.data.recipe.HttpImageDownloader
+import de.familyplanner.android.feature.meals.data.recipe.JpegShrinker
 import de.familyplanner.android.feature.meals.data.recipe.PageScriptLoader
+import de.familyplanner.android.feature.meals.data.recipe.RecipeImageApi
+import de.familyplanner.android.feature.meals.data.recipe.RemoteRecipeImageRepository
 import de.familyplanner.android.feature.meals.data.recipe.RemoteRecipeRepository
 import de.familyplanner.android.feature.meals.data.recipe.WebRecipeSource
 import de.familyplanner.android.feature.meals.data.recipe.WebViewPageScriptLoader
@@ -40,17 +47,25 @@ import de.familyplanner.android.feature.meals.domain.plan.LoadWeekPlanUseCase
 import de.familyplanner.android.feature.meals.domain.plan.MealPlanRepository
 import de.familyplanner.android.feature.meals.domain.plan.PlanCache
 import de.familyplanner.android.feature.meals.domain.plan.SaveDishUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeImageUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.ImageDownloader
+import de.familyplanner.android.feature.meals.domain.recipe.ImageShrinker
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipesUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.LocalPhotos
+import de.familyplanner.android.feature.meals.domain.recipe.PrepareRecipeImageUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageRepository
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeListCache
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSource
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.SetRecipeImageUseCase
 import de.familyplanner.android.feature.meals.domain.reminder.LoadPendingCookingUseCase
 import de.familyplanner.android.feature.meals.domain.reminder.Notifier
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderScheduler
@@ -67,6 +82,8 @@ import de.familyplanner.android.feature.meals.domain.shopping.ShoppingListCache
 import de.familyplanner.android.feature.meals.domain.shopping.ShoppingRepository
 import de.familyplanner.android.feature.meals.domain.shopping.ShoppingUseCases
 import de.familyplanner.android.feature.meals.ui.dish.DishEditViewModel
+import de.familyplanner.android.feature.meals.ui.image.RecipeImages
+import de.familyplanner.android.feature.meals.ui.image.createRecipeImageLoader
 import de.familyplanner.android.feature.meals.ui.plan.WeekPlanViewModel
 import de.familyplanner.android.feature.meals.ui.profile.ProfileEditViewModel
 import de.familyplanner.android.feature.meals.ui.profiles.ProfilesViewModel
@@ -80,6 +97,7 @@ import de.familyplanner.android.feature.meals.ui.week.WeekOverviewViewModel
 import de.familyplanner.api.client.MealsApi
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import retrofit2.Retrofit
 
@@ -145,11 +163,26 @@ val mealsModule =
         }
         viewModel { params -> RecipeListViewModel(params.get(), get(), get()) }
         viewModel { params -> RecipeViewModel(params.get(), get(), get(), get()) }
-        viewModel { params -> RecipeEditViewModel(params.get(), get(), get(), get()) }
+        viewModel { params -> RecipeEditViewModel(params.get(), get(), get(), get(), get()) }
         single { SharedRecipeInbox() }
         single<PageScriptLoader> { WebViewPageScriptLoader(androidContext()) }
         single<RecipeSource> { WebRecipeSource(get()) }
         factory { ImportRecipeUseCase(get()) }
+
+        // recipe images (ADR-0020): Download ohne Token, Upload und Anzeige über den Pi-Client
+        single { get<Retrofit>().create(RecipeImageApi::class.java) }
+        single<RecipeImageRepository> { RemoteRecipeImageRepository(get(), get(), get()) }
+        single<ImageDownloader> { HttpImageDownloader(get(named(EXTERNAL_HTTP_CLIENT))) }
+        single<ImageShrinker> { JpegShrinker() }
+        single<LocalPhotos> { AndroidLocalPhotos(androidContext()) }
+        factory {
+            RecipeImageUseCases(
+                PrepareRecipeImageUseCase(get(), get(), get()),
+                SetRecipeImageUseCase(get(), get()),
+                DeleteRecipeImageUseCase(get(), get()),
+            )
+        }
+        single { RecipeImages(createRecipeImageLoader(androidContext(), get()), get<ServerConfig>().baseUrl) }
 
         // cooking
         single<CookingRepository> { RemoteCookingRepository(get(), get()) }

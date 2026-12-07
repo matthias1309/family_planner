@@ -63,6 +63,44 @@ class JsonLdRecipeReaderTest {
         assertNull(readJsonLdRecipe(emptyList()))
     }
 
+    private fun image(value: String) = readJsonLdRecipe(listOf(recipe(""","image":$value""")))?.imageUrl
+
+    @Test
+    fun `REQ-MEAL-075 reads image from string`() {
+        assertEquals("https://cdn.example/a.jpg", image("\"https://cdn.example/a.jpg\""))
+    }
+
+    @Test
+    fun `REQ-MEAL-075 reads first usable image from list of strings`() {
+        assertEquals("https://cdn.example/b.jpg", image("""["/relativ.jpg","https://cdn.example/b.jpg","https://cdn.example/c.jpg"]"""))
+    }
+
+    @Test
+    fun `REQ-MEAL-075 reads image from ImageObject url or contentUrl`() {
+        assertEquals("https://cdn.example/a.jpg", image("""{"@type":"ImageObject","url":"https://cdn.example/a.jpg"}"""))
+        assertEquals("https://cdn.example/b.jpg", image("""[{"@type":"ImageObject","contentUrl":"https://cdn.example/b.jpg"}]"""))
+    }
+
+    @Test
+    fun `REQ-MEAL-075 http image url is requested as https`() {
+        assertEquals("https://cdn.example/a.jpg", image("\"HTTP://cdn.example/a.jpg\""))
+    }
+
+    @Test
+    fun `REQ-MEAL-075 ignores non-http overlong and missing image`() {
+        listOf(
+            "\"data:image/png;base64,AAAA\"",
+            "\"file:///etc/hosts\"",
+            "\"a.jpg\"",
+            "\"https://cdn.example/${"a".repeat(1000)}.jpg\"",
+            "[]",
+            "{}",
+            "42",
+        ).forEach { assertNull(image(it), it) }
+        assertNull(readJsonLdRecipe(listOf(recipe("")))?.imageUrl)
+        assertNotNull(readJsonLdRecipe(listOf(recipe(""","image":42"""))))
+    }
+
     @Test
     fun `REQ-MEAL-061 script list is decoded`() {
         assertEquals(listOf("a", "b"), decodeScriptList("[\"a\",\"b\"]"))

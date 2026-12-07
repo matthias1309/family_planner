@@ -9,6 +9,7 @@ import de.familyplanner.android.core.data.session.SessionStore
 import de.familyplanner.android.feature.meals.domain.plan.PlanLimits
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeImportError
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeImportResult
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeInput
@@ -16,6 +17,7 @@ import de.familyplanner.android.feature.meals.domain.recipe.RecipeLimits
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.extractRecipeUrl
 import de.familyplanner.android.feature.meals.domain.recipe.ingredientsToText
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,13 +38,24 @@ data class RecipeEditUiState(
     val importError: RecipeImportError? = null,
     val error: AppError? = null,
     val isDone: Boolean = false,
+    /** Vorhandenes Bild des Rezepts (Bearbeiten). */
+    val imageId: String? = null,
+    val imageChoice: ImageChoice = ImageChoice.Keep,
+    val isPreparingImage: Boolean = false,
+    val imageError: Boolean = false,
+    /** Rezept gespeichert, Bild nicht (REQ-MEAL-075). */
+    val imageWarning: Boolean = false,
 ) {
+    val hasImage: Boolean get() = imageChoice is ImageChoice.New || (imageChoice == ImageChoice.Keep && imageId != null)
     val isNew: Boolean get() = recipeId == null
     val canSave: Boolean get() =
         !isLoading &&
             loadError == null &&
             !isBusy &&
             !isImporting &&
+            !isPreparingImage &&
+            // Das Rezept ist schon gespeichert: nicht ein zweites Mal anlegen.
+            !imageWarning &&
             name.isNotBlank() &&
             ingredientsText.isNotBlank()
     val canImport: Boolean
@@ -75,6 +88,16 @@ sealed interface RecipeEditEvent {
     data object Import : RecipeEditEvent
 
     data object Retry : RecipeEditEvent
+
+    data class PhotoPicked(
+        val uri: String,
+    ) : RecipeEditEvent
+
+    data object RemoveImage : RecipeEditEvent
+
+    data object CameraUnavailable : RecipeEditEvent
+
+    data object ImageWarningAcknowledged : RecipeEditEvent
 }
 
 class RecipeEditViewModel(
@@ -82,7 +105,14 @@ class RecipeEditViewModel(
     sessions: SessionStore,
     private val recipes: RecipeUseCases,
     private val importRecipe: ImportRecipeUseCase,
+    private val images: RecipeImageUseCases,
 ) : ViewModel() {
+    /** Läuft höchstens einmal: Die zuletzt getroffene Bildwahl gewinnt. */
+    private var imageJob: Job? = null
+
+    /** Ein selbst gewähltes Foto wird von keinem Import ersetzt. */
+    private var hasOwnPhoto = false
+
     private val isParent = sessions.current?.role == Role.PARENT
     private val _state = MutableStateFlow(RecipeEditUiState(recipeId = args.recipeId))
     val state: StateFlow<RecipeEditUiState> = _state.asStateFlow()
@@ -103,6 +133,10 @@ class RecipeEditViewModel(
             RecipeEditEvent.Save -> save()
             RecipeEditEvent.Import -> if (_state.value.canImport) startImport(_state.value.sourceUrl)
             RecipeEditEvent.Retry -> load()
+            is RecipeEditEvent.PhotoPicked -> pickPhoto(event.uri)
+            RecipeEditEvent.RemoveImage -> removeImage()
+            RecipeEditEvent.CameraUnavailable -> _state.update { it.copy(imageError = true) }
+            RecipeEditEvent.ImageWarningAcknowledged -> _state.update { it.copy(imageWarning = false, isDone = true) }
         }
     }
 
@@ -132,6 +166,7 @@ class RecipeEditViewModel(
             ingredientsText = ingredientsToText(recipe.ingredients),
             stepsText = recipe.steps.joinToString("\n"),
             sourceUrl = recipe.sourceUrl.orEmpty(),
+            imageId = recipe.imageId,
         )
 
     private fun startImport(text: String) {
@@ -140,9 +175,51 @@ class RecipeEditViewModel(
         }
         viewModelScope.launch {
             when (val result = importRecipe(text)) {
-                is RecipeImportResult.Success -> _state.update { it.withImport(result.input) }
+                is RecipeImportResult.Success -> applyImport(result.input)
                 is RecipeImportResult.Failure -> _state.update { it.copy(isImporting = false, importError = result.error) }
             }
+        }
+    }
+
+    private fun applyImport(input: RecipeInput) {
+        _state.update { it.withImport(input) }
+        if (hasOwnPhoto) return
+        // Das Bild eines früheren Imports gehört nicht zum neuen Rezept.
+        imageJob?.cancel()
+        _state.update { it.copy(imageChoice = ImageChoice.Keep, isPreparingImage = false, imageError = false) }
+        input.imageUrl?.let { url -> prepareImage { images.prepare.fromUrl(url) } }
+    }
+
+    private fun pickPhoto(uri: String) {
+        val hadOwnPhoto = hasOwnPhoto
+        hasOwnPhoto = true
+        prepareImage {
+            images.prepare.fromPhoto(uri).also { if (it == null) hasOwnPhoto = hadOwnPhoto }
+        }
+    }
+
+    private fun prepareImage(load: suspend () -> ByteArray?) {
+        imageJob?.cancel()
+        _state.update { it.copy(isPreparingImage = true, imageError = false) }
+        imageJob =
+            viewModelScope.launch {
+                val jpeg = load()
+                _state.update {
+                    if (jpeg == null) {
+                        it.copy(isPreparingImage = false, imageError = true)
+                    } else {
+                        it.copy(isPreparingImage = false, imageChoice = ImageChoice.New(jpeg))
+                    }
+                }
+            }
+    }
+
+    private fun removeImage() {
+        imageJob?.cancel()
+        hasOwnPhoto = false
+        _state.update {
+            val choice = if (it.imageId == null) ImageChoice.Keep else ImageChoice.Remove
+            it.copy(imageChoice = choice, isPreparingImage = false, imageError = false)
         }
     }
 
@@ -163,9 +240,23 @@ class RecipeEditViewModel(
         viewModelScope.launch {
             val input = RecipeInput(current.name, current.servings, current.ingredientsText, current.stepsText, current.sourceUrl)
             when (val result = recipes.save(args.recipeId, input)) {
-                is ApiResult.Success -> _state.update { it.copy(isBusy = false, isDone = true) }
+                is ApiResult.Success -> {
+                    val imageSaved = applyImage(result.data.id, current.imageChoice)
+                    _state.update { it.copy(isBusy = false, isDone = imageSaved, imageWarning = !imageSaved) }
+                }
                 is ApiResult.Failure -> _state.update { it.copy(isBusy = false, error = result.error) }
             }
         }
     }
+
+    /** Erst nach dem Rezept (ADR-0020); `false` = das Rezept steht, nur das Bild nicht. */
+    private suspend fun applyImage(
+        recipeId: String,
+        choice: ImageChoice,
+    ): Boolean =
+        when (choice) {
+            ImageChoice.Keep -> true
+            ImageChoice.Remove -> images.delete(recipeId) is ApiResult.Success
+            is ImageChoice.New -> images.set(recipeId, choice.jpeg) is ApiResult.Success
+        }
 }

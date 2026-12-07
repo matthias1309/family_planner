@@ -278,4 +278,12 @@
     <string name="whatsapp_hint_rejected">Dein Gericht wurde abgelehnt – schick die überarbeitete Fassung.</string>
     <string name="whatsapp_hint_send">Per WhatsApp schicken</string>
     <string name="whatsapp_template">Mein Gericht für meinen Kochtag:\n\nZutaten:\n</string>
+    <!-- Rezeptbilder (ADR-0020) -->
+    <string name="recipe_image_take">Foto aufnehmen</string>
+    <string name="recipe_image_choose">Foto wählen</string>
+    <string name="recipe_image_remove">Bild entfernen</string>
+    <string name="recipe_image_loading">Bild wird geladen …</string>
+    <string name="recipe_image_unreadable">Bild konnte nicht gelesen werden.</string>
+    <string name="recipe_image_not_saved">Rezept gespeichert, Bild konnte nicht übernommen werden.</string>
+    <string name="recipe_image_ok">OK</string>
 </resources>

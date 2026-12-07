@@ -60,13 +60,21 @@ import de.familyplanner.android.feature.meals.domain.plan.PlanCache
 import de.familyplanner.android.feature.meals.domain.plan.PlanMember
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlan
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
+import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeImageUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.ImageDownloader
+import de.familyplanner.android.feature.meals.domain.recipe.ImageShrinker
+import de.familyplanner.android.feature.meals.domain.recipe.ImageSource
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipesUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.LocalPhotos
+import de.familyplanner.android.feature.meals.domain.recipe.PrepareRecipeImageUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageRepository
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeListCache
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
@@ -75,6 +83,7 @@ import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.SetRecipeImageUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SourceResult
 import de.familyplanner.android.feature.meals.domain.reminder.LoadPendingCookingUseCase
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderSnapshot
@@ -359,6 +368,7 @@ class AppNavHostTest {
                                 DeleteRecipeNoteUseCase(recipeRepository),
                             ),
                             ImportRecipeUseCase(recipeSource),
+                            noRecipeImages(recipeListCache),
                         )
                     }
                 },
@@ -620,4 +630,36 @@ private object NoReminderSync : ReminderSync {
     override fun requestNow() = Unit
 
     override fun schedulePeriodic() = Unit
+}
+
+/** Die Navigationstests brauchen keine Bilder: nichts ladbar, Hochladen gelingt. */
+private fun noRecipeImages(cache: RecipeListCache): RecipeImageUseCases {
+    val repository =
+        object : RecipeImageRepository {
+            override suspend fun upload(
+                recipeId: String,
+                jpeg: ByteArray,
+            ) = ApiResult.Success("img")
+
+            override suspend fun delete(recipeId: String) = ApiResult.Success(Unit)
+        }
+    val downloader =
+        object : ImageDownloader {
+            override suspend fun download(url: String): ByteArray? = null
+        }
+    val shrinker =
+        object : ImageShrinker {
+            override suspend fun shrink(source: ImageSource): ByteArray? = null
+        }
+    val photos =
+        object : LocalPhotos {
+            override fun source(uri: String) = ImageSource { null }
+
+            override fun discard(uri: String) = Unit
+        }
+    return RecipeImageUseCases(
+        PrepareRecipeImageUseCase(downloader, shrinker, photos),
+        SetRecipeImageUseCase(repository, cache),
+        DeleteRecipeImageUseCase(repository, cache),
+    )
 }

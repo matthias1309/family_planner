@@ -149,6 +149,18 @@ class DataStorePlanCacheTest {
         }
 
     @Test
+    fun `REQ-MEAL-080 recipe image reference survives the cache`() =
+        runBlocking {
+            val cache = newCache()
+            val dish = Dish("d-r", firstWeek, "p-1", "Curry", emptyList(), recipeId = "r-1", recipeImageId = "img-1")
+            val week = snapshot(firstWeek).let { it.copy(days = listOf(it.days.first().copy(dish = dish)) + it.days.drop(1)) }
+
+            cache.write("p-1", week, today)
+
+            assertEquals(week, cache.read("p-1", firstWeek))
+        }
+
+    @Test
     fun `REQ-MEAL-002 dish status survives the cache`() =
         runBlocking {
             val cache = newCache()
@@ -198,6 +210,8 @@ class DataStorePlanCacheTest {
                     .dish!!
 
             assertEquals(DishStatus.APPROVED, dish.status)
+            assertNull(dish.recipeId)
+            assertNull(dish.recipeImageId)
             assertEquals(true, dish.dayValid)
             assertEquals(false, dish.late)
         }

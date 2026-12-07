@@ -4,6 +4,16 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application>
+        <!-- Zielordner für Aufnahmen der Kamera-App (REQ-MEAL-076). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.recipeimages"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/recipe_image_paths" />
+        </provider>
         <receiver
             android:name=".data.reminder.ReminderAlarmReceiver"
             android:exported="false" />

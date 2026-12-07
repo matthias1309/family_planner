@@ -107,6 +107,21 @@ class RemoteMealPlanRepositoryTest {
     private fun singleDayWeek(dish: String) = ok("""{"weekStart":"2026-10-12","days":${weekJson().replace(dishJson, dish)}}""")
 
     @Test
+    fun `REQ-MEAL-073 dish maps recipe image id`() =
+        runTest {
+            val withImage = dishJson.dropLast(1) + ""","recipeId":"r-1","servings":4,"recipeImageId":"img-1"}"""
+            enqueue(200, singleDayWeek(withImage))
+
+            val dish =
+                (repository.week(LocalDate.of(2026, 10, 12)) as ApiResult.Success)
+                    .data.days
+                    .first()
+                    .dish
+
+            assertEquals("img-1", dish?.recipeImageId)
+        }
+
+    @Test
     fun `REQ-MEAL-020 dish maps status late and day validity`() =
         runTest {
             enqueue(200, singleDayWeek(dishJson.replace("APPROVED", "SUBMITTED").replace("\"late\":false", "\"late\":true")))

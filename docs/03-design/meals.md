@@ -518,3 +518,35 @@ Bausteine: `RecipeNote`, `validateNote`, `SaveRecipeNoteUseCase`, `DeleteRecipeN
 Unit-Testfälle: `ValidationTest`, `UseCasesTest` (recipe), `RemoteRecipeRepositoryTest`, `RecipeNotesViewModelTest`, `RecipeScreensTest`;
 Integration: `AppNavHostTest` (Verdrahtung).
 
+## Rezeptbilder (Phase 10b)
+
+App-Seite zu [ADR-0020](../02-architecture/adr/0020-recipe-images.md), REQ-MEAL-070–077 und -080.
+
+| Baustein | Aufgabe |
+|---|---|
+| `domain/recipe/RecipeImages.kt` | Ports `ImageDownloader`, `ImageShrinker`, `LocalPhotos`, `RecipeImageRepository`; Use-Cases `PrepareRecipeImageUseCase` (URL/Foto → JPEG), `SetRecipeImageUseCase`, `DeleteRecipeImageUseCase` (pflegen die gemerkte Rezeptliste); `RecipeImageLimits`. 10c nutzt sie unverändert. |
+| `HttpImageDownloader` | Fremde Bilder über `createExternalHttpClient()` (`core:data`): ohne Interceptors und Token, ohne https→http-Weiterleitung, nur `image/*`, höchstens 10 MB |
+| `JpegShrinker` | Unterabtastung, EXIF-Ausrichtung, Transparenz auf Weiß, ≤ 1024 px, JPEG 80/70/60 bis ≤ 1 MB; Neukodieren entfernt alle Metadaten |
+| `RemoteRecipeImageRepository` | `PUT` über die handgeschriebene `RecipeImageApi` (`@Body RequestBody`; der generierte `saveRecipeImage` erwartet eine `File` und ist unbrauchbar), `DELETE` über `MealsApi` |
+| `JsonLdRecipeReader` | `image` als Zeichenkette, Liste oder `ImageObject`; nur `https` (`http` wird umgeschrieben), ≤ 1000 Zeichen |
+| `ui/image` | `RecipeThumbnail` (Liste/Auswahl 56 dp, Wochenplan 48 dp), `RecipeHeaderImage` (16:9); Platzhalter liegt immer darunter. Coil 3 mit dem Pi-Client, Disk-Cache 50 MB in `cacheDir/recipe_images`; `ProvideRecipeImages` in `MainActivity` |
+
+**Cache:** Disk-Schlüssel ist die `imageId`, die URL trägt `?v=<imageId>`. Den Schlüssel im Arbeitsspeicher bestimmt Coil
+(URL und Größe), damit das Kopfbild nicht aus der kleinen Vorschau hochskaliert wird. Der Offline-Plan speichert dafür
+zusätzlich `recipeId` und `recipeImageId` je Gericht (Defaults, `CACHE_VERSION` unverändert).
+
+**Editor:** `ImageChoice` = `Keep` | `Remove` | `New(jpeg)`. Seitenbild und Foto werden sofort geladen und verkleinert (ein Weg
+für Vorschau und Upload); solange das läuft, ist „Speichern“ gesperrt, die zuletzt getroffene Wahl gewinnt. Ein selbst
+gewähltes Foto wird von keinem Import ersetzt. Gespeichert wird
+erst das Rezept, dann das Bild. Scheitert nur das Bild, erscheint ein Hinweis; erst „OK“ schließt den Editor, ein zweites
+Speichern (und damit ein doppeltes Rezept) ist gesperrt.
+
+**Abruf-Limit:** Der Server erlaubt 100 Bildabrufe je 10 s. Listen laden nur sichtbare Zeilen; ein abgewiesener Abruf zeigt den
+Platzhalter und wird beim nächsten Erscheinen der Zeile wiederholt.
+
+**Bekannte Grenzen (Review 10b):** Beendet Android die App, während die Kamera offen ist, kommt das Foto an, nicht
+gespeicherte Formularfelder aber nicht (der Editor hatte schon vorher keinen `SavedStateHandle`). Der externe Client prüft
+keine Zieladressen: Eine fremde Seite kann einen `https`-GET ins Heimnetz auslösen (ohne Token, Antwort nur als Bild
+verwertbar). Er vertraut für `planner.home.arpa` auch dem gepinnten Zertifikat, weil `network_security_config` für die
+ganze App gilt. Der Bild-Cache wird beim Abmelden nicht geleert.
+

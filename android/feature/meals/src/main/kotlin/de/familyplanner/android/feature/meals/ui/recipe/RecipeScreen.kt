@@ -24,6 +24,7 @@ import de.familyplanner.android.core.ui.components.ConfirmDialog
 import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
+import de.familyplanner.android.feature.meals.ui.image.RecipeHeaderImage
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -95,6 +96,7 @@ private fun RecipeBody(
     recipe: Recipe,
     state: RecipeUiState,
 ) {
+    RecipeHeaderImage(recipe.id, recipe.imageId)
     Text(recipe.name, style = MaterialTheme.typography.headlineMedium)
     state.servings?.let { Text(pluralStringResource(R.plurals.recipe_servings, it, it), style = MaterialTheme.typography.titleMedium) }
     Text(stringResource(R.string.recipe_ingredients), style = MaterialTheme.typography.titleSmall)

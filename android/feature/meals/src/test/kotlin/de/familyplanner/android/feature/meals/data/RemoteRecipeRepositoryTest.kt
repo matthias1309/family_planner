@@ -70,6 +70,24 @@ class RemoteRecipeRepositoryTest {
         RecipeDraft("Curry", 4, listOf(Ingredient("Reis", 200.0, "g"), Ingredient("Salz")), listOf("Kochen."), null)
 
     @Test
+    fun `REQ-MEAL-071 list maps image id`() =
+        runTest {
+            enqueue(200, ok("""[{"id":"r-1","name":"A","servings":4,"imageId":"img-1"},{"id":"r-2","name":"B","servings":2}]"""))
+
+            val recipes = (repository.list() as ApiResult.Success).data
+
+            assertEquals(listOf("img-1", null), recipes.map { it.imageId })
+        }
+
+    @Test
+    fun `REQ-MEAL-072 recipe maps image id`() =
+        runTest {
+            enqueue(200, ok(recipeJson().replace("\"notes\":[]", "\"notes\":[],\"imageId\":\"img-1\"")))
+
+            assertEquals("img-1", (repository.recipe("r-1") as ApiResult.Success).data.imageId)
+        }
+
+    @Test
     fun `REQ-MEAL-060 list maps summaries without query`() =
         runTest {
             enqueue(200, ok("""[{"id":"r-1","name":"Carbonara","servings":4},{"id":"r-2","name":"Quesadilla","servings":2}]"""))

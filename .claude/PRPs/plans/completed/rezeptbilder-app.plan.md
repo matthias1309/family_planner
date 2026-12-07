@@ -390,8 +390,8 @@ EXPECT: keine Regressionen, Coverage ≥ 80 %
 ---
 
 ## Acceptance Criteria
-- [ ] Alle Tasks erledigt
-- [ ] Validierungsbefehle grün
+- [x] Alle Tasks erledigt
+- [x] Validierungsbefehle grün
 - [ ] Tests mit REQ-ID im Namen
 - [ ] Externe Downloads ohne Token (Test)
 - [ ] UI entspricht der Skizze; Platzhalter einheitlich

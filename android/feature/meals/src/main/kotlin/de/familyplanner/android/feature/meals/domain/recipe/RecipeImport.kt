@@ -8,6 +8,8 @@ data class SourceRecipe(
     val servings: Int?,
     val ingredientLines: List<String>,
     val steps: List<String>,
+    /** Bild der Seite (schema.org `image`), immer `https`. */
+    val imageUrl: String? = null,
 )
 
 enum class RecipeImportError { NO_LINK, UNREACHABLE, NO_RECIPE }
@@ -59,4 +61,5 @@ private fun SourceRecipe.toInput(url: String) =
         ingredientsText = ingredientsToText(ingredientLines.map(::parseIngredientLine).map { it.copy(name = stripStoreBrand(it.name)) }),
         stepsText = steps.joinToString("\n"),
         sourceUrl = url,
+        imageUrl = imageUrl,
     )

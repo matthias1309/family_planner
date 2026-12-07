@@ -37,6 +37,7 @@ internal fun ApiDish.toDomain(): Dish? {
         recipeId,
         servings,
         cookedAt = cooked,
+        recipeImageId = recipeImageId,
     )
 }
 

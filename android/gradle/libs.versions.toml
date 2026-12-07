@@ -17,6 +17,8 @@ coroutines = "1.11.0"
 turbine = "1.2.1"
 robolectric = "4.17"
 androidsvg = "1.4"
+coil = "3.6.3"
+exifinterface = "1.4.2"
 junit = "4.13.2"
 openapi-generator = "7.14.0"
 kover = "0.9.11"
@@ -69,6 +71,10 @@ kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidsvg = { module = "com.caverock:androidsvg-aar", version.ref = "androidsvg" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+coil-test = { module = "io.coil-kt.coil3:coil-test", version.ref = "coil" }
+exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 
 [plugins]
 openapi-generator = { id = "org.openapi.generator", version.ref = "openapi-generator" }

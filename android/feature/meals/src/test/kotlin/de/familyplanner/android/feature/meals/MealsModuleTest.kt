@@ -1,6 +1,8 @@
 package de.familyplanner.android.feature.meals
 
+import de.familyplanner.android.core.data.network.EXTERNAL_HTTP_CLIENT
 import de.familyplanner.android.core.data.network.ServerConfig
+import de.familyplanner.android.core.data.network.createExternalHttpClient
 import de.familyplanner.android.core.data.network.createJson
 import de.familyplanner.android.core.data.network.createRetrofit
 import de.familyplanner.android.core.data.session.SessionStore
@@ -8,11 +10,13 @@ import de.familyplanner.android.core.testing.InMemorySessionStore
 import de.familyplanner.android.core.testing.MainDispatcherRule
 import de.familyplanner.android.feature.meals.data.recipe.PageScriptLoader
 import de.familyplanner.android.feature.meals.domain.plan.PlanCache
+import de.familyplanner.android.feature.meals.domain.recipe.LocalPhotos
 import de.familyplanner.android.feature.meals.domain.reminder.Notifier
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderScheduler
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderStore
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderSync
 import de.familyplanner.android.feature.meals.domain.reminder.SyncRemindersUseCase
+import de.familyplanner.android.feature.meals.fakes.FakeLocalPhotos
 import de.familyplanner.android.feature.meals.fakes.FakeNotifier
 import de.familyplanner.android.feature.meals.fakes.FakePageScriptLoader
 import de.familyplanner.android.feature.meals.fakes.FakeReminderScheduler
@@ -41,6 +45,7 @@ import okhttp3.OkHttpClient
 import org.junit.Rule
 import org.junit.Test
 import org.koin.core.parameter.parametersOf
+import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import retrofit2.Retrofit
@@ -58,12 +63,16 @@ class MealsModuleTest {
             single<Retrofit> { createRetrofit(ServerConfig("http://localhost:1/"), OkHttpClient(), get()) }
             single { get<Retrofit>().create(MembersApi::class.java) }
             single<SessionStore> { InMemorySessionStore(parentSession) }
+            single { ServerConfig("http://localhost:1/") }
+            single { OkHttpClient() }
+            single(named(EXTERNAL_HTTP_CLIENT)) { createExternalHttpClient() }
         }
 
     /** Ersetzt den DataStore-Cache (braucht einen Android-`Context`); muss nach `mealsModule` geladen werden. */
     private val testOverrides =
         module {
             single<PlanCache> { InMemoryPlanCache() }
+            single<LocalPhotos> { FakeLocalPhotos() }
             single<PageScriptLoader> { FakePageScriptLoader() }
             single<ReminderStore> { FakeReminderStore() }
             single<ReminderScheduler> { FakeReminderScheduler() }
