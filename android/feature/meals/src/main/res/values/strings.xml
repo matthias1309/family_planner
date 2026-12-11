@@ -197,6 +197,21 @@
     <string name="recipes_no_match">Kein Rezept passt zu „%1$s“.</string>
     <string name="recipes_new">Neues Rezept</string>
     <string name="recipes_back">Zurück</string>
+    <string name="recipes_backfill">Bilder nachholen</string>
+    <string name="backfill_title">Bilder nachholen</string>
+    <string name="backfill_loading">Lade Bild für „%1$s“</string>
+    <string name="backfill_progress">%1$d von %2$d</string>
+    <string name="backfill_cancel">Abbrechen</string>
+    <string name="backfill_retry">Erneut versuchen</string>
+    <string name="backfill_done">Fertig</string>
+    <string name="backfill_all_have_image">Alle Rezepte haben ein Bild.</string>
+    <string name="backfill_cancelled">Abgebrochen.</string>
+    <string name="backfill_reason_no_source">keine Quelle</string>
+    <string name="backfill_reason_unreachable">Seite nicht erreichbar</string>
+    <string name="backfill_reason_no_image">kein Bild gefunden</string>
+    <string name="backfill_reason_unreadable">Bild nicht ladbar</string>
+    <string name="backfill_reason_upload">Hochladen fehlgeschlagen</string>
+    <string name="backfill_miss">%1$s – %2$s</string>
     <string name="recipe_ingredients">Zutaten</string>
     <string name="recipe_steps">Zubereitung</string>
     <string name="recipe_no_steps">Keine Zubereitungsschritte hinterlegt.</string>
@@ -252,6 +267,14 @@
     <string name="dish_recipe_loading">Rezept wird geladen …</string>
     <string name="plan_recipe">Rezept ›</string>
     <string name="plan_recipe_description">Rezept zu %1$s ansehen</string>
+    <plurals name="backfill_added">
+        <item quantity="one">%1$d Bild ergänzt</item>
+        <item quantity="other">%1$d Bilder ergänzt</item>
+    </plurals>
+    <plurals name="backfill_missing">
+        <item quantity="one">%1$d ohne Bild</item>
+        <item quantity="other">%1$d ohne Bild</item>
+    </plurals>
     <plurals name="recipes_servings">
         <item quantity="one">%1$d Portion</item>
         <item quantity="other">%1$d Portionen</item>

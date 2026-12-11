@@ -29,6 +29,7 @@ data class RecipeListUiState(
 ) {
     val visible: List<RecipeSummary> get() = filterRecipes(recipes, query)
     val canCreate: Boolean get() = isParent && !pick
+    val canBackfill: Boolean get() = isParent && !pick
 }
 
 sealed interface RecipeListEvent {

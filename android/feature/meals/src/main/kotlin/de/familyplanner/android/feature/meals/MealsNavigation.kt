@@ -31,6 +31,7 @@ import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditRoute
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeListArgs
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewArgs
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewRoute
+import de.familyplanner.android.feature.meals.ui.recipes.RecipeImageBackfillRoute
 import de.familyplanner.android.feature.meals.ui.recipes.RecipeListRoute
 import de.familyplanner.android.feature.meals.ui.settings.DeadlineSettingsRoute
 import de.familyplanner.android.feature.meals.ui.shopping.ShoppingListArgs
@@ -55,6 +56,10 @@ data class DishEditRoute(
 data class RecipeListRoute(
     val pick: Boolean = false,
 )
+
+/** Rezeptbilder für bestehende Rezepte nachholen (nur Eltern, REQ-MEAL-078). */
+@Serializable
+data object RecipeImageBackfillRoute
 
 /** [dishDate] ISO-Datum; mit [dishId]: Ansicht zu einem Gericht (REQ-MEAL-063). */
 @Serializable
@@ -196,7 +201,14 @@ private fun NavGraphBuilder.recipeGraph(navController: NavHostController) {
                 }
             },
             onCreate = { navController.navigate(RecipeEditRoute()) },
+            onBackfill = { navController.navigate(RecipeImageBackfillRoute) },
             onBack = { navController.popBackStack() },
+        )
+    }
+    composable<RecipeImageBackfillRoute> {
+        RecipeImageBackfillRoute(
+            onOpenRecipe = { navController.navigate(RecipeEditRoute(it)) },
+            onDone = { navController.popBackStack() },
         )
     }
     composable<RecipeViewRoute> { entry ->

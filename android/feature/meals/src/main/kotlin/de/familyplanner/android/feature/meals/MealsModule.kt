@@ -47,6 +47,7 @@ import de.familyplanner.android.feature.meals.domain.plan.LoadWeekPlanUseCase
 import de.familyplanner.android.feature.meals.domain.plan.MealPlanRepository
 import de.familyplanner.android.feature.meals.domain.plan.PlanCache
 import de.familyplanner.android.feature.meals.domain.plan.SaveDishUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.BackfillRecipeImagesUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeImageUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.DeleteRecipeUseCase
@@ -89,6 +90,7 @@ import de.familyplanner.android.feature.meals.ui.profile.ProfileEditViewModel
 import de.familyplanner.android.feature.meals.ui.profiles.ProfilesViewModel
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditViewModel
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewModel
+import de.familyplanner.android.feature.meals.ui.recipes.RecipeImageBackfillViewModel
 import de.familyplanner.android.feature.meals.ui.recipes.RecipeListViewModel
 import de.familyplanner.android.feature.meals.ui.settings.DeadlineSettingsViewModel
 import de.familyplanner.android.feature.meals.ui.shopping.ShoppingListViewModel
@@ -162,6 +164,7 @@ val mealsModule =
             )
         }
         viewModel { params -> RecipeListViewModel(params.get(), get(), get()) }
+        viewModel { RecipeImageBackfillViewModel(get(), get()) }
         viewModel { params -> RecipeViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> RecipeEditViewModel(params.get(), get(), get(), get(), get()) }
         single { SharedRecipeInbox() }
@@ -181,6 +184,11 @@ val mealsModule =
                 SetRecipeImageUseCase(get(), get()),
                 DeleteRecipeImageUseCase(get(), get()),
             )
+        }
+        factory {
+            val recipes = get<RecipeUseCases>()
+            val images = get<RecipeImageUseCases>()
+            BackfillRecipeImagesUseCase(recipes.list, recipes.load, get(), images.prepare, images.set)
         }
         single { RecipeImages(createRecipeImageLoader(androidContext(), get()), get<ServerConfig>().baseUrl) }
 
