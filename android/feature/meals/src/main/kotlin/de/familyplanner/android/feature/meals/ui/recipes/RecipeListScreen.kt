@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +41,7 @@ fun RecipeListRoute(
     args: RecipeListArgs,
     onOpen: (recipeId: String) -> Unit,
     onCreate: () -> Unit,
+    onBackfill: () -> Unit,
     onBack: () -> Unit,
 ) {
     val viewModel = koinViewModel<RecipeListViewModel> { parametersOf(args) }
@@ -49,7 +51,14 @@ fun RecipeListRoute(
         viewModel.onEvent(RecipeListEvent.Refresh)
         onPauseOrDispose {}
     }
-    RecipeListScreen(state = state, onEvent = viewModel::onEvent, onOpen = onOpen, onCreate = onCreate, onBack = onBack)
+    RecipeListScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onOpen = onOpen,
+        onCreate = onCreate,
+        onBackfill = onBackfill,
+        onBack = onBack,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,6 +68,7 @@ fun RecipeListScreen(
     onEvent: (RecipeListEvent) -> Unit,
     onOpen: (recipeId: String) -> Unit,
     onCreate: () -> Unit,
+    onBackfill: () -> Unit,
     onBack: () -> Unit,
 ) {
     PullToRefreshBox(
@@ -89,6 +99,13 @@ fun RecipeListScreen(
             if (state.canCreate) {
                 item {
                     Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.recipes_new)) }
+                }
+            }
+            if (state.canBackfill) {
+                item {
+                    OutlinedButton(onClick = onBackfill, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.recipes_backfill))
+                    }
                 }
             }
             item { TextButton(onClick = onBack) { Text(stringResource(R.string.recipes_back)) } }

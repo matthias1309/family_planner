@@ -550,3 +550,13 @@ keine Zieladressen: Eine fremde Seite kann einen `https`-GET ins Heimnetz auslö
 verwertbar). Er vertraut für `planner.home.arpa` auch dem gepinnten Zertifikat, weil `network_security_config` für die
 ganze App gilt. Der Bild-Cache wird beim Abmelden nicht geleert.
 
+### Bilder nachholen (Phase 10c)
+
+REQ-MEAL-078 und -079. `BackfillRecipeImagesUseCase` (`domain/recipe/BackfillRecipeImages.kt`) liefert einen
+`Flow<BackfillProgress>` (`Running` | `Finished` | `Failed`): Rezepte ohne `imageId`, nach Name sortiert, nacheinander;
+je Rezept Quell-URL lesen (`RecipeSource`), Seitenbild über `PrepareRecipeImageUseCase.fromUrl` laden und verkleinern,
+über `SetRecipeImageUseCase` hochladen. Gründe ohne Bild: `BackfillFailure` (keine Quelle, Seite nicht erreichbar, kein Bild,
+Bild nicht ladbar, Hochladen fehlgeschlagen). `AppError.Network`/`Certificate` beenden den Lauf (`Failed`), hochgeladene
+Bilder bleiben. Abbrechen = Coroutine des `RecipeImageBackfillViewModel` abbrechen (Verlassen des Screens ebenso); Fehlversuche
+werden nirgends gemerkt, jeder Lauf versucht alle Kandidaten erneut. Nur Eltern (Kinder: `Forbidden`); der Screen hält das
+Display während des Laufs an.

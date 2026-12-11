@@ -72,7 +72,28 @@ class RecipeScreensTest {
         onEvent: (RecipeListEvent) -> Unit = {},
         onOpen: (String) -> Unit = {},
         onCreate: () -> Unit = {},
-    ) = show { RecipeListScreen(state, onEvent, onOpen, onCreate, {}) }
+        onBackfill: () -> Unit = {},
+    ) = show { RecipeListScreen(state, onEvent, onOpen, onCreate, onBackfill, {}) }
+
+    @Test
+    fun `REQ-MEAL-078 parent sees backfill button, child and picker do not`() {
+        var clicks = 0
+        showList(listState(isParent = true), onBackfill = { clicks++ })
+        compose.onNodeWithText("Bilder nachholen").performScrollTo().performClick()
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `REQ-MEAL-078 backfill button is hidden for children`() {
+        showList(listState(isParent = false))
+        compose.onNodeWithText("Bilder nachholen").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-078 backfill button is hidden while picking`() {
+        showList(listState(isParent = true, pick = true))
+        compose.onNodeWithText("Bilder nachholen").assertDoesNotExist()
+    }
 
     @Test
     fun `REQ-MEAL-060 list shows name and servings`() {

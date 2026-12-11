@@ -80,7 +80,7 @@ class RecipeImageScreensTest {
     private val withoutImage = RecipeSummary("r-2", "Quesadilla", 4)
 
     private fun showList(pick: Boolean) =
-        show { RecipeListScreen(RecipeListUiState(recipes = listOf(withImage, withoutImage), pick = pick), {}, {}, {}, {}) }
+        show { RecipeListScreen(RecipeListUiState(recipes = listOf(withImage, withoutImage), pick = pick), {}, {}, {}, {}, {}) }
 
     @Test
     fun `REQ-MEAL-070 picker rows show thumbnail or placeholder`() {
