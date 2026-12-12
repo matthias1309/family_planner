@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="leisure_title">Freizeit</string>
+    <string name="leisure_suggest">Idee vorschlagen</string>
+    <string name="leisure_back">Zurück</string>
+    <string name="leisure_retry">Erneut versuchen</string>
+    <string name="leisure_cancel">Abbrechen</string>
+    <string name="leisure_someone">Jemand</string>
+    <string name="leisure_author">von %1$s</string>
+    <string name="leisure_pending_row">%1$s · von %2$s</string>
+
+    <string name="leisure_section_pending">Warten auf Freigabe</string>
+    <string name="leisure_section_mine">Meine Vorschläge</string>
+    <string name="leisure_section_rejected">Abgelehnt</string>
+    <string name="leisure_status_pending">wartet auf Freigabe</string>
+    <string name="leisure_status_rejected">abgelehnt: %1$s</string>
+    <string name="leisure_no_reason">ohne Begründung</string>
+    <string name="leisure_empty">Noch keine Ideen — schlag die erste vor!</string>
+    <string name="leisure_empty_filtered">Keine Idee passt zum Filter</string>
+
+    <string name="leisure_approve">Freigeben</string>
+    <string name="leisure_reject">Ablehnen</string>
+    <string name="leisure_reject_title">%1$s ablehnen</string>
+    <string name="leisure_reject_reason">Begründung</string>
+    <string name="leisure_counter">%1$d/%2$d</string>
+    <string name="leisure_review_stale">Die Idee wurde inzwischen geändert. Bitte noch einmal ansehen.</string>
+
+    <string name="leisure_votes">👍 %1$d</string>
+    <string name="leisure_vote_description">%1$d 👍, %2$s</string>
+    <string name="leisure_vote_give">👍 geben</string>
+    <string name="leisure_vote_withdraw">👍 zurücknehmen</string>
+
+    <string name="leisure_filter_all">alle</string>
+    <string name="leisure_field_setting">Ort</string>
+    <string name="leisure_field_cost">Kosten</string>
+    <string name="leisure_field_duration">Dauer</string>
+    <string name="leisure_setting_indoor">drinnen</string>
+    <string name="leisure_setting_outdoor">draußen</string>
+    <string name="leisure_setting_either">egal</string>
+    <string name="leisure_cost_free">kostenlos</string>
+    <string name="leisure_cost_low">€</string>
+    <string name="leisure_cost_high">€€</string>
+    <string name="leisure_duration_short">1–2 Std.</string>
+    <string name="leisure_duration_half_day">halber Tag</string>
+    <string name="leisure_duration_full_day">ganzer Tag</string>
+    <string name="leisure_duration_weekend">Wochenende</string>
+
+    <string name="leisure_link">Link öffnen ↗</string>
+    <string name="leisure_link_failed">Link kann nicht geöffnet werden</string>
+    <string name="leisure_edit">Ändern</string>
+    <string name="leisure_delete">Löschen</string>
+    <string name="leisure_delete_title">%1$s löschen?</string>
+    <string name="leisure_delete_text">Die Idee und alle 👍 werden gelöscht.</string>
+    <string name="leisure_approved_locked">Freigegebene Ideen können nur Eltern ändern.</string>
+
+    <string name="leisure_edit_new">Idee vorschlagen</string>
+    <string name="leisure_edit_existing">Idee ändern</string>
+    <string name="leisure_field_emoji">Symbol</string>
+    <string name="leisure_field_emoji_hint">z. B. 🧗</string>
+    <string name="leisure_field_title">Titel</string>
+    <string name="leisure_field_note">Notiz</string>
+    <string name="leisure_field_link">Link</string>
+    <string name="leisure_hint_child_new">Die anderen sehen deine Idee, sobald ein Elternteil sie freigegeben hat.</string>
+    <string name="leisure_hint_child_rejected">Nach dem Speichern wartet die Idee erneut auf Freigabe.</string>
+    <string name="leisure_save">Speichern</string>
+
+    <string name="leisure_notice_someone">Ein Kind</string>
+    <string name="leisure_notice_proposed_title">%1$s schlägt %2$s vor</string>
+    <string name="leisure_notice_proposed_text">Tippe zum Prüfen</string>
+    <string name="leisure_notice_approved_title">%1$s ist freigegeben</string>
+    <string name="leisure_notice_approved_text">Alle sehen deine Idee jetzt</string>
+    <string name="leisure_notice_rejected_title">%1$s wurde abgelehnt</string>
+    <string name="leisure_notice_rejected_text">Ohne Begründung</string>
+</resources>

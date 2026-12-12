@@ -44,6 +44,10 @@ import de.familyplanner.android.feature.gamification.ui.family.FamilyPointsViewM
 import de.familyplanner.android.feature.gamification.ui.me.MeViewModel
 import de.familyplanner.android.feature.gamification.ui.today.TodayAvatarViewModel
 import de.familyplanner.android.feature.gamification.ui.today.TodaySavingsViewModel
+import de.familyplanner.android.feature.leisure.LeisureOpenRequests
+import de.familyplanner.android.feature.leisure.domain.IdeaStatus
+import de.familyplanner.android.feature.leisure.domain.notice.IdeaSnapshot
+import de.familyplanner.android.feature.leisure.ui.PendingIdeasBadge
 import de.familyplanner.android.feature.meals.PlanOpenRequests
 import de.familyplanner.android.feature.meals.SharedRecipeInbox
 import de.familyplanner.android.feature.meals.domain.cooking.CancelCookingUseCase
@@ -150,6 +154,8 @@ class AppNavHostTest {
     private val inbox = SharedRecipeInbox()
     private val planRequests = PlanOpenRequests()
     private val taskRequests = TaskOpenRequests()
+    private val leisureRequests = LeisureOpenRequests()
+    private val ideaStore = MemoryIdeaNoticeStore()
     private val boardCache = MemoryBoardCache()
     private var boardLanes: List<TaskLane> = emptyList()
     private val pointsRepository = StaticPointsRepository()
@@ -329,6 +335,9 @@ class AppNavHostTest {
                     single { inbox }
                     single { planRequests }
                     single { taskRequests }
+                    single { leisureRequests }
+                    single { PendingIdeasBadge(ideaStore, sessions) }
+                    viewModel { ideaListViewModel(sessions) }
                     single { rewardRequests }
                     single { ReviewBadge(boardCache, sessions) }
                     viewModel {
@@ -400,11 +409,17 @@ class AppNavHostTest {
     private fun openMeals() = compose.onNode(hasText("Essen") and hasClickAction()).performClick()
 
     @Test
-    fun `REQ-TASK-001 child sees four main areas`() {
+    fun `REQ-TASK-001 child sees five main areas`() {
         sessions.setCurrent(session)
         show()
 
-        listOf("Heute", "Essen", "Aufgaben", "Ich").forEach { compose.onNode(hasText(it) and hasClickAction()).assertIsDisplayed() }
+        listOf(
+            "Heute",
+            "Essen",
+            "Aufgaben",
+            "Freizeit",
+            "Ich",
+        ).forEach { compose.onNode(hasText(it) and hasClickAction()).assertIsDisplayed() }
         compose.onNodeWithText("Familie").assertDoesNotExist()
     }
 
@@ -564,6 +579,51 @@ class AppNavHostTest {
 
         compose.onNodeWithText("Todo").assertIsDisplayed()
         assertFalse(taskRequests.pending.value)
+    }
+
+    private fun waitingIdeas(owner: String) =
+        owner to IdeaSnapshot(mapOf("a" to IdeaStatus.PENDING, "b" to IdeaStatus.PENDING), java.time.Instant.EPOCH)
+
+    @Test
+    fun `REQ-LEIS-004 leisure is a main area with the idea list`() {
+        sessions.setCurrent(session)
+        show()
+
+        compose.onNode(hasText("Freizeit") and hasClickAction()).performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Idee vorschlagen").assertIsDisplayed()
+    }
+
+    @Test
+    fun `REQ-LEIS-006 parent sees badge with waiting ideas`() {
+        ideaStore.state.value = waitingIdeas("p")
+        sessions.setCurrent(Session("tok", "p", "Anna", Role.PARENT, "d"))
+        show()
+        compose.waitForIdle()
+
+        compose.onNode(hasContentDescription("2 warten auf Freigabe"), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `REQ-LEIS-006 children see no idea badge`() {
+        ideaStore.state.value = waitingIdeas("m")
+        sessions.setCurrent(session)
+        show()
+        compose.waitForIdle()
+
+        compose.onNode(hasContentDescription("2 warten auf Freigabe"), useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-LEIS-006 notification tap opens leisure and empties the request`() {
+        sessions.setCurrent(session)
+        leisureRequests.request()
+        show()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Idee vorschlagen").assertIsDisplayed()
+        assertFalse(leisureRequests.pending.value)
     }
 
     @Test

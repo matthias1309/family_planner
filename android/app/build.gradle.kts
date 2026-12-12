@@ -32,8 +32,8 @@ android {
         applicationId = "de.familyplanner.android"
         minSdk = 29
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.13.0"
+        versionCode = 15
+        versionName = "0.14.0"
         manifestPlaceholders["appLabel"] = if (testInstance) "Familienplaner Test" else "@string/app_name"
         if (testInstance) {
             applicationIdSuffix = ".test"
@@ -84,6 +84,7 @@ dependencies {
     implementation(project(":feature:meals"))
     implementation(project(":feature:tasks"))
     implementation(project(":feature:gamification"))
+    implementation(project(":feature:leisure"))
     implementation(libs.activity.compose)
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.runtime.compose)
@@ -109,6 +110,7 @@ dependencies {
     kover(project(":feature:meals"))
     kover(project(":feature:tasks"))
     kover(project(":feature:gamification"))
+    kover(project(":feature:leisure"))
 }
 
 kover {
@@ -132,6 +134,8 @@ kover {
                     "*WorkManagerReminderSync*",
                     "*TaskSyncWorker*",
                     "*WorkManagerTaskSync*",
+                    "*LeisureSyncWorker*",
+                    "*WorkManagerLeisureSync*",
                     "*.theme.*",
                     "*Route*",
                 )
