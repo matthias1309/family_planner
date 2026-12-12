@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import de.familyplanner.android.core.ui.notification.NotificationIds
 import de.familyplanner.android.feature.tasks.TaskOpenRequests
 import de.familyplanner.android.feature.tasks.domain.notice.TaskNotice
 import de.familyplanner.android.feature.tasks.domain.reminder.TaskReminder
@@ -83,7 +84,7 @@ class AndroidTaskNotifierTest {
         assertTrue(manager.size() == 1)
         val pending = shadowOf(notification.contentIntent)
         assertEquals(true, pending.savedIntent.getBooleanExtra(TaskOpenRequests.EXTRA_OPEN_TASKS, false))
-        assertTrue(manager.getNotification(manager.allNotifications.size.let { TASK_ID_BASE + ("t-1".hashCode() and 0xFFFF) }) != null)
+        assertTrue(manager.getNotification(NotificationIds.TASK_BASE + ("t-1".hashCode() and NotificationIds.WINDOW_MASK)) != null)
     }
 
     @Test

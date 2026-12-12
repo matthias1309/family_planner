@@ -11,14 +11,13 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import de.familyplanner.android.core.ui.notification.NotificationIds
 import de.familyplanner.android.feature.gamification.R
 import de.familyplanner.android.feature.gamification.RewardOpenRequests
 import de.familyplanner.android.feature.gamification.domain.RewardNotifier
 import de.familyplanner.android.feature.gamification.domain.notice.RewardNotice
 
 internal const val CHANNEL_REWARDS = "rewards"
-internal const val REWARD_ID_BASE = 200_000
-private const val REWARD_ID_MASK = 0xFFFF
 private const val OPEN_REWARDS_REQUEST_CODE = 2
 
 /** Zeigt Belohnungs-Hinweise; ohne Benachrichtigungs-Berechtigung geschieht nichts. */
@@ -43,7 +42,7 @@ class AndroidRewardNotifier(
                     context.getString(R.string.game_notice_rejected_title, label(notice.emoji, notice.title)) to
                         (notice.reason ?: context.getString(R.string.game_notice_rejected_text))
             }
-        show(REWARD_ID_BASE + (notice.redemptionId.hashCode() and REWARD_ID_MASK), title, text)
+        show(NotificationIds.REWARD_BASE + (notice.redemptionId.hashCode() and NotificationIds.WINDOW_MASK), title, text)
     }
 
     private fun label(

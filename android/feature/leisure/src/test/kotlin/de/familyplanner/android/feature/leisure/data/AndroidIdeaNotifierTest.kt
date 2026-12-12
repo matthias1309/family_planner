@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import de.familyplanner.android.core.ui.notification.NotificationIds
 import de.familyplanner.android.feature.leisure.LeisureOpenRequests
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaNotice
 import org.junit.Test
@@ -63,7 +64,7 @@ class AndroidIdeaNotifierTest {
 
         notifier.announce(IdeaNotice.Approved("i-1", "Eis", "🍦"))
 
-        val notification = manager.getNotification(IDEA_ID_BASE + ("i-1".hashCode() and 0xFFFF))
+        val notification = manager.getNotification(NotificationIds.LEISURE_BASE + ("i-1".hashCode() and NotificationIds.WINDOW_MASK))
         assertEquals(CHANNEL_LEISURE, notification.channelId)
         val intent = shadowOf(notification.contentIntent).savedIntent
         assertTrue(intent.getBooleanExtra(LeisureOpenRequests.EXTRA_OPEN_LEISURE, false))

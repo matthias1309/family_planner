@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import de.familyplanner.android.core.ui.formatWeekdayDateTime
+import de.familyplanner.android.core.ui.notification.NotificationIds
 import de.familyplanner.android.feature.tasks.R
 import de.familyplanner.android.feature.tasks.TaskOpenRequests
 import de.familyplanner.android.feature.tasks.domain.board.TaskNotifier
@@ -19,9 +20,6 @@ import de.familyplanner.android.feature.tasks.domain.notice.TaskNotice
 import de.familyplanner.android.feature.tasks.domain.reminder.TaskReminder
 
 internal const val CHANNEL_TASKS = "tasks"
-internal const val TASK_ID_BASE = 100_000
-internal const val REMINDER_ID_BASE = 200_000
-private const val TASK_ID_MASK = 0xFFFF
 private const val OPEN_TASKS_REQUEST_CODE = 1
 
 /** Zeigt Aufgaben-Hinweise; ohne Benachrichtigungs-Berechtigung geschieht nichts. */
@@ -46,12 +44,12 @@ class AndroidTaskNotifier(
                     context.getString(R.string.tasks_notice_rejected_title, notice.title) to
                         (notice.reason ?: context.getString(R.string.tasks_notice_rejected_text))
             }
-        show(TASK_ID_BASE + (notice.cardId.hashCode() and TASK_ID_MASK), title, text)
+        show(NotificationIds.TASK_BASE + (notice.cardId.hashCode() and NotificationIds.WINDOW_MASK), title, text)
     }
 
     override fun remind(reminder: TaskReminder) {
         show(
-            REMINDER_ID_BASE + (reminder.cardId.hashCode() and TASK_ID_MASK),
+            NotificationIds.TASK_REMINDER_BASE + (reminder.cardId.hashCode() and NotificationIds.WINDOW_MASK),
             context.getString(R.string.tasks_reminder_title, reminder.title),
             context.getString(R.string.tasks_reminder_text, formatWeekdayDateTime(reminder.dueAt)),
         )
