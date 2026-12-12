@@ -10,10 +10,12 @@ import com.google.crypto.tink.aead.AeadConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Rule
@@ -52,11 +54,12 @@ class DataStoreSessionStoreTest {
             val first = newStore(firstScope, aead)
             first.save(session)
             assertEquals(session, first.current)
-            firstScope.cancel()
+            // cancel() returns before the file is released; a second store on it would never finish loading.
+            firstScope.coroutineContext.job.cancelAndJoin()
 
             val secondScope = CoroutineScope(Job())
             val second = newStore(secondScope, aead)
-            val state = second.state.filter { it != SessionState.Loading }.first()
+            val state = withTimeout(TIMEOUT_MS) { second.state.filter { it != SessionState.Loading }.first() }
             assertEquals(SessionState.SignedIn(session), state)
             secondScope.cancel()
         }
@@ -78,7 +81,8 @@ class DataStoreSessionStoreTest {
         runBlocking {
             val scope = CoroutineScope(Job())
             val store = newStore(scope, aead())
-            assertEquals(SessionState.SignedOut, store.state.filter { it != SessionState.Loading }.first())
+            val state = withTimeout(TIMEOUT_MS) { store.state.filter { it != SessionState.Loading }.first() }
+            assertEquals(SessionState.SignedOut, state)
             scope.cancel()
         }
 
