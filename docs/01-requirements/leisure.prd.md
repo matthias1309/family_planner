@@ -56,8 +56,9 @@ und **mindestens 2 eingeplante Aktivitäten stattgefunden haben, bei denen alle 
 
 ## Open Questions
 
-- [ ] **Navigation:** Bekommt „Freizeit“ einen fünften Hauptbereich in der Leiste (ADR-0014 erlaubt maximal fünf),
-  und liegt der Kalender darin oder auf „Heute“? → ADR in Phase 1.
+- [x] **Navigation:** Fünfter Hauptbereich „Freizeit“ (vor Ich/Familie), Kalender ab Phase 2 darin über den Umschalter
+  *Ideen | Kalender*; „Heute“ zeigt nur „Als Nächstes“. Eltern sehen an „Freizeit“ die Zahl wartender Ideen →
+  [ADR-0021](../02-architecture/adr/0021-leisure-main-area.md) (2026-12-12).
 - [ ] **Punkte an Aktivitäten:** Eltern schreiben evtl. einen Punktepreis an eine Idee, Kinder „kaufen“ sie frei
   (Variante A) — oder gar keine Kopplung? Eltern sind noch unsicher (2026-12-12). Entscheidung vor Phase 5.
 - [ ] **Speicherort Tagebuch-Fotos:** Wie Rezeptbilder als BLOB in SQLite (ADR-0020) oder als Dateien unter `./data`?
@@ -341,7 +342,7 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 - Hinweise per Hintergrund-Abgleich (ADR-0013), Basislinie ohne Altmeldungen.
 - Tagebuch-Fotos: Download/Verkleinern in der App wie Rezeptbilder (ADR-0020); Speicherort per ADR in Phase 3, weil die
   Datenmenge über die Jahre deutlich größer wird als bei Rezeptbildern.
-- Navigation: neuer Hauptbereich nur per ADR (ADR-0014) → ADR in Phase 1.
+- Navigation: fünfter Hauptbereich „Freizeit“, Kalender darin (ADR-0021, ergänzt ADR-0014).
 - Datum/Zeit: `java.time` mit `Europe/Berlin`; ganztägige und mehrtägige Termine als Datumswerte, Uhrzeit optional.
 - Wetter/Ausflugsziele: Backend lädt bisher keine externen Inhalte (ADR-0012); Lösung per ADR in Phase 6.
 
@@ -355,7 +356,7 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 | Fotos füllen Speicher auf dem Pi / sprengen den Heap | M | Verkleinern in der App, Höchstzahl je Eintrag, Speicherort-ADR, Streaming statt Laden in den Heap |
 | Ideenfriedhof: viele Ideen, wenig umgesetzt | M | Sortierung nach 👍, Zurücksetzen nach Erledigt; Later: Archiv/„Top 3“ |
 | Kinder bringen ohne Punkte keine Ideen ein | M | Hypothese misst genau das; Hinweise bei Freigabe als Rückmeldung |
-| Fünfter Hauptbereich überlädt die Leiste | L | ADR in Phase 1; Alternative: Einstieg über „Heute“ |
+| Fünfter Hauptbereich überlädt die Leiste | L | ADR-0021: Ein-Wort-Labels, Abnahme auf den Testhandys |
 
 ---
 
@@ -370,7 +371,7 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | Ideen & Mitreden | Ideen anlegen, Freigabe, bearbeiten/löschen, Liste mit 👍, Hinweise (REQ-LEIS-001–006), Navigations-ADR — aufgeteilt in 1a Backend/API und 1b App | in-progress | - | - | 1a umgesetzt: `.claude/PRPs/plans/completed/freizeit-ideen-backend.plan.md`, Bericht `.claude/PRPs/reports/freizeit-ideen-backend-report.md`; 1b: offen |
+| 1 | Ideen & Mitreden | Ideen anlegen, Freigabe, bearbeiten/löschen, Liste mit 👍, Hinweise (REQ-LEIS-001–006), Navigations-ADR — aufgeteilt in 1a Backend/API und 1b App | in-progress | - | - | 1a umgesetzt: `.claude/PRPs/plans/completed/freizeit-ideen-backend.plan.md`, Bericht `.claude/PRPs/reports/freizeit-ideen-backend-report.md`; 1b geplant: `.claude/PRPs/plans/freizeit-ideen-app.plan.md`; ADR-0021 (Navigation) |
 | 2 | Kalender & Einplanen | Modul `calendar`, freie Termine, Termine aus `leisure` über Ereignisse, Einplanen/Ändern/Absagen, Offline, „Als Nächstes“ (REQ-LEIS-010/011, REQ-CAL-001–005), ADR Terminquellen — aufgeteilt in 2a Backend/API und 2b App | pending | - | 1 | - |
 | 3 | Tagebuch | Erledigt markieren, Bewerten, Tagebuch ansehen, Fotos (REQ-LEIS-020–023), ADR Foto-Speicher — aufgeteilt in 3a Backend/API und 3b App | pending | with 4 | 2 | - |
 | 4 | Testbetrieb | 6 Wochen Echtbetrieb, Messung der Hypothese | pending | with 3 | 2 | kein Plan (kein Code) |
@@ -437,6 +438,8 @@ Aktivitäten trägt ein Elternteil nach. Phasen 5 und 6 sind voneinander unabhä
 | Tagebuch (2026-12-12) | Must, mit Bewertung und Fotos | Later | Aussage Eltern („mega“) und Messgröße der Hypothese |
 | Wetter/Ausflugsziele (2026-12-12) | Could, Phase 6 mit ADR | Sofort; gar nicht | Eltern finden es gut; braucht Klärung externer Dienste |
 | Kalender-Sync (2026-12-12) | Offen (Later) | Sofort iCal | Aussage Eltern |
+| Navigation (2026-12-12) | Fünfter Hauptbereich „Freizeit“, Kalender darin (Umschalter), Zahl wartender Ideen für Eltern | Einstieg über „Heute“; Kalender auf „Heute“ | Kinder sollen Ideen ohne Umweg einbringen; Ideen und Termine an einem Ort (ADR-0021) |
+| Filter „egal“ (2026-12-12) | Ort „egal“ erscheint bei Filter drinnen und draußen | Nur exakte Treffer | „egal“ heißt „geht beides“ (Plan 1b) |
 | Hypothese (2026-12-12) | 6 Wochen, jedes Kind ≥ 1 Idee, ≥ 2 Aktivitäten mit allen | 4 Wochen | Freizeitaktivitäten sind seltener als Mahlzeiten |
 
 ---
@@ -455,7 +458,7 @@ Aktivitäten trägt ein Elternteil nach. Phasen 5 und 6 sind voneinander unabhä
 - Rollen Elternteil/Kind: REQ-AUTH-001.
 - Freigabe mit Begründung: Aufgaben-Abnahme (`tasks`), Belohnungs-Einlösung REQ-GAME-042/043.
 - Domänenereignisse über Outbox in `core`: ADR-0016 (mindestens einmal, idempotente Abonnenten).
-- Hintergrund-Hinweise: ADR-0013. Offline-Stand: ADR-0018. Bilder: ADR-0020. Navigation: ADR-0014 (max. fünf Bereiche).
+- Hintergrund-Hinweise: ADR-0013. Offline-Stand: ADR-0018. Bilder: ADR-0020. Navigation: ADR-0014 (max. fünf Bereiche), ADR-0021 (Freizeit als fünfter Bereich).
 - Backend-Module bisher: `core`, `tasks`, `gamification`, `meals`; App-Features: `auth`, `tasks`, `gamification`, `meals`.
 
 ---
