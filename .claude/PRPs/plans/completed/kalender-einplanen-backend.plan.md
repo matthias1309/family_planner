@@ -20,7 +20,7 @@ Ereignisse `schedule.entry.published/withdrawn.v1`, Modul `calendar` mit freien 
 - **PRD Phase**: 2 „Kalender & Einplanen“ → Teil 2a Backend/API (2b App folgt)
 - **Requirements**: REQ-LEIS-010, REQ-LEIS-011 (ohne Hinweis-Anzeige), REQ-LEIS-003 Kriterium 4 (Löschsperre),
   REQ-CAL-002, REQ-CAL-003; Datenbasis für REQ-CAL-001, -004, -005 und den Hinweis in REQ-LEIS-011 (Anzeige in 2b)
-- **ADR**: [ADR-0022](../../../docs/02-architecture/adr/0022-calendar-module-entry-sources.md) — in dieser Planung angelegt
+- **ADR**: [ADR-0022](../../../../docs/02-architecture/adr/0022-calendar-module-entry-sources.md) — in dieser Planung angelegt
 - **Estimated Files**: ≈ 30 neu, ≈ 14 geändert
 
 ---

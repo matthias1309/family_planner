@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.13.0
+  version: 0.14.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -16,6 +16,8 @@ tags:
   - name: tasks
   - name: gamification
   - name: leisure
+  - name: calendar
+    description: Familienkalender
 
 paths:
   /health:
@@ -1626,6 +1628,7 @@ paths:
       operationId: deleteIdea
       tags: [leisure]
       summary: Idee löschen (Autor oder Eltern)
+      description: Nicht möglich, solange ein kommender Termin eingeplant ist.
       parameters:
         - $ref: '#/components/parameters/IdeaId'
       responses:
@@ -1635,6 +1638,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
   /api/v1/leisure/ideas/{ideaId}/approval:
@@ -1724,6 +1728,187 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /api/v1/leisure/ideas/{ideaId}/activities:
+    post:
+      operationId: planActivity
+      tags: [leisure]
+      summary: Freigegebene Idee als Termin einplanen (nur Eltern)
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivityInput' }
+      responses:
+        '201':
+          description: Aktivität eingeplant
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/activities:
+    get:
+      operationId: listActivities
+      tags: [leisure]
+      summary: Kommende Aktivitäten auflisten
+      description: Eingeplante und abgesagte Aktivitäten, deren letzter Tag heute (Europe/Berlin) oder später ist, nach Beginn sortiert.
+      responses:
+        '200':
+          description: Kommende Aktivitäten
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/activities/{activityId}:
+    put:
+      operationId: rescheduleActivity
+      tags: [leisure]
+      summary: Aktivität verschieben oder Teilnehmende ändern (nur Eltern)
+      parameters:
+        - $ref: '#/components/parameters/ActivityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ActivityInput' }
+      responses:
+        '200':
+          description: Aktivität geändert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/activities/{activityId}/cancellation:
+    post:
+      operationId: cancelActivity
+      tags: [leisure]
+      summary: Aktivität absagen (nur Eltern)
+      parameters:
+        - $ref: '#/components/parameters/ActivityId'
+      responses:
+        '200':
+          description: Aktivität abgesagt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/calendar/entries:
+    get:
+      operationId: listCalendarEntries
+      tags: [calendar]
+      summary: Kalendereinträge eines Zeitraums
+      description: Alle Einträge, die den Zeitraum berühren (höchstens 366 Tage), nach Beginn sortiert; ganztägige zuerst.
+      parameters:
+        - $ref: '#/components/parameters/RangeFrom'
+        - $ref: '#/components/parameters/RangeTo'
+      responses:
+        '200':
+          description: Einträge im Zeitraum
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarEntryListResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    post:
+      operationId: createCalendarEntry
+      tags: [calendar]
+      summary: Freien Termin anlegen (nur Eltern)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CalendarEntryInput' }
+      responses:
+        '201':
+          description: Termin angelegt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarEntryResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/calendar/entries/{entryId}:
+    get:
+      operationId: getCalendarEntry
+      tags: [calendar]
+      summary: Einen Kalendereintrag lesen
+      parameters:
+        - $ref: '#/components/parameters/CalendarEntryId'
+      responses:
+        '200':
+          description: Der Eintrag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarEntryResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    put:
+      operationId: updateCalendarEntry
+      tags: [calendar]
+      summary: Freien Termin ändern (nur Eltern)
+      description: Einträge aus anderen Modulen werden an ihrer Quelle geändert (409).
+      parameters:
+        - $ref: '#/components/parameters/CalendarEntryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CalendarEntryInput' }
+      responses:
+        '200':
+          description: Termin geändert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarEntryResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteCalendarEntry
+      tags: [calendar]
+      summary: Freien Termin löschen (nur Eltern)
+      description: Einträge aus anderen Modulen werden an ihrer Quelle gelöscht (409).
+      parameters:
+        - $ref: '#/components/parameters/CalendarEntryId'
+      responses:
+        '204':
+          description: Termin gelöscht
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
 components:
   securitySchemes:
     deviceToken:
@@ -1761,6 +1946,26 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ActivityId:
+      name: activityId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CalendarEntryId:
+      name: entryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RangeFrom:
+      name: from
+      in: query
+      required: true
+      schema: { type: string, format: date }
+    RangeTo:
+      name: to
+      in: query
+      required: true
+      schema: { type: string, format: date }
     ShoppingItemId:
       name: itemId
       in: path
@@ -3333,6 +3538,154 @@ components:
           type: array
           nullable: true
           items: { $ref: '#/components/schemas/Idea' }
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    ActivityStatus:
+      type: string
+      enum: [PLANNED, CANCELLED]
+
+    ActivityInput:
+      type: object
+      description: Ohne startTime ganztägig; endTime nur mit startTime; endDate gleich startDate wird als eintägig gespeichert.
+      required: [startDate, participantIds]
+      properties:
+        startDate: { type: string, format: date }
+        startTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        endTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        participantIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, format: uuid }
+
+    Activity:
+      type: object
+      required: [id, ideaId, ideaTitle, ideaEmoji, startDate, participantIds, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        ideaId: { type: string, format: uuid }
+        ideaTitle: { type: string, minLength: 1, maxLength: 40 }
+        ideaEmoji: { type: string, minLength: 1, maxLength: 16 }
+        startDate: { type: string, format: date }
+        startTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        endTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        participantIds:
+          type: array
+          description: Reihenfolge wie die Mitgliederliste
+          items: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/ActivityStatus' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        cancelledAt: { type: string, format: date-time, nullable: true }
+
+    ActivityResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          allOf:
+            - $ref: '#/components/schemas/Activity'
+          nullable: true
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    ActivityListResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/Activity' }
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    CalendarEntryOrigin:
+      type: object
+      description: Herkunft eines Eintrags aus einem anderen Modul (ADR-0022); Rücksprung über targetType/targetId.
+      required: [source, sourceId, targetType, targetId]
+      properties:
+        source: { type: string, maxLength: 40, description: z. B. leisure }
+        sourceId: { type: string, maxLength: 36 }
+        targetType: { type: string, maxLength: 40, description: z. B. leisure.idea }
+        targetId: { type: string, maxLength: 36 }
+
+    CalendarEntryInput:
+      type: object
+      description: Ohne startTime ganztägig; endTime nur mit startTime; endDate gleich startDate wird als eintägig gespeichert. Ändern ersetzt alle Felder. Ein leeres Symbol wird zu 📅.
+      required: [title, startDate, participantIds]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 40 }
+        emoji: { type: string, maxLength: 16, nullable: true }
+        note: { type: string, maxLength: 500, nullable: true }
+        startDate: { type: string, format: date }
+        startTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        endTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        participantIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, format: uuid }
+
+    CalendarEntry:
+      type: object
+      required: [id, title, emoji, startDate, participantIds, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 40 }
+        emoji: { type: string, minLength: 1, maxLength: 16 }
+        note: { type: string, maxLength: 500, nullable: true }
+        startDate: { type: string, format: date }
+        startTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        endTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        participantIds:
+          type: array
+          description: Reihenfolge wie die Mitgliederliste
+          items: { type: string, format: uuid }
+        origin:
+          description: null bei freien Terminen
+          allOf:
+            - $ref: '#/components/schemas/CalendarEntryOrigin'
+          nullable: true
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CalendarEntryResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          allOf:
+            - $ref: '#/components/schemas/CalendarEntry'
+          nullable: true
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    CalendarEntryListResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/CalendarEntry' }
         error:
           allOf:
             - $ref: '#/components/schemas/ApiError'

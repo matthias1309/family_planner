@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":tasks"))
     implementation(project(":gamification"))
     implementation(project(":leisure"))
+    implementation(project(":calendar"))
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.serialization.json)
@@ -29,6 +30,7 @@ dependencies {
     kover(project(":tasks"))
     kover(project(":gamification"))
     kover(project(":leisure"))
+    kover(project(":calendar"))
 
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.content.negotiation)

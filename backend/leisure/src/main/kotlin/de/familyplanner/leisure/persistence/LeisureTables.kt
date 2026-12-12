@@ -30,6 +30,31 @@ object LeisureIdeaVotesTable : Table("leisure_idea_votes") {
     override val primaryKey = PrimaryKey(ideaId, memberId)
 }
 
+object LeisureActivitiesTable : Table("leisure_activities") {
+    val id = varchar("id", ID_LENGTH)
+    val ideaId = varchar("idea_id", ID_LENGTH)
+    val startDate = varchar("start_date", DATE_LENGTH)
+    val startTime = varchar("start_time", TIME_LENGTH).nullable()
+    val endDate = varchar("end_date", DATE_LENGTH).nullable()
+    val endTime = varchar("end_time", TIME_LENGTH).nullable()
+    val lastDate = varchar("last_date", DATE_LENGTH)
+    val status = varchar("status", ENUM_LENGTH)
+    val createdBy = varchar("created_by", ID_LENGTH).nullable()
+    val createdAt = long("created_at")
+    val updatedAt = long("updated_at")
+    val cancelledAt = long("cancelled_at").nullable()
+
+    override val primaryKey = PrimaryKey(id)
+}
+
+object LeisureActivityParticipantsTable : Table("leisure_activity_participants") {
+    val activityId = varchar("activity_id", ID_LENGTH)
+    val memberId = varchar("member_id", ID_LENGTH)
+    val position = integer("position")
+
+    override val primaryKey = PrimaryKey(activityId, memberId)
+}
+
 private const val ID_LENGTH = 36
 private const val TITLE_LENGTH = 40
 private const val EMOJI_LENGTH = 16
@@ -37,3 +62,5 @@ private const val NOTE_LENGTH = 500
 private const val LINK_LENGTH = 500
 private const val ENUM_LENGTH = 10
 private const val REASON_LENGTH = 200
+private const val DATE_LENGTH = 10
+private const val TIME_LENGTH = 5

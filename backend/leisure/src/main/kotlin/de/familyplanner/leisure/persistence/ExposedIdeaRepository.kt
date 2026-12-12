@@ -1,9 +1,12 @@
 package de.familyplanner.leisure.persistence
 
+import de.familyplanner.core.events.recordEvent
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.persistence.dbQuery
+import de.familyplanner.leisure.activity.withdrawn
 import de.familyplanner.leisure.idea.Idea
 import de.familyplanner.leisure.idea.IdeaChange
+import de.familyplanner.leisure.idea.IdeaDeletion
 import de.familyplanner.leisure.idea.IdeaId
 import de.familyplanner.leisure.idea.IdeaInput
 import de.familyplanner.leisure.idea.IdeaRepository
@@ -20,6 +23,7 @@ import org.jetbrains.exposed.v1.jdbc.insertIgnore
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
+import java.time.LocalDate
 
 /** `dbQuery` transactions are serialised (pool size 1), so the conditional updates are race-free. */
 class ExposedIdeaRepository(
@@ -70,6 +74,7 @@ class ExposedIdeaRepository(
                     it.setContent(input)
                     it[updatedAt] = at.toEpochMilli()
                 }
+            if (changed > 0) publishPlanned(id, at)
             outcome(changed, id)
         }
 
@@ -122,9 +127,21 @@ class ExposedIdeaRepository(
             if (changed == 0 && statusOf(id) == IdeaStatus.PENDING) IdeaChange.STALE else outcome(changed, id)
         }
 
-    override suspend fun delete(id: IdeaId): Boolean =
+    override suspend fun delete(
+        id: IdeaId,
+        today: LocalDate,
+        at: Instant,
+    ): IdeaDeletion =
         dbQuery(db) {
-            LeisureIdeasTable.deleteWhere { LeisureIdeasTable.id eq id.value } > 0
+            when {
+                statusOf(id) == null -> IdeaDeletion.NOT_FOUND
+                hasUpcoming(id, today) -> IdeaDeletion.HAS_UPCOMING
+                else -> {
+                    plannedOf(id).forEach { recordEvent(it.id.withdrawn(at), at) }
+                    LeisureIdeasTable.deleteWhere { LeisureIdeasTable.id eq id.value }
+                    IdeaDeletion.DELETED
+                }
+            }
         }
 
     override suspend fun addVote(

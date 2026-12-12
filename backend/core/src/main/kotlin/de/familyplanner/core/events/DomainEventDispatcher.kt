@@ -13,6 +13,19 @@ fun interface EventNotifier {
     suspend fun dispatchPending()
 }
 
+/** Delivery after a committed change must never fail the request; the event stays logged and is retried (ADR-0016). */
+suspend fun EventNotifier.dispatchSafely() {
+    try {
+        dispatchPending()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (
+        @Suppress("TooGenericExceptionCaught") failure: Exception,
+    ) {
+        LoggerFactory.getLogger(EventNotifier::class.java).error("Event delivery failed", failure)
+    }
+}
+
 /** Delivers logged events to subscribers in order, at least once (ADR-0016). */
 class DomainEventDispatcher(
     private val db: Database,

@@ -39,7 +39,7 @@ import java.time.LocalDate
 class ExposedMealPlanRepository(
     private val db: Database,
 ) : MealPlanRepository {
-    /** Compares ISO date text; valid because the web layer only admits four-digit years (see `MIN_SUPPORTED_YEAR`). */
+    /** Compares ISO date text; valid because the web layer only admits four-digit years (see core's `MIN_SUPPORTED_YEAR`). */
     override suspend fun findBetween(
         from: LocalDate,
         to: LocalDate,

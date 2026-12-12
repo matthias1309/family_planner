@@ -1,6 +1,7 @@
 package de.familyplanner.gamification.ledger
 
 import de.familyplanner.core.events.CookingConfirmed
+import de.familyplanner.core.events.ScheduledEntryWithdrawn
 import de.familyplanner.core.events.TaskAccepted
 import de.familyplanner.gamification.fakes.GamificationFixture
 import kotlinx.coroutines.test.runTest
@@ -34,6 +35,14 @@ class PointsEventHandlerTest {
             assertEquals(2, entry.amount)
             assertEquals("Bad putzen", entry.title)
             assertEquals(5_000L, entry.bookedAt.toEpochMilli())
+        }
+
+    @Test
+    fun `calendar entry events are ignored by the points subscriber`() =
+        runTest {
+            fixture.handler.handle(fixture.stored(ScheduledEntryWithdrawn("leisure", "a1", 7_000L)))
+
+            assertTrue(fixture.ledger.entries.isEmpty())
         }
 
     @Test

@@ -1,11 +1,15 @@
 package de.familyplanner.leisure.idea
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.events.ScheduledEntryPublished
+import de.familyplanner.core.events.ScheduledEntryWithdrawn
+import de.familyplanner.leisure.activity.ActivityInput
 import de.familyplanner.leisure.fakes.LeisureFixture
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -161,5 +165,61 @@ class IdeaServiceTest {
 
             fixture.reviews.reject(parent, one.id, one.updatedAt, "Zu teuer")
             assertEquals("Zu teuer", ideas.list(first).single().rejectionReason)
+        }
+
+    private suspend fun LeisureFixture.planned(
+        parent: Actor,
+        date: String,
+    ) = idea(parent, "Zoo").also {
+        activities.plan(parent, it.id, ActivityInput(date, null, null, null, listOf(parent.id.value)))
+    }
+
+    @Test
+    fun `REQ-LEIS-003 idea with an activity today cannot be deleted`() =
+        runTest {
+            val parent = fixture.parent()
+            val idea = fixture.planned(parent, "2026-12-14")
+
+            assertFailsWith<AppException.Conflict> { fixture.ideas.delete(parent, idea.id) }
+            assertEquals(1, fixture.ideas.list(parent).size)
+        }
+
+    @Test
+    fun `REQ-LEIS-003 idea can be deleted after its activity was cancelled`() =
+        runTest {
+            val parent = fixture.parent()
+            val idea = fixture.planned(parent, "2026-12-19")
+            val activity = fixture.activities.list().single()
+            fixture.activities.cancel(parent, activity.id)
+
+            fixture.ideas.delete(parent, idea.id)
+
+            assertTrue(fixture.ideas.list(parent).isEmpty())
+        }
+
+    @Test
+    fun `REQ-LEIS-003 idea with only past activities is deleted and its entries are withdrawn`() =
+        runTest {
+            val parent = fixture.parent()
+            val idea = fixture.planned(parent, "2026-12-13")
+            val dispatchesBefore = fixture.dispatches
+
+            fixture.ideas.delete(parent, idea.id)
+
+            assertIs<ScheduledEntryWithdrawn>(fixture.activityRepository.events.last())
+            assertEquals(dispatchesBefore + 1, fixture.dispatches)
+        }
+
+    @Test
+    fun `REQ-CAL-003 renamed idea republishes its planned activities`() =
+        runTest {
+            val parent = fixture.parent()
+            val idea = fixture.planned(parent, "2026-12-19")
+
+            fixture.ideas.update(parent, idea.id, IdeaInput("Tierpark", "🦁"))
+
+            val published = assertIs<ScheduledEntryPublished>(fixture.activityRepository.events.last())
+            assertEquals("Tierpark", published.title)
+            assertEquals("🦁", published.emoji)
         }
 }
