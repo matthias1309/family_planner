@@ -6,6 +6,8 @@ import de.familyplanner.android.core.data.network.sessionModule
 import de.familyplanner.android.feature.auth.authModule
 import de.familyplanner.android.feature.gamification.domain.RewardSync
 import de.familyplanner.android.feature.gamification.gamificationModule
+import de.familyplanner.android.feature.leisure.domain.LeisureSync
+import de.familyplanner.android.feature.leisure.leisureModule
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderSync
 import de.familyplanner.android.feature.meals.mealsModule
 import de.familyplanner.android.feature.tasks.domain.board.TaskSync
@@ -19,10 +21,20 @@ class FamilyPlannerApp : Application() {
         super.onCreate()
         startKoin {
             androidContext(this@FamilyPlannerApp)
-            modules(appModule, sessionModule, networkModule, authModule, mealsModule, tasksModule, gamificationModule)
+            modules(
+                appModule,
+                sessionModule,
+                networkModule,
+                authModule,
+                mealsModule,
+                tasksModule,
+                gamificationModule,
+                leisureModule,
+            )
         }
         get<ReminderSync>().schedulePeriodic()
         get<TaskSync>().schedulePeriodic()
         get<RewardSync>().schedulePeriodic()
+        get<LeisureSync>().schedulePeriodic()
     }
 }

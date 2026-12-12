@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.gamification.RewardOpenRequests
 import de.familyplanner.android.feature.gamification.domain.RewardSync
+import de.familyplanner.android.feature.leisure.LeisureOpenRequests
+import de.familyplanner.android.feature.leisure.domain.LeisureSync
 import de.familyplanner.android.feature.meals.PlanOpenRequests
 import de.familyplanner.android.feature.meals.SharedRecipeInbox
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderSync
@@ -38,6 +40,7 @@ class MainActivity : ComponentActivity() {
             receiveOpenPlan(intent)
             receiveOpenTasks(intent)
             receiveOpenRewards(intent)
+            receiveOpenLeisure(intent)
         }
         setContent {
             FamilyPlannerTheme {
@@ -53,6 +56,7 @@ class MainActivity : ComponentActivity() {
         get<ReminderSync>().requestNow()
         get<TaskSync>().requestNow()
         get<RewardSync>().requestNow()
+        get<LeisureSync>().requestNow()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -60,6 +64,7 @@ class MainActivity : ComponentActivity() {
         receiveOpenPlan(intent)
         receiveOpenTasks(intent)
         receiveOpenRewards(intent)
+        receiveOpenLeisure(intent)
     }
 
     // ADR-0013: Tippen auf eine Erinnerung oder Statusmeldung öffnet den Essensplan.
@@ -75,6 +80,11 @@ class MainActivity : ComponentActivity() {
     // ADR-0013: Tippen auf einen Belohnungs-Hinweis öffnet die Verwaltung (Eltern) bzw. die Belohnungen (Kinder).
     private fun receiveOpenRewards(intent: Intent?) {
         if (intent?.getBooleanExtra(RewardOpenRequests.EXTRA_OPEN_REWARDS, false) == true) get<RewardOpenRequests>().request()
+    }
+
+    // ADR-0013: Tippen auf einen Ideen-Hinweis öffnet „Freizeit“.
+    private fun receiveOpenLeisure(intent: Intent?) {
+        if (intent?.getBooleanExtra(LeisureOpenRequests.EXTRA_OPEN_LEISURE, false) == true) get<LeisureOpenRequests>().request()
     }
 
     // ADR-0012: Rezept-Link aus Browser/REWE-App; der angemeldete Hauptbereich holt ihn aus der Inbox.

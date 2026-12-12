@@ -1,10 +1,12 @@
-# Moduldesign: `leisure` – Freizeit-Ideen (Backend)
+# Moduldesign: `leisure` – Freizeit-Ideen (Backend und App)
 
 ## Abgedeckte Anforderungen
 
-REQ-LEIS-001 bis -005 (Phase 1a, Backend/API), von REQ-LEIS-006 nur die Datenbasis — siehe
-[leisure.prd.md](../01-requirements/leisure.prd.md). Die App (inkl. Hinweise und Navigations-ADR) folgt in Phase 1b.
-Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md).
+REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App) — siehe
+[leisure.prd.md](../01-requirements/leisure.prd.md). Konventionen: Backend-Module
+[ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md), App
+[ADR-0009](../02-architecture/adr/0009-android-app-architecture.md), Navigation
+[ADR-0021](../02-architecture/adr/0021-leisure-main-area.md).
 
 ## Domänenmodell & Regeln
 
@@ -49,7 +51,7 @@ Endpunkte siehe `api/openapi.yaml` (Tag `leisure`):
 - `PUT|DELETE /api/v1/leisure/ideas/{ideaId}/votes/mine`
 
 Filter (drinnen/draußen, Kosten, Dauer) setzt die App auf der geladenen Liste um. Für Hinweise (REQ-LEIS-006) gleicht die App
-`GET /ideas` ab (`status`, `authorId`, `decidedAt`), Muster [ADR-0013](../02-architecture/adr/0013-app-background-notifications.md).
+`GET /ideas` ab (`status`, `authorId`, `decidedAt`), Muster [ADR-0013](../02-architecture/adr/0013-local-reminders-and-status-sync.md).
 Phase 1 erzeugt keine Domänenereignisse; die Kopplung an `calendar` folgt in Phase 2 ([ADR-0016](../02-architecture/adr/0016-domain-events-outbox.md)).
 
 ## DB-Tabellen
@@ -57,7 +59,27 @@ Phase 1 erzeugt keine Domänenereignisse; die Kopplung an `calendar` folgt in Ph
 `leisure_ideas`, `leisure_idea_votes` — Migration `V17__leisure_ideas.sql` (Zeitstempel als Epoch-Millis, `CHECK` auf Status und
 Auswahlfelder). Stimmen und Ideen eines gelöschten Mitglieds fallen per `ON DELETE CASCADE` weg.
 
+## App (`feature:leisure`)
+
+Hauptbereich „Freizeit“ (ADR-0021) mit drei Bildschirmen: Ideenliste, Detailseite (Ändern, Löschen, Link, Freigabe, 👍)
+und Formular. Das Modul kennt kein anderes Feature-Modul; Namen zu `authorId`/`voterIds` kommen aus `GET /api/v1/members`
+(unbekannt: „Jemand“). Ideen sind nur online lesbar, ohne Offline-Cache.
+
+| Thema | Regel |
+|---|---|
+| Abschnitte | Eltern: „Warten auf Freigabe“ oben, „Abgelehnt“ unten. Kind: „Meine Vorschläge“ (eigene wartende und abgelehnte) |
+| Filter | Ort (drinnen/draußen), Kosten, Dauer: je „alle“ oder ein Wert. *egal* passt drinnen wie draußen; ohne Angabe ausgeblendet. Gefiltert werden nur freigegebene Ideen |
+| 👍 | Die App ersetzt die Idee mit der Serverantwort und sortiert wie das Backend neu, ohne weiteren Request |
+| Freigabe | `Idea.version` = `updatedAt` des Servers als Originaltext, unverändert zurückgeschickt. Bei `409` neu laden und „Die Idee wurde inzwischen geändert“ |
+| Hinweise | Abgleich nach ADR-0013 (alle 30 min, beim App-Start, nach Anlegen/Prüfen), Stand in `leisure_notices.json`; erster Lauf meldet nichts. Eltern: neu wartende Ideen anderer. Kind: Entscheidung zu eigenen Ideen samt Begründung |
+| Leiste | Eltern sehen die Zahl wartender Ideen aus dem Abgleich-Stand; Kinder keine Zahl |
+| Benachrichtigung | Kanal `leisure`, IDs ab `300000`; Tippen öffnet „Freizeit“ |
+
 ## Tests
 
 Unit: `IdeaTest`, `IdeaServiceTest`, `IdeaReviewServiceTest`, `IdeaVoteServiceTest`. Integration: `ExposedIdeaRepositoryTest`,
 `LeisureIdeasApiTest` (mit Vertragsprüfung).
+
+App: `ValidationTest`, `IdeaRulesTest`, `UseCasesTest`, `IdeaNoticeRulesTest`, `SyncIdeaNoticesUseCaseTest`,
+`RemoteIdeaRepositoryTest`, `DataStoreIdeaNoticeStoreTest`, `AndroidIdeaNotifierTest`, `ViewModelsTest`,
+`IdeaScreensTest`, `RejectIdeaDialogTest`, `LeisureModuleTest` sowie `AppNavHostTest`.

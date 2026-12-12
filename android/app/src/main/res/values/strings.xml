@@ -4,7 +4,9 @@
     <string name="nav_today">Heute</string>
     <string name="nav_meals">Essen</string>
     <string name="nav_tasks">Aufgaben</string>
+    <string name="nav_leisure">Freizeit</string>
     <string name="nav_me">Ich</string>
     <string name="nav_family">Familie</string>
     <string name="nav_badge_review">%1$d zur Abnahme</string>
+    <string name="nav_badge_pending_ideas">%1$d warten auf Freigabe</string>
 </resources>

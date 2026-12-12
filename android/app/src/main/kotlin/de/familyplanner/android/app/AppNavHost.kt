@@ -37,6 +37,9 @@ import de.familyplanner.android.feature.gamification.ui.avatar.MemberAvatar
 import de.familyplanner.android.feature.gamification.ui.family.FamilyPointsRoute
 import de.familyplanner.android.feature.gamification.ui.today.TodayAvatarRoute
 import de.familyplanner.android.feature.gamification.ui.today.TodaySavingsRoute
+import de.familyplanner.android.feature.leisure.LeisureOpenRequests
+import de.familyplanner.android.feature.leisure.leisureGraph
+import de.familyplanner.android.feature.leisure.ui.PendingIdeasBadge
 import de.familyplanner.android.feature.meals.PlanOpenRequests
 import de.familyplanner.android.feature.meals.SharedRecipeInbox
 import de.familyplanner.android.feature.meals.mealsGraph
@@ -95,6 +98,8 @@ private fun MainHost(
     taskRequests: TaskOpenRequests = koinInject(),
     rewardRequests: RewardOpenRequests = koinInject(),
     reviewBadge: ReviewBadge = koinInject(),
+    leisureRequests: LeisureOpenRequests = koinInject(),
+    pendingIdeas: PendingIdeasBadge = koinInject(),
 ) {
     val navController = rememberNavController()
     val shared by inbox.pending.collectAsStateWithLifecycle()
@@ -131,6 +136,14 @@ private fun MainHost(
             }
         }
     }
+    val openLeisure by leisureRequests.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(openLeisure) {
+        if (openLeisure) {
+            leisureRequests.consume()
+            navController.navigateToTopLevel(TopLevelDestination.LEISURE)
+        }
+    }
+    val ideas by pendingIdeas.count.collectAsStateWithLifecycle(initialValue = 0)
     val reviews by reviewBadge.count.collectAsStateWithLifecycle(initialValue = 0)
     val destinations = remember(role) { topLevelDestinations(role) }
     val entry by navController.currentBackStackEntryAsState()
@@ -142,7 +155,7 @@ private fun MainHost(
                 AppNavigationBar(
                     destinations,
                     it,
-                    badges = mapOf(TopLevelDestination.TASKS to reviews),
+                    badges = mapOf(TopLevelDestination.TASKS to reviews, TopLevelDestination.LEISURE to ideas),
                 ) { destination -> navController.navigateToTopLevel(destination) }
             }
         },
@@ -181,6 +194,7 @@ private fun MainHost(
             mealsGraph(navController)
             tasksGraph(navController, laneAvatar = { id, name -> MemberAvatar(id, name, LaneAvatarSize) })
             gamificationGraph(navController)
+            leisureGraph(navController)
         }
     }
 }

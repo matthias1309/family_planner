@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -18,10 +19,11 @@ import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.feature.auth.FamilyRoute
 import de.familyplanner.android.feature.auth.HomeRoute
 import de.familyplanner.android.feature.gamification.MeHomeRoute
+import de.familyplanner.android.feature.leisure.LeisureHomeRoute
 import de.familyplanner.android.feature.meals.MealsHomeRoute
 import de.familyplanner.android.feature.tasks.TasksHomeRoute
 
-/** Hauptbereiche der unteren Leiste (ADR-0014); Reihenfolge = Anzeige. */
+/** Hauptbereiche der unteren Leiste (ADR-0014, ADR-0021); Reihenfolge = Anzeige. */
 enum class TopLevelDestination(
     val route: Any,
     @StringRes val label: Int,
@@ -30,6 +32,7 @@ enum class TopLevelDestination(
     TODAY(HomeRoute, R.string.nav_today, Icons.Filled.Home),
     MEALS(MealsHomeRoute, R.string.nav_meals, Icons.Filled.DateRange),
     TASKS(TasksHomeRoute, R.string.nav_tasks, Icons.Filled.CheckCircle),
+    LEISURE(LeisureHomeRoute, R.string.nav_leisure, Icons.Filled.Star),
     ME(MeHomeRoute, R.string.nav_me, Icons.Filled.Face),
     FAMILY(FamilyRoute, R.string.nav_family, Icons.Filled.AccountCircle),
 }
@@ -40,6 +43,7 @@ fun topLevelDestinations(role: Role): List<TopLevelDestination> =
         TopLevelDestination.TODAY,
         TopLevelDestination.MEALS,
         TopLevelDestination.TASKS,
+        TopLevelDestination.LEISURE,
         if (role == Role.PARENT) TopLevelDestination.FAMILY else TopLevelDestination.ME,
     )
 

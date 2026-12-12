@@ -1,5 +1,6 @@
 package de.familyplanner.android.app
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -42,9 +43,13 @@ private fun DestinationIcon(
         Icon(destination.icon, contentDescription = null)
         return
     }
-    val description = stringResource(R.string.nav_badge_review, badge)
+    val description = stringResource(badgeDescriptionRes(destination), badge)
     BadgedBox(
         badge = { Badge { Text(badge.toString()) } },
         modifier = Modifier.semantics { contentDescription = description },
     ) { Icon(destination.icon, contentDescription = null) }
 }
+
+@StringRes
+private fun badgeDescriptionRes(destination: TopLevelDestination): Int =
+    if (destination == TopLevelDestination.LEISURE) R.string.nav_badge_pending_ideas else R.string.nav_badge_review
