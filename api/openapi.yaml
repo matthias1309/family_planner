@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.12.0
+  version: 0.13.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -15,6 +15,7 @@ tags:
   - name: meals
   - name: tasks
   - name: gamification
+  - name: leisure
 
 paths:
   /health:
@@ -1545,6 +1546,184 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /api/v1/leisure/ideas:
+    get:
+      operationId: listIdeas
+      tags: [leisure]
+      summary: Freizeit-Ideen auflisten
+      description: Freigegebene Ideen sehen alle, wartende und abgelehnte nur Autor und Eltern. Zuerst freigegebene nach Anzahl 👍, dann neueste zuerst; danach wartende, dann abgelehnte (je neueste zuerst).
+      responses:
+        '200':
+          description: Sichtbare Ideen
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    post:
+      operationId: createIdea
+      tags: [leisure]
+      summary: Idee anlegen
+      description: Ideen der Eltern sind sofort freigegeben, Ideen der Kinder warten auf Freigabe.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IdeaInput' }
+      responses:
+        '201':
+          description: Idee angelegt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/ideas/{ideaId}:
+    get:
+      operationId: getIdea
+      tags: [leisure]
+      summary: Eine Idee lesen
+      description: Eine für den Aufrufer unsichtbare Idee gilt als nicht vorhanden (404).
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      responses:
+        '200':
+          description: Die Idee
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    put:
+      operationId: updateIdea
+      tags: [leisure]
+      summary: Idee ändern
+      description: Eltern ändern jede Idee, der Status bleibt. Kinder ändern nur eigene wartende oder abgelehnte Ideen; eine abgelehnte wartet danach wieder auf Freigabe.
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IdeaInput' }
+      responses:
+        '200':
+          description: Idee geändert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteIdea
+      tags: [leisure]
+      summary: Idee löschen (Autor oder Eltern)
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      responses:
+        '204':
+          description: Idee samt 👍 gelöscht
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/ideas/{ideaId}/approval:
+    post:
+      operationId: approveIdea
+      tags: [leisure]
+      summary: Wartende Idee freigeben (nur Eltern)
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApproveIdeaRequest' }
+      responses:
+        '200':
+          description: Idee freigegeben
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/ideas/{ideaId}/rejection:
+    post:
+      operationId: rejectIdea
+      tags: [leisure]
+      summary: Wartende Idee mit Begründung ablehnen (nur Eltern)
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectIdeaRequest' }
+      responses:
+        '200':
+          description: Idee abgelehnt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/ideas/{ideaId}/votes/mine:
+    put:
+      operationId: voteIdea
+      tags: [leisure]
+      summary: Eigenes 👍 geben
+      description: Idempotent; nur für freigegebene Ideen.
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      responses:
+        '200':
+          description: Idee mit aktuellen Stimmen
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: unvoteIdea
+      tags: [leisure]
+      summary: Eigenes 👍 zurücknehmen
+      description: Idempotent.
+      parameters:
+        - $ref: '#/components/parameters/IdeaId'
+      responses:
+        '200':
+          description: Idee mit aktuellen Stimmen
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdeaResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
 components:
   securitySchemes:
     deviceToken:
@@ -1574,6 +1753,11 @@ components:
       schema: { type: string, format: uuid }
     RecipeId:
       name: recipeId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdeaId:
+      name: ideaId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -3029,6 +3213,126 @@ components:
           allOf:
             - $ref: '#/components/schemas/AvatarPurchase'
           nullable: true
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    IdeaStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED]
+
+    IdeaSetting:
+      type: string
+      description: INDOOR drinnen, OUTDOOR draußen, EITHER beides
+      enum: [INDOOR, OUTDOOR, EITHER]
+
+    IdeaCost:
+      type: string
+      description: FREE kostenlos, LOW €, HIGH €€
+      enum: [FREE, LOW, HIGH]
+
+    IdeaDuration:
+      type: string
+      description: SHORT 1–2 Stunden, HALF_DAY halber Tag, FULL_DAY ganzer Tag, WEEKEND Wochenende
+      enum: [SHORT, HALF_DAY, FULL_DAY, WEEKEND]
+
+    Idea:
+      type: object
+      required: [id, title, emoji, status, authorId, voterIds, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 40 }
+        emoji: { type: string, minLength: 1, maxLength: 16 }
+        note: { type: string, maxLength: 500, nullable: true }
+        link: { type: string, maxLength: 500, nullable: true }
+        setting:
+          allOf:
+            - $ref: '#/components/schemas/IdeaSetting'
+          nullable: true
+        cost:
+          allOf:
+            - $ref: '#/components/schemas/IdeaCost'
+          nullable: true
+        duration:
+          allOf:
+            - $ref: '#/components/schemas/IdeaDuration'
+          nullable: true
+        status: { $ref: '#/components/schemas/IdeaStatus' }
+        rejectionReason: { type: string, maxLength: 200, nullable: true }
+        authorId: { type: string, format: uuid }
+        voterIds:
+          type: array
+          description: Mitglieder mit 👍, älteste Stimme zuerst
+          items: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time, nullable: true }
+
+    IdeaInput:
+      type: object
+      description: Ändern ersetzt alle Felder; fehlende optionale Felder werden geleert.
+      required: [title, emoji]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 40 }
+        emoji: { type: string, minLength: 1, maxLength: 16 }
+        note: { type: string, maxLength: 500, nullable: true }
+        link: { type: string, maxLength: 500, nullable: true }
+        setting:
+          allOf:
+            - $ref: '#/components/schemas/IdeaSetting'
+          nullable: true
+        cost:
+          allOf:
+            - $ref: '#/components/schemas/IdeaCost'
+          nullable: true
+        duration:
+          allOf:
+            - $ref: '#/components/schemas/IdeaDuration'
+          nullable: true
+
+    ApproveIdeaRequest:
+      type: object
+      required: [updatedAt]
+      properties:
+        updatedAt:
+          type: string
+          format: date-time
+          description: Stand (updatedAt) der Idee, den der Elternteil gesehen hat; weicht er ab, folgt 409.
+
+    RejectIdeaRequest:
+      type: object
+      required: [reason, updatedAt]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 200 }
+        updatedAt:
+          type: string
+          format: date-time
+          description: Stand (updatedAt) der Idee, den der Elternteil gesehen hat; weicht er ab, folgt 409.
+
+    IdeaResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          allOf:
+            - $ref: '#/components/schemas/Idea'
+          nullable: true
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    IdeaListResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/Idea' }
         error:
           allOf:
             - $ref: '#/components/schemas/ApiError'

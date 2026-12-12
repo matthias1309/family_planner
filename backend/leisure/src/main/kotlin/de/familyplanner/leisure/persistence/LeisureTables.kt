@@ -1,0 +1,39 @@
+package de.familyplanner.leisure.persistence
+
+import org.jetbrains.exposed.v1.core.Table
+
+object LeisureIdeasTable : Table("leisure_ideas") {
+    val id = varchar("id", ID_LENGTH)
+    val title = varchar("title", TITLE_LENGTH)
+    val emoji = varchar("emoji", EMOJI_LENGTH)
+    val note = varchar("note", NOTE_LENGTH).nullable()
+    val link = varchar("link", LINK_LENGTH).nullable()
+    val setting = varchar("setting", ENUM_LENGTH).nullable()
+    val cost = varchar("cost", ENUM_LENGTH).nullable()
+    val duration = varchar("duration", ENUM_LENGTH).nullable()
+    val status = varchar("status", ENUM_LENGTH)
+    val rejectionReason = varchar("rejection_reason", REASON_LENGTH).nullable()
+    val authorId = varchar("author_id", ID_LENGTH)
+    val decidedBy = varchar("decided_by", ID_LENGTH).nullable()
+    val decidedAt = long("decided_at").nullable()
+    val createdAt = long("created_at")
+    val updatedAt = long("updated_at")
+
+    override val primaryKey = PrimaryKey(id)
+}
+
+object LeisureIdeaVotesTable : Table("leisure_idea_votes") {
+    val ideaId = varchar("idea_id", ID_LENGTH)
+    val memberId = varchar("member_id", ID_LENGTH)
+    val votedAt = long("voted_at")
+
+    override val primaryKey = PrimaryKey(ideaId, memberId)
+}
+
+private const val ID_LENGTH = 36
+private const val TITLE_LENGTH = 40
+private const val EMOJI_LENGTH = 16
+private const val NOTE_LENGTH = 500
+private const val LINK_LENGTH = 500
+private const val ENUM_LENGTH = 10
+private const val REASON_LENGTH = 200

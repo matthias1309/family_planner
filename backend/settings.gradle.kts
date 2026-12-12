@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":api-contract", ":core", ":meals", ":tasks", ":gamification", ":app")
+include(":api-contract", ":core", ":meals", ":tasks", ":gamification", ":leisure", ":app")

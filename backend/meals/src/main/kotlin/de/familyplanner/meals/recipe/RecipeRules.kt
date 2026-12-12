@@ -1,7 +1,7 @@
 package de.familyplanner.meals.recipe
 
 import de.familyplanner.core.error.AppException
-import java.net.URI
+import de.familyplanner.core.error.validatedHttpUrl
 import java.util.Locale
 
 const val SERVINGS_MAX = 20
@@ -25,14 +25,7 @@ fun validatedSteps(steps: List<String>): List<String> {
     return cleaned
 }
 
-fun validatedSourceUrl(value: String?): String? {
-    val url = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    if (url.length > SOURCE_URL_MAX) throw AppException.Validation(INVALID_SOURCE_URL)
-    val uri = runCatching { URI(url) }.getOrNull()
-    val valid = uri != null && uri.scheme?.lowercase(Locale.ROOT) in setOf("http", "https") && !uri.host.isNullOrEmpty()
-    if (!valid) throw AppException.Validation(INVALID_SOURCE_URL)
-    return url
-}
+fun validatedSourceUrl(value: String?): String? = validatedHttpUrl(value, SOURCE_URL_MAX, INVALID_SOURCE_URL)
 
 fun nameKey(name: String): String = name.lowercase(Locale.ROOT)
 
