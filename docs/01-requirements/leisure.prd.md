@@ -368,7 +368,7 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
-| 1 | Ideen & Mitreden | Ideen anlegen, Freigabe, bearbeiten/löschen, Liste mit 👍, Hinweise (REQ-LEIS-001–006), Navigations-ADR — aufgeteilt in 1a Backend/API und 1b App | pending | - | - | - |
+| 1 | Ideen & Mitreden | Ideen anlegen, Freigabe, bearbeiten/löschen, Liste mit 👍, Hinweise (REQ-LEIS-001–006), Navigations-ADR — aufgeteilt in 1a Backend/API und 1b App | in-progress | - | - | 1a: `.claude/PRPs/plans/freizeit-ideen-backend.plan.md` (Plan angelegt 2026-12-12); 1b: offen |
 | 2 | Kalender & Einplanen | Modul `calendar`, freie Termine, Termine aus `leisure` über Ereignisse, Einplanen/Ändern/Absagen, Offline, „Als Nächstes“ (REQ-LEIS-010/011, REQ-CAL-001–005), ADR Terminquellen — aufgeteilt in 2a Backend/API und 2b App | pending | - | 1 | - |
 | 3 | Tagebuch | Erledigt markieren, Bewerten, Tagebuch ansehen, Fotos (REQ-LEIS-020–023), ADR Foto-Speicher — aufgeteilt in 3a Backend/API und 3b App | pending | with 4 | 2 | - |
 | 4 | Testbetrieb | 6 Wochen Echtbetrieb, Messung der Hypothese | pending | with 3 | 2 | kein Plan (kein Code) |
