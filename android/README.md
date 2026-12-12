@@ -184,28 +184,28 @@ Voraussetzung: Backend aus Phase 8a ist auf der Testinstanz deployt (ADR-0015).
 
 Voraussetzung: Backend aus Phase 10a ist auf der Testinstanz deployt (ADR-0015); Internet für den Import.
 
-- [ ] Elternhandy importiert die REWE-Lauch-Carbonara → Foto erscheint als Vorschau im Editor, nach dem Speichern in Liste, „Rezept wählen“, Wochenplan und Rezept-/Kochansicht
-- [ ] Rezept ohne Bild → überall derselbe Platzhalter; offene Tage im Wochenplan ohne Bild
-- [ ] „Foto aufnehmen“ (hochkant) → Bild steht richtig herum; „Foto wählen“ ersetzt es; keine Berechtigungsabfrage
-- [ ] Kamera abbrechen → bisheriges Bild bleibt
-- [ ] „Bild entfernen“ + Speichern → Platzhalter überall; das Foto in der Galerie ist noch da
-- [ ] Bild ersetzen → Kinderhandy zeigt nach dem Aktualisieren überall das neue Bild
-- [ ] Kinderhandy sieht Bilder, aber keine Bild-Buttons
-- [ ] Beim Speichern WLAN aus nach dem Rezept (oder Server stoppen) → Rezept bleibt gespeichert, Hinweis „Bild konnte nicht übernommen werden“
-- [ ] Flugmodus, App neu öffnen → Wochenplan zeigt bereits geladene Bilder, sonst Platzhalter
-- [ ] Rezeptliste schnell durchscrollen → Bilder erscheinen (kein dauerhafter Platzhalter durch das Abruf-Limit)
+- [x] Elternhandy importiert die REWE-Lauch-Carbonara → Foto erscheint als Vorschau im Editor, nach dem Speichern in Liste, „Rezept wählen“, Wochenplan und Rezept-/Kochansicht
+- [x] Rezept ohne Bild → überall derselbe Platzhalter; offene Tage im Wochenplan ohne Bild
+- [x] „Foto aufnehmen“ (hochkant) → Bild steht richtig herum; „Foto wählen“ ersetzt es; keine Berechtigungsabfrage
+- [x] Kamera abbrechen → bisheriges Bild bleibt
+- [x] „Bild entfernen“ + Speichern → Platzhalter überall; das Foto in der Galerie ist noch da
+- [x] Bild ersetzen → Kinderhandy zeigt nach dem Aktualisieren überall das neue Bild
+- [x] Kinderhandy sieht Bilder, aber keine Bild-Buttons
+- [x] Beim Speichern WLAN aus nach dem Rezept (oder Server stoppen) → Rezept bleibt gespeichert, Hinweis „Bild konnte nicht übernommen werden“
+- [x] Flugmodus, App neu öffnen → Wochenplan zeigt bereits geladene Bilder, sonst Platzhalter
+- [x] Rezeptliste schnell durchscrollen → Bilder erscheinen (kein dauerhafter Platzhalter durch das Abruf-Limit)
 
 ## Abnahme-Checkliste Phase 10c (manuell, Elternhandy im Heimnetz gegen die Testinstanz)
 
 Voraussetzung: Phase 10b abgenommen; mehrere Testrezepte mit Quell-URL, aber ohne Bild; ein manuell angelegtes Rezept ohne Quelle.
 
-- [ ] Elternhandy: Rezeptliste zeigt „Bilder nachholen“; Kinderhandy und „Rezept wählen“ zeigen den Knopf nicht
-- [ ] Knopf → Lauf startet, Fortschritt „X von Y“ mit Rezeptname; das Display bleibt an
-- [ ] Danach „N Bilder ergänzt, M ohne Bild“; die Bilder erscheinen in Liste und Wochenplan
-- [ ] Rezept ohne Quelle steht mit „keine Quelle“ in der Liste; Tippen öffnet den Editor, per Foto bekommt es ein Bild
-- [ ] Abbrechen mitten im Lauf → bisherige Bilder bleiben; erneut starten → macht mit den übrigen weiter
-- [ ] Rezepte mit Bild bleiben unverändert
-- [ ] WLAN aus während des Laufs → Lauf endet mit Fehlerhinweis, bereits ergänzte Bilder bleiben
+- [x] Elternhandy: Rezeptliste zeigt „Bilder nachholen“; Kinderhandy und „Rezept wählen“ zeigen den Knopf nicht
+- [x] Knopf → Lauf startet, Fortschritt „X von Y“ mit Rezeptname; das Display bleibt an
+- [x] Danach „N Bilder ergänzt, M ohne Bild“; die Bilder erscheinen in Liste und Wochenplan
+- [x] Rezept ohne Quelle steht mit „keine Quelle“ in der Liste; Tippen öffnet den Editor, per Foto bekommt es ein Bild
+- [x] Abbrechen mitten im Lauf → bisherige Bilder bleiben; erneut starten → macht mit den übrigen weiter
+- [x] Rezepte mit Bild bleiben unverändert
+- [x] WLAN aus während des Laufs → Lauf endet mit Fehlerhinweis, bereits ergänzte Bilder bleiben
 
 ## Abnahme-Checkliste Phase 5c (manuell, echtes Gerät mit Internet)
 
