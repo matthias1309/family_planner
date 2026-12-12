@@ -1,6 +1,6 @@
 # ADR-0014: Hauptnavigation der App
 
-- **Status:** Akzeptiert
+- **Status:** Akzeptiert (Nr. 1 ergänzt durch [ADR-0021](0021-leisure-main-area.md): fünfter Bereich „Freizeit“)
 - **Datum:** 2026-10-24
 
 ## Kontext
