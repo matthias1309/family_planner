@@ -293,17 +293,19 @@ Der Schalter kann auch als `fp.testInstance=true` in `local.properties` stehen. 
 - [x] Offline (WLAN aus): „Ich“ mit „Offline – Stand vom …“; Eltern-Rangliste aus Stand, Antippen/„Ändern“ deaktiviert
 - [x] Erfolgssignal Phase 1: Abnahme einer Karte und Bestätigung eines Kochens ergeben genau die erwarteten Punkte; Startbuchung übernimmt den Küchenboard-Stand
 
-## Abnahme-Checkliste LEIS Phase 1 (manuell, Eltern- und zwei Kind-Geräte gegen die Testinstanz)
+## Abnahme-Checkliste LEIS Phase 1 (manuell, Eltern- und zwei Kind-Geräte gegen die Testinstanz; abgenommen 2026-12-12)
+
+Abgenommen am 2026-12-12 durch den Anwender.
 
 Voraussetzung: Backend aus Phase 1a ist auf der Testinstanz deployt (ADR-0015). Ein drittes Gerät kann ein Emulator sein.
 
-- [ ] Test-Build 0.14.0-test installiert (Update über 0.13.0-test, gleiche Signatur); Benachrichtigungen erlaubt
-- [ ] Leiste mit fünf Bereichen, alle Beschriftungen auf dem kleinsten Familienhandy lesbar
-- [ ] Kind: „🧗 Kletterhalle“ anlegen → „Meine Vorschläge“ mit „wartet auf Freigabe“; das zweite Kind sieht sie nicht
-- [ ] Eltern: nach Abgleich „… schlägt 🧗 Kletterhalle vor“ und Zahl an „Freizeit“; Tippen öffnet Freizeit
-- [ ] Kind ändert die Idee, Eltern geben den alten Stand frei → „inzwischen geändert“, Liste neu; erneut freigeben klappt
-- [ ] Ablehnen (Dialog tippen und bestätigen) mit „Zu teuer für dieses Jahr“ → Kind erhält Hinweis mit Begründung
-- [ ] Kind ändert die abgelehnte Idee → wartet erneut, Eltern erneut benachrichtigt
-- [ ] 👍 geben und zurücknehmen: Namen erscheinen, Reihenfolge springt; mit TalkBack wird die Anzahl vorgelesen
-- [ ] Filter drinnen + kostenlos; „egal“ erscheint bei drinnen und draußen
-- [ ] Löschen als Autor und als Eltern (Zahl an der Leiste passt); Link öffnet den Browser
+- [x] Test-Build 0.14.0-test installiert (Update über 0.13.0-test, gleiche Signatur); Benachrichtigungen erlaubt
+- [x] Leiste mit fünf Bereichen, alle Beschriftungen auf dem kleinsten Familienhandy lesbar
+- [x] Kind: „🧗 Kletterhalle“ anlegen → „Meine Vorschläge“ mit „wartet auf Freigabe“; das zweite Kind sieht sie nicht
+- [x] Eltern: nach Abgleich „… schlägt 🧗 Kletterhalle vor“ und Zahl an „Freizeit“; Tippen öffnet Freizeit
+- [x] Kind ändert die Idee, Eltern geben den alten Stand frei → „inzwischen geändert“, Liste neu; erneut freigeben klappt
+- [x] Ablehnen (Dialog tippen und bestätigen) mit „Zu teuer für dieses Jahr“ → Kind erhält Hinweis mit Begründung
+- [x] Kind ändert die abgelehnte Idee → wartet erneut, Eltern erneut benachrichtigt
+- [x] 👍 geben und zurücknehmen: Namen erscheinen, Reihenfolge springt; mit TalkBack wird die Anzahl vorgelesen
+- [x] Filter drinnen + kostenlos; „egal“ erscheint bei drinnen und draußen
+- [x] Löschen als Autor und als Eltern (Zahl an der Leiste passt); Link öffnet den Browser
