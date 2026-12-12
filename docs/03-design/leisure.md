@@ -2,7 +2,7 @@
 
 ## Abgedeckte Anforderungen
 
-REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App) — siehe
+REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App), REQ-LEIS-010 und -011 (Phase 2a Backend/API) — siehe
 [leisure.prd.md](../01-requirements/leisure.prd.md). Konventionen: Backend-Module
 [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md), App
 [ADR-0009](../02-architecture/adr/0009-android-app-architecture.md), Navigation
@@ -42,6 +42,31 @@ Prüfreihenfolge: reine Eltern-Aktionen Rolle (`403`) vor Eingabe (`400`); sonst
 (`404`), Recht an der Idee (`403`), Zustand (`409`). Freigabe, Ändern durch das Kind und 👍 laufen in einer Transaktion mit
 bedingtem Schreiben: eine gleichzeitige Freigabe wird durch eine Kind-Änderung nicht zurückgesetzt.
 
+## Aktivitäten (Phase 2a)
+
+Eine `Activity` ist ein Termin einer Idee: `ideaId`, `schedule` (`core.time.Schedule`), `participantIds`, `status`,
+`createdAt`, `updatedAt`, `cancelledAt?`. Titel und Symbol werden von der Idee gelesen, nicht kopiert.
+
+`PLANNED` → `CANCELLED` (Absage bleibt gespeichert, damit die App Teilnehmende informieren kann). Phase 3 ergänzt `DONE`;
+dafür muss die `CHECK`-Liste per neuer Migration erweitert werden (SQLite: Tabelle neu anlegen).
+
+| Thema | Regel |
+|---|---|
+| Einplanen | nur Eltern, nur `APPROVED`-Ideen (`409`); auch in der Vergangenheit; mehrere Termine je Idee erlaubt |
+| Termin | Startzeit optional, Endzeit nur mit Startzeit; mehrtägig erlaubt |
+| Verschieben | ersetzt Termin und Teilnehmende, nur `PLANNED` (`409`) |
+| Absagen | nur `PLANNED`, erneut → `409` |
+| Liste | `GET /api/v1/leisure/activities`: letzter Tag ≥ heute (`Europe/Berlin`), auch abgesagte; für alle Rollen |
+| Löschsperre | Eine Idee mit kommendem `PLANNED`-Termin ist nicht löschbar (`409`). Vergangene Termine werden mitgelöscht und aus dem Kalender entfernt |
+
+Ereignisse (ADR-0022), jeweils in der Transaktion der Änderung: `schedule.entry.published.v1` beim Einplanen,
+Verschieben und bei einer Elternänderung der Idee (je `PLANNED`-Aktivität); `schedule.entry.withdrawn.v1` beim Absagen
+und Löschen. `source = leisure`, `targetType = leisure.idea`. Siehe [calendar.md](calendar.md).
+
+Für die App (2b): Wird eine Idee nach der Absage gelöscht, verschwindet auch die abgesagte Aktivität aus der Liste. Ein
+bekannter kommender Termin, der fehlt, gilt deshalb ebenfalls als abgesagt. Würde ein Mitglied gelöscht (heute nicht
+möglich), fielen seine Ideen samt Aktivitäten ohne `withdrawn` weg; eine solche Funktion muss die Termine zurückziehen.
+
 ## Schnittstellen
 
 Endpunkte siehe `api/openapi.yaml` (Tag `leisure`):
@@ -49,14 +74,17 @@ Endpunkte siehe `api/openapi.yaml` (Tag `leisure`):
 - `GET|POST /api/v1/leisure/ideas`, `GET|PUT|DELETE /api/v1/leisure/ideas/{ideaId}`
 - `POST /api/v1/leisure/ideas/{ideaId}/approval|rejection` (Eltern)
 - `PUT|DELETE /api/v1/leisure/ideas/{ideaId}/votes/mine`
+- `POST /api/v1/leisure/ideas/{ideaId}/activities` (Eltern), `GET /api/v1/leisure/activities`
+- `PUT /api/v1/leisure/activities/{activityId}`, `POST /api/v1/leisure/activities/{activityId}/cancellation` (Eltern)
 
 Filter (drinnen/draußen, Kosten, Dauer) setzt die App auf der geladenen Liste um. Für Hinweise (REQ-LEIS-006) gleicht die App
 `GET /ideas` ab (`status`, `authorId`, `decidedAt`), Muster [ADR-0013](../02-architecture/adr/0013-local-reminders-and-status-sync.md).
-Phase 1 erzeugt keine Domänenereignisse; die Kopplung an `calendar` folgt in Phase 2 ([ADR-0016](../02-architecture/adr/0016-domain-events-outbox.md)).
+Die Kopplung an `calendar` läuft über Domänenereignisse ([ADR-0016](../02-architecture/adr/0016-domain-events-outbox.md), [ADR-0022](../02-architecture/adr/0022-calendar-module-entry-sources.md)).
 
 ## DB-Tabellen
 
-`leisure_ideas`, `leisure_idea_votes` — Migration `V17__leisure_ideas.sql` (Zeitstempel als Epoch-Millis, `CHECK` auf Status und
+`leisure_ideas`, `leisure_idea_votes` — Migration `V17__leisure_ideas.sql`; `leisure_activities`,
+`leisure_activity_participants` — `V18__leisure_activities.sql` (Zeitstempel als Epoch-Millis, `CHECK` auf Status und
 Auswahlfelder). Stimmen und Ideen eines gelöschten Mitglieds fallen per `ON DELETE CASCADE` weg.
 
 ## App (`feature:leisure`)
@@ -78,7 +106,8 @@ und Formular. Das Modul kennt kein anderes Feature-Modul; Namen zu `authorId`/`v
 ## Tests
 
 Unit: `IdeaTest`, `IdeaServiceTest`, `IdeaReviewServiceTest`, `IdeaVoteServiceTest`. Integration: `ExposedIdeaRepositoryTest`,
-`LeisureIdeasApiTest` (mit Vertragsprüfung).
+`LeisureIdeasApiTest` (mit Vertragsprüfung). Aktivitäten: `ActivityServiceTest`, `ExposedActivityRepositoryTest`,
+`LeisureActivitiesApiTest`.
 
 App: `ValidationTest`, `IdeaRulesTest`, `UseCasesTest`, `IdeaNoticeRulesTest`, `SyncIdeaNoticesUseCaseTest`,
 `RemoteIdeaRepositoryTest`, `DataStoreIdeaNoticeStoreTest`, `AndroidIdeaNotifierTest`, `ViewModelsTest`,

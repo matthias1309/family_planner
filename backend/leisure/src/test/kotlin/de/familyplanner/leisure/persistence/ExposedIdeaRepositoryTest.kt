@@ -11,6 +11,7 @@ import de.familyplanner.core.persistence.dbQuery
 import de.familyplanner.leisure.idea.Idea
 import de.familyplanner.leisure.idea.IdeaChange
 import de.familyplanner.leisure.idea.IdeaCost
+import de.familyplanner.leisure.idea.IdeaDeletion
 import de.familyplanner.leisure.idea.IdeaDuration
 import de.familyplanner.leisure.idea.IdeaId
 import de.familyplanner.leisure.idea.IdeaInput
@@ -25,15 +26,16 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val NOW: Instant = Instant.parse("2026-12-14T10:00:00Z")
+private val TODAY: LocalDate = LocalDate.parse("2026-12-14")
 
 class ExposedIdeaRepositoryTest {
     @TempDir
@@ -210,8 +212,8 @@ class ExposedIdeaRepositoryTest {
             repository.create(idea("a", author, IdeaStatus.APPROVED))
             repository.addVote(IdeaId("a"), author, NOW)
 
-            assertTrue(repository.delete(IdeaId("a")))
-            assertFalse(repository.delete(IdeaId("a")))
+            assertEquals(IdeaDeletion.DELETED, repository.delete(IdeaId("a"), TODAY, NOW))
+            assertEquals(IdeaDeletion.NOT_FOUND, repository.delete(IdeaId("a"), TODAY, NOW))
             assertEquals(0L, dbQuery(db) { LeisureIdeaVotesTable.selectAll().count() })
         }
 

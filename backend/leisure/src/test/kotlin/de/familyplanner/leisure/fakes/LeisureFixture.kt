@@ -1,9 +1,11 @@
 package de.familyplanner.leisure.fakes
 
+import de.familyplanner.core.events.EventNotifier
 import de.familyplanner.core.fakes.InMemoryMemberRepository
 import de.familyplanner.core.fakes.MutableClock
 import de.familyplanner.core.fakes.aMember
 import de.familyplanner.core.member.Role
+import de.familyplanner.leisure.activity.ActivityService
 import de.familyplanner.leisure.idea.Actor
 import de.familyplanner.leisure.idea.Idea
 import de.familyplanner.leisure.idea.IdeaInput
@@ -19,9 +21,14 @@ class LeisureFixture(
     val clock = MutableClock(start)
     val members = InMemoryMemberRepository()
     val ideaRepository = InMemoryIdeaRepository()
+    val activityRepository = InMemoryActivityRepository(ideaRepository)
+    var dispatches = 0
+    private val notifier = EventNotifier { dispatches++ }
     private var nextId = 0
     private var nextChild = 0
-    val ideas = IdeaService(ideaRepository, clock) { "idea-${++nextId}" }
+    private var nextActivity = 0
+    val ideas = IdeaService(ideaRepository, notifier, clock) { "idea-${++nextId}" }
+    val activities = ActivityService(activityRepository, members, notifier, clock) { "activity-${++nextActivity}" }
     val reviews = IdeaReviewService(ideaRepository, clock)
     val votes = IdeaVoteService(ideaRepository, clock)
 

@@ -5,6 +5,11 @@ import de.familyplanner.app.plugins.configureRateLimiting
 import de.familyplanner.app.plugins.configureSecurity
 import de.familyplanner.app.plugins.configureSerialization
 import de.familyplanner.app.plugins.configureStatusPages
+import de.familyplanner.calendar.CALENDAR_SUBSCRIBER
+import de.familyplanner.calendar.calendarModule
+import de.familyplanner.calendar.entry.CalendarService
+import de.familyplanner.calendar.entry.ScheduleEventHandler
+import de.familyplanner.calendar.web.calendarRoutes
 import de.familyplanner.core.coreModule
 import de.familyplanner.core.device.DeviceService
 import de.familyplanner.core.events.DomainEventDispatcher
@@ -26,10 +31,12 @@ import de.familyplanner.gamification.settings.GameSettingsService
 import de.familyplanner.gamification.web.avatarRoutes
 import de.familyplanner.gamification.web.gamificationRoutes
 import de.familyplanner.gamification.web.rewardRoutes
+import de.familyplanner.leisure.activity.ActivityService
 import de.familyplanner.leisure.idea.IdeaReviewService
 import de.familyplanner.leisure.idea.IdeaService
 import de.familyplanner.leisure.idea.IdeaVoteService
 import de.familyplanner.leisure.leisureModule
+import de.familyplanner.leisure.web.activityRoutes
 import de.familyplanner.leisure.web.ideaRoutes
 import de.familyplanner.meals.attendance.AttendanceService
 import de.familyplanner.meals.attendance.DeadlineSettingsService
@@ -116,11 +123,14 @@ fun Application.module(
             tasksModule(clock),
             gamificationModule(clock),
             leisureModule(clock),
+            calendarModule(clock),
         )
     }
     // Subscribe before the first request and before the catch-up delivery below (ADR-0016).
     val pointsHandler = get<PointsEventHandler>()
     get<DomainEventDispatcher>().subscribe(POINTS_SUBSCRIBER) { pointsHandler.handle(it) }
+    val calendarHandler = get<ScheduleEventHandler>()
+    get<DomainEventDispatcher>().subscribe(CALENDAR_SUBSCRIBER) { calendarHandler.handle(it) }
     configureSerialization()
     configureStatusPages()
     configureMonitoring()
@@ -144,6 +154,8 @@ fun Application.module(
         rewardRoutes(get<RewardService>(), get<RedemptionService>())
         avatarRoutes(get<AvatarService>())
         ideaRoutes(get<IdeaService>(), get<IdeaReviewService>(), get<IdeaVoteService>())
+        activityRoutes(get<ActivityService>())
+        calendarRoutes(get<CalendarService>())
     }
 
     // Catch-up delivery for events logged before the last shutdown (ADR-0016), then badges for existing data.

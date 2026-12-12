@@ -1,6 +1,9 @@
 package de.familyplanner.leisure.idea
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.events.EventNotifier
+import de.familyplanner.core.events.dispatchSafely
+import de.familyplanner.core.time.today
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.UUID
@@ -16,6 +19,7 @@ internal suspend fun IdeaRepository.visibleOrThrow(
 /** Creating, reading, changing and deleting ideas (REQ-LEIS-001, -003, -004). */
 class IdeaService(
     private val ideas: IdeaRepository,
+    private val events: EventNotifier,
     private val clock: Clock,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -74,6 +78,7 @@ class IdeaService(
             }
         requireChanged(outcome)
         log.info("Idea updated: {} by {}", id.value, actor.id.value)
+        events.dispatchSafely()
         return get(actor, id)
     }
 
@@ -83,8 +88,17 @@ class IdeaService(
     ) {
         val existing = get(actor, id)
         if (!actor.isParent && existing.authorId != actor.id) throw AppException.Forbidden(FOREIGN_IDEA)
-        if (!ideas.delete(id)) throw AppException.NotFound(IDEA_NOT_FOUND)
+        requireDeleted(ideas.delete(id, today(clock), clock.instant()))
         log.info("Idea deleted: {} by {}", id.value, actor.id.value)
+        events.dispatchSafely()
+    }
+
+    private fun requireDeleted(outcome: IdeaDeletion) {
+        when (outcome) {
+            IdeaDeletion.NOT_FOUND -> throw AppException.NotFound(IDEA_NOT_FOUND)
+            IdeaDeletion.HAS_UPCOMING -> throw AppException.Conflict(HAS_UPCOMING)
+            IdeaDeletion.DELETED -> Unit
+        }
     }
 
     private fun requireChanged(outcome: IdeaChange) {
@@ -98,5 +112,6 @@ class IdeaService(
     private companion object {
         const val FOREIGN_IDEA = "Nur eigene Ideen oder Eltern"
         const val APPROVED_LOCKED = "Freigegebene Ideen ändern nur Eltern"
+        const val HAS_UPCOMING = "Die Idee hat einen eingeplanten Termin. Bitte erst absagen."
     }
 }

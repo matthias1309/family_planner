@@ -97,3 +97,17 @@ Module teilen Fakten über ein dauerhaftes Ereignisprotokoll in `core` ([ADR-001
 Garantien: mindestens einmal (Abonnenten idempotent), Reihenfolge je Abonnent, Rollback verwirft das Ereignis, Fehler eines Abonnenten
 werden geloggt und stoppen nur diesen Abonnenten bis zum nächsten Aufruf. Zugestellt wird nach dem Request und einmal beim Start; neue Abonnenten
 starten bei `seq` 0. Erster Abonnent: `gamification.points` ([gamification.md](gamification.md)). Tests: `DomainEventCodecTest`, `DomainEventDispatcherTest`.
+
+## Termine und Teilnehmende (ADR-0022)
+
+| Baustein | Beschreibung |
+|---|---|
+| `core.time.Schedule` | `startDate`, `startTime?`, `endDate?`, `endTime?`; `schedule(...)` prüft die Rohwerte (Enddatum nicht vor Start, gleich → `null`; Endzeit nur mit Startzeit, eintägig nach ihr); `lastDate`, `touches`, `isUpcoming`, `SCHEDULE_ORDER` |
+| `core.time` Parser | `parseDate` (Jahre 2000–2100), `parseTime` (genau `HH:mm`), `formatTime` — vorher in `meals` |
+| `FAMILY_ZONE`, `today(clock)` | `Europe/Berlin`; Termine sind lokale Daten, keine Zeitpunkte |
+| `validatedParticipants` | 1–20 vorhandene Mitglieder, ohne Duplikate, Reihenfolge der Mitgliederliste |
+| Ereignisse | `ScheduledEntryPublished` (`schedule.entry.published.v1`, voller Stand), `ScheduledEntryWithdrawn` (`schedule.entry.withdrawn.v1`) |
+| `EventNotifier.dispatchSafely()` | Zustellung nach dem Commit; Fehler werden geloggt und lassen den Request nicht scheitern |
+
+Weiterer Abonnent: `calendar.entries` ([calendar.md](calendar.md)). Tests: `ScheduleTest`, `DateParsingTest`,
+`ParticipantsTest`, `DomainEventCodecTest`.

@@ -45,7 +45,7 @@ class PointsEventHandler(
                         event.confirmedBy,
                         event.confirmedAt,
                     )
-                null -> return
+                else -> return
             }
         book(stored.seq, credit)
     }

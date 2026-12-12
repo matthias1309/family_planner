@@ -3,15 +3,20 @@ package de.familyplanner.leisure.fakes
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.leisure.idea.Idea
 import de.familyplanner.leisure.idea.IdeaChange
+import de.familyplanner.leisure.idea.IdeaDeletion
 import de.familyplanner.leisure.idea.IdeaId
 import de.familyplanner.leisure.idea.IdeaInput
 import de.familyplanner.leisure.idea.IdeaRepository
 import de.familyplanner.leisure.idea.IdeaStatus
 import java.time.Instant
+import java.time.LocalDate
 
 /** Same rules as the KDoc of [IdeaRepository]; votes live in [Idea.voterIds] in the order they were given. */
 class InMemoryIdeaRepository : IdeaRepository {
     private val ideas = mutableMapOf<IdeaId, Idea>()
+
+    /** Set by [InMemoryActivityRepository]; stands for the tables both real repositories share. */
+    var activities: InMemoryActivityRepository? = null
 
     override suspend fun findAll(): List<Idea> = ideas.values.toList()
 
@@ -25,7 +30,7 @@ class InMemoryIdeaRepository : IdeaRepository {
         id: IdeaId,
         input: IdeaInput,
         at: Instant,
-    ): IdeaChange = change(id, { true }) { it.withContent(input, at) }
+    ): IdeaChange = change(id, { true }) { it.withContent(input, at) }.also { activities?.republish(id, at) }
 
     override suspend fun resubmit(
         id: IdeaId,
@@ -53,7 +58,17 @@ class InMemoryIdeaRepository : IdeaRepository {
         }
     }
 
-    override suspend fun delete(id: IdeaId): Boolean = ideas.remove(id) != null
+    override suspend fun delete(
+        id: IdeaId,
+        today: LocalDate,
+        at: Instant,
+    ): IdeaDeletion {
+        if (id !in ideas) return IdeaDeletion.NOT_FOUND
+        if (activities?.hasUpcoming(id, today) == true) return IdeaDeletion.HAS_UPCOMING
+        activities?.removeWithIdea(id, at)
+        ideas.remove(id)
+        return IdeaDeletion.DELETED
+    }
 
     override suspend fun addVote(
         id: IdeaId,

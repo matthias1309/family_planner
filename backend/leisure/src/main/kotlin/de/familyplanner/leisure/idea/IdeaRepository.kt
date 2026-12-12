@@ -2,9 +2,12 @@ package de.familyplanner.leisure.idea
 
 import de.familyplanner.core.member.MemberId
 import java.time.Instant
+import java.time.LocalDate
 
 /** Result of a conditional write on one idea. */
 enum class IdeaChange { CHANGED, NOT_FOUND, WRONG_STATE, STALE }
+
+enum class IdeaDeletion { DELETED, NOT_FOUND, HAS_UPCOMING }
 
 interface IdeaRepository {
     /** All ideas with their voters, unsorted. */
@@ -14,7 +17,10 @@ interface IdeaRepository {
 
     suspend fun create(idea: Idea)
 
-    /** Parent edit: replaces the content fields in any status; status, author and votes stay. */
+    /**
+     * Parent edit: replaces the content fields in any status; status, author and votes stay. Publishes the planned
+     * activities of the idea again, so that the calendar shows the new title and symbol.
+     */
     suspend fun updateContent(
         id: IdeaId,
         input: IdeaInput,
@@ -45,8 +51,15 @@ interface IdeaRepository {
         seen: Instant,
     ): IdeaChange
 
-    /** Deletes the idea and (cascade) its votes; false if unknown. */
-    suspend fun delete(id: IdeaId): Boolean
+    /**
+     * Deletes the idea and (cascade) its votes and activities, atomic: HAS_UPCOMING if a planned activity ends [today] or
+     * later. Past planned activities are withdrawn from the calendar.
+     */
+    suspend fun delete(
+        id: IdeaId,
+        today: LocalDate,
+        at: Instant,
+    ): IdeaDeletion
 
     /** Adds the member's vote if the idea is APPROVED (idempotent); WRONG_STATE if not approved. */
     suspend fun addVote(
