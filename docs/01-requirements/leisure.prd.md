@@ -334,10 +334,10 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 **Architecture Notes**
 - Zwei neue Feature-Module: `backend/leisure` + `android/feature/leisure` und `backend/calendar` +
   `android/feature/calendar`; sie kennen sich nicht (ADR-0001). API zuerst in `api/openapi.yaml` (ADR-0004).
-- **Kopplung Freizeit → Kalender** über Domänenereignisse in `core` (ADR-0016): `leisure` schreibt z. B.
-  `leisure.activity.planned.v1` / `…rescheduled.v1` / `…cancelled.v1` in derselben Transaktion; `calendar` abonniert und
-  pflegt Termine mit Quellverweis (`source = leisure`, `sourceId`), idempotent. Der Kalender kennt nur „Termin mit
-  Quelle und Rücksprung-Ziel“. → ADR „Kalender als Modul mit Terminquellen“ in Phase 2.
+- **Kopplung Freizeit → Kalender** über Domänenereignisse in `core` (ADR-0016): `leisure` schreibt
+  quellen-neutrale Ereignisse `schedule.entry.published.v1` / `schedule.entry.withdrawn.v1` in derselben Transaktion;
+  `calendar` abonniert und pflegt Termine mit Quellverweis (`source = leisure`, `sourceId`), idempotent. Der Kalender
+  kennt nur „Termin mit Quelle und Rücksprung-Ziel“ → [ADR-0022](../02-architecture/adr/0022-calendar-module-entry-sources.md).
 - Freigabe und Ablehnung mit Begründung nach dem Muster von Aufgaben-Abnahme und Belohnungs-Einlösung.
 - Hinweise per Hintergrund-Abgleich (ADR-0013), Basislinie ohne Altmeldungen.
 - Tagebuch-Fotos: Download/Verkleinern in der App wie Rezeptbilder (ADR-0020); Speicherort per ADR in Phase 3, weil die
@@ -372,7 +372,7 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 | # | Phase | Description | Status | Parallel | Depends | PRP Plan |
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | Ideen & Mitreden | Ideen anlegen, Freigabe, bearbeiten/löschen, Liste mit 👍, Hinweise (REQ-LEIS-001–006), Navigations-ADR — aufgeteilt in 1a Backend/API und 1b App | complete | - | - | 1a umgesetzt: `.claude/PRPs/plans/completed/freizeit-ideen-backend.plan.md`, Bericht `.claude/PRPs/reports/freizeit-ideen-backend-report.md`; 1b umgesetzt: `.claude/PRPs/plans/completed/freizeit-ideen-app.plan.md`, Bericht `.claude/PRPs/reports/freizeit-ideen-app-report.md` (abgenommen 2026-12-12); ADR-0021 (Navigation) |
-| 2 | Kalender & Einplanen | Modul `calendar`, freie Termine, Termine aus `leisure` über Ereignisse, Einplanen/Ändern/Absagen, Offline, „Als Nächstes“ (REQ-LEIS-010/011, REQ-CAL-001–005), ADR Terminquellen — aufgeteilt in 2a Backend/API und 2b App | pending | - | 1 | - |
+| 2 | Kalender & Einplanen | Modul `calendar`, freie Termine, Termine aus `leisure` über Ereignisse, Einplanen/Ändern/Absagen, Offline, „Als Nächstes“ (REQ-LEIS-010/011, REQ-CAL-001–005), ADR Terminquellen — aufgeteilt in 2a Backend/API und 2b App | in-progress | - | 1 | 2a geplant: `.claude/PRPs/plans/kalender-einplanen-backend.plan.md`; [ADR-0022](../02-architecture/adr/0022-calendar-module-entry-sources.md) (Terminquellen); 2b offen |
 | 3 | Tagebuch | Erledigt markieren, Bewerten, Tagebuch ansehen, Fotos (REQ-LEIS-020–023), ADR Foto-Speicher — aufgeteilt in 3a Backend/API und 3b App | pending | with 4 | 2 | - |
 | 4 | Testbetrieb | 6 Wochen Echtbetrieb, Messung der Hypothese | pending | with 3 | 2 | kein Plan (kein Code) |
 | 5 | Punkte an Aktivitäten | Variante A oder Verzicht — erst nach Entscheidung der Eltern; Kopplung an `gamification` über `core` | pending | with 6 | 4 | - |
@@ -440,6 +440,11 @@ Aktivitäten trägt ein Elternteil nach. Phasen 5 und 6 sind voneinander unabhä
 | Kalender-Sync (2026-12-12) | Offen (Later) | Sofort iCal | Aussage Eltern |
 | Navigation (2026-12-12) | Fünfter Hauptbereich „Freizeit“, Kalender darin (Umschalter), Zahl wartender Ideen für Eltern | Einstieg über „Heute“; Kalender auf „Heute“ | Kinder sollen Ideen ohne Umweg einbringen; Ideen und Termine an einem Ort (ADR-0021) |
 | Filter „egal“ (2026-12-12) | Ort „egal“ erscheint bei Filter drinnen und draußen | Nur exakte Treffer | „egal“ heißt „geht beides“ (Plan 1b) |
+| Terminquellen (2026-12-12) | Aktivität gehört `leisure`, Kalender hält Kopie über quellen-neutrale `schedule.entry.*`-Ereignisse | Modul-spezifische Ereignisse; Kalender besitzt alle Termine | Neue Quellen ohne Änderung an `calendar` (ADR-0022) |
+| Uhrzeit (2026-12-12) | Startzeit optional, Endzeit optional (nur mit Startzeit); ohne Startzeit ganztägig | Nur Startzeit | Aussage Eltern (Plan 2a) |
+| Einplanen in der Vergangenheit (2026-12-12) | Erlaubt | Nur heute/Zukunft | Frühere Aktivitäten nachtragen (Phase 3/4); Aussage Eltern |
+| Mehrere Termine je Idee (2026-12-12) | Beliebig viele kommende Termine | Höchstens einer offen | Aussage Eltern |
+| Freier Termin (2026-12-12) | Titel, Datum/Uhrzeit, Symbol optional (📅), Teilnehmende (Standard alle), Notiz optional | Nur Titel + Symbol | Aussage Eltern |
 | Hypothese (2026-12-12) | 6 Wochen, jedes Kind ≥ 1 Idee, ≥ 2 Aktivitäten mit allen | 4 Wochen | Freizeitaktivitäten sind seltener als Mahlzeiten |
 
 ---
