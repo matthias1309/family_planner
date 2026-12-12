@@ -25,7 +25,7 @@ Tasks 1–14 des Plans.
 | Coverage | Pass | `koverVerifyDebug` (≥ 80 %) |
 | Build | Pass | `assembleDebug` |
 | Integration | N/A | keine Backend-Änderung |
-| Manuelle Abnahme | **Offen** | Checkliste im Plan („Manual Validation“), auf Testhandys |
+| Manuelle Abnahme | Pass | 2026-12-12, Checkliste „LEIS Phase 1“ in `android/README.md` |
 
 ## Deviations from Plan
 
