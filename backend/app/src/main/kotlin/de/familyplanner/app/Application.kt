@@ -26,6 +26,11 @@ import de.familyplanner.gamification.settings.GameSettingsService
 import de.familyplanner.gamification.web.avatarRoutes
 import de.familyplanner.gamification.web.gamificationRoutes
 import de.familyplanner.gamification.web.rewardRoutes
+import de.familyplanner.leisure.idea.IdeaReviewService
+import de.familyplanner.leisure.idea.IdeaService
+import de.familyplanner.leisure.idea.IdeaVoteService
+import de.familyplanner.leisure.leisureModule
+import de.familyplanner.leisure.web.ideaRoutes
 import de.familyplanner.meals.attendance.AttendanceService
 import de.familyplanner.meals.attendance.DeadlineSettingsService
 import de.familyplanner.meals.mealsModule
@@ -105,7 +110,13 @@ fun Application.module(
 ) {
     install(Koin) {
         slf4jLogger()
-        modules(coreModule(config.dbPath, config.setupToken, clock), mealsModule(clock), tasksModule(clock), gamificationModule(clock))
+        modules(
+            coreModule(config.dbPath, config.setupToken, clock),
+            mealsModule(clock),
+            tasksModule(clock),
+            gamificationModule(clock),
+            leisureModule(clock),
+        )
     }
     // Subscribe before the first request and before the catch-up delivery below (ADR-0016).
     val pointsHandler = get<PointsEventHandler>()
@@ -132,6 +143,7 @@ fun Application.module(
         gamificationRoutes(get<AccountService>(), get<GameSettingsService>(), get<BadgeService>())
         rewardRoutes(get<RewardService>(), get<RedemptionService>())
         avatarRoutes(get<AvatarService>())
+        ideaRoutes(get<IdeaService>(), get<IdeaReviewService>(), get<IdeaVoteService>())
     }
 
     // Catch-up delivery for events logged before the last shutdown (ADR-0016), then badges for existing data.
