@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import de.familyplanner.android.core.ui.formatDate
+import de.familyplanner.android.core.ui.notification.NotificationIds
 import de.familyplanner.android.feature.meals.PlanOpenRequests
 import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.reminder.DeadlineReminder
@@ -23,9 +24,7 @@ import java.time.LocalDate
 
 internal const val CHANNEL_REMINDERS = "reminders"
 internal const val CHANNEL_STATUS = "status"
-internal const val REMINDER_NOTIFICATION_ID = 1
-private const val STATUS_ID_BASE = 1_000
-private const val STATUS_ID_MASK = 0xFFFF
+internal const val REMINDER_NOTIFICATION_ID = NotificationIds.MEAL_REMINDER
 
 /** Zeigt Erinnerungen und Statusmeldungen; ohne Benachrichtigungs-Berechtigung geschieht nichts. */
 class AndroidNotifier(
@@ -52,7 +51,7 @@ class AndroidNotifier(
                     context.getString(R.string.notice_submitted_title, notice.cookName) to
                         context.getString(R.string.notice_submitted_text, notice.dishName, dayLabel(notice.date))
             }
-        show(STATUS_ID_BASE + (notice.dishId.hashCode() and STATUS_ID_MASK), CHANNEL_STATUS, title, text)
+        show(NotificationIds.MEAL_STATUS_BASE + (notice.dishId.hashCode() and NotificationIds.WINDOW_MASK), CHANNEL_STATUS, title, text)
     }
 
     private fun dayLabel(date: LocalDate) = "${weekdayShort(date.dayOfWeek)} ${formatDate(date)}"

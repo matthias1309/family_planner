@@ -11,16 +11,13 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import de.familyplanner.android.core.ui.notification.NotificationIds
 import de.familyplanner.android.feature.leisure.LeisureOpenRequests
 import de.familyplanner.android.feature.leisure.R
 import de.familyplanner.android.feature.leisure.domain.IdeaNotifier
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaNotice
 
 internal const val CHANNEL_LEISURE = "leisure"
-
-// Eigener Bereich: 200_000 ist bereits von Aufgaben-Erinnerungen und Belohnungen belegt.
-internal const val IDEA_ID_BASE = 300_000
-private const val IDEA_ID_MASK = 0xFFFF
 private const val OPEN_LEISURE_REQUEST_CODE = 3
 
 /** Zeigt Ideen-Hinweise; ohne Benachrichtigungs-Berechtigung geschieht nichts. */
@@ -45,7 +42,7 @@ class AndroidIdeaNotifier(
                     context.getString(R.string.leisure_notice_rejected_title, "${notice.emoji} ${notice.title}") to
                         (notice.reason ?: context.getString(R.string.leisure_notice_rejected_text))
             }
-        show(IDEA_ID_BASE + (notice.ideaId.hashCode() and IDEA_ID_MASK), title, text)
+        show(NotificationIds.LEISURE_BASE + (notice.ideaId.hashCode() and NotificationIds.WINDOW_MASK), title, text)
     }
 
     private fun show(
