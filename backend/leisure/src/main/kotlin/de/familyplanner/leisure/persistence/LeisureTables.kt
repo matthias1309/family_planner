@@ -55,12 +55,12 @@ object LeisureActivityParticipantsTable : Table("leisure_activity_participants")
     override val primaryKey = PrimaryKey(activityId, memberId)
 }
 
-private const val ID_LENGTH = 36
-private const val TITLE_LENGTH = 40
-private const val EMOJI_LENGTH = 16
-private const val NOTE_LENGTH = 500
-private const val LINK_LENGTH = 500
-private const val ENUM_LENGTH = 10
-private const val REASON_LENGTH = 200
-private const val DATE_LENGTH = 10
-private const val TIME_LENGTH = 5
+internal const val ID_LENGTH = 36
+internal const val TITLE_LENGTH = 40
+internal const val EMOJI_LENGTH = 16
+internal const val NOTE_LENGTH = 500
+internal const val LINK_LENGTH = 500
+internal const val ENUM_LENGTH = 10
+internal const val REASON_LENGTH = 200
+internal const val DATE_LENGTH = 10
+internal const val TIME_LENGTH = 5

@@ -205,4 +205,33 @@ class ActivityServiceTest {
 
             assertEquals(listOf(running.id, cancelled.id, later.id), listed.map { it.id })
         }
+
+    @Test
+    fun `REQ-LEIS-020 a completed activity cannot be moved or cancelled`() =
+        runTest {
+            val family = family()
+            val activity = service.plan(family.parent, family.idea.id, family.input(date = "2026-12-12"))
+            fixture.diary.complete(family.parent, activity.id, family.everyone)
+
+            assertFailsWith<AppException.Conflict> { service.cancel(family.parent, activity.id) }
+            assertFailsWith<AppException.Conflict> {
+                service.reschedule(family.parent, activity.id, family.input())
+            }
+        }
+
+    @Test
+    fun `REQ-LEIS-020 due lists started activities without entry, for parents only`() =
+        runTest {
+            val family = family()
+
+            suspend fun planned(date: String) = service.plan(family.parent, family.idea.id, family.input(date = date))
+            val past = planned("2026-12-12")
+            val today = planned("2026-12-14")
+            planned("2026-12-15")
+            fixture.diary.complete(family.parent, planned("2026-12-13").id, family.everyone)
+            service.cancel(family.parent, planned("2026-12-11").id)
+
+            assertEquals(listOf(past.id, today.id), service.due(family.parent).map { it.id })
+            assertFailsWith<AppException.Forbidden> { service.due(family.child) }
+        }
 }

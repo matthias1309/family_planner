@@ -84,6 +84,10 @@ class InMemoryIdeaRepository : IdeaRepository {
         memberId: MemberId,
     ): IdeaChange = change(id, { true }) { it.copy(voterIds = it.voterIds - memberId) }
 
+    fun clearVotes(id: IdeaId) {
+        ideas[id]?.let { ideas[id] = it.copy(voterIds = emptyList()) }
+    }
+
     private fun change(
         id: IdeaId,
         allowed: (Idea) -> Boolean,

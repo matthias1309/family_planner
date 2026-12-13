@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.14.0
+  version: 0.15.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -1628,7 +1628,7 @@ paths:
       operationId: deleteIdea
       tags: [leisure]
       summary: Idee löschen (Autor oder Eltern)
-      description: Nicht möglich, solange ein kommender Termin eingeplant ist.
+      description: Nicht möglich, solange ein kommender, noch nicht erledigter Termin eingeplant ist. Tagebucheinträge bleiben erhalten.
       parameters:
         - $ref: '#/components/parameters/IdeaId'
       responses:
@@ -1773,6 +1773,7 @@ paths:
       operationId: rescheduleActivity
       tags: [leisure]
       summary: Aktivität verschieben oder Teilnehmende ändern (nur Eltern)
+      description: Abgesagte und erledigte Termine werden mit 409 abgelehnt.
       parameters:
         - $ref: '#/components/parameters/ActivityId'
       requestBody:
@@ -1798,6 +1799,7 @@ paths:
       operationId: cancelActivity
       tags: [leisure]
       summary: Aktivität absagen (nur Eltern)
+      description: Bereits abgesagte und erledigte Termine werden mit 409 abgelehnt.
       parameters:
         - $ref: '#/components/parameters/ActivityId'
       responses:
@@ -1811,6 +1813,119 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/activities/due:
+    get:
+      operationId: listDueActivities
+      tags: [leisure]
+      summary: 'Offene Termine: eingeplant, Beginn heute oder früher, noch nicht erledigt (nur Eltern)'
+      responses:
+        '200':
+          description: Offene Termine, nach Beginn sortiert
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/activities/{activityId}/completion:
+    post:
+      operationId: completeActivity
+      tags: [leisure]
+      summary: Termin erledigen und Teilnehmende bestätigen (nur Eltern)
+      parameters:
+        - $ref: '#/components/parameters/ActivityId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompleteActivityRequest' }
+      responses:
+        '201':
+          description: Tagebucheintrag angelegt, 👍 der Idee zurückgesetzt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiaryEntryResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Termin abgesagt, in der Zukunft oder schon erledigt
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/diary:
+    get:
+      operationId: listDiaryEntries
+      tags: [leisure]
+      summary: Tagebuch, neueste Einträge zuerst
+      responses:
+        '200':
+          description: Alle Einträge
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiaryEntryListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/diary/{entryId}:
+    get:
+      operationId: getDiaryEntry
+      tags: [leisure]
+      summary: Tagebucheintrag
+      parameters:
+        - $ref: '#/components/parameters/DiaryEntryId'
+      responses:
+        '200':
+          description: Eintrag
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiaryEntryResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+    delete:
+      operationId: deleteDiaryEntry
+      tags: [leisure]
+      summary: Eintrag löschen, Termin ist wieder offen (nur Eltern)
+      parameters:
+        - $ref: '#/components/parameters/DiaryEntryId'
+      responses:
+        '204':
+          description: Eintrag gelöscht
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/leisure/diary/{entryId}/ratings/mine:
+    put:
+      operationId: rateDiaryEntry
+      tags: [leisure]
+      summary: Eigene Bewertung setzen oder ersetzen
+      parameters:
+        - $ref: '#/components/parameters/DiaryEntryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RateDiaryEntryRequest' }
+      responses:
+        '200':
+          description: Eintrag mit Bewertung
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiaryEntryResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
   /api/v1/calendar/entries:
@@ -1948,6 +2063,11 @@ components:
       schema: { type: string, format: uuid }
     ActivityId:
       name: activityId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    DiaryEntryId:
+      name: entryId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -3582,6 +3702,7 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         cancelledAt: { type: string, format: date-time, nullable: true }
+        diaryEntryId: { type: string, format: uuid, nullable: true, description: 'Tagebucheintrag, wenn erledigt' }
 
     ActivityResponse:
       type: object
@@ -3606,6 +3727,89 @@ components:
           type: array
           nullable: true
           items: { $ref: '#/components/schemas/Activity' }
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    Mood:
+      type: string
+      description: '😍 🙂 😐 👎'
+      enum: [LOVED, LIKED, OKAY, DISLIKED]
+
+    CompleteActivityRequest:
+      type: object
+      required: [participantIds]
+      properties:
+        participantIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, format: uuid }
+
+    RateDiaryEntryRequest:
+      type: object
+      required: [mood]
+      properties:
+        mood: { $ref: '#/components/schemas/Mood' }
+        comment: { type: string, maxLength: 200, nullable: true }
+
+    DiaryRating:
+      type: object
+      required: [memberId, mood, ratedAt]
+      properties:
+        memberId: { type: string, format: uuid }
+        mood: { $ref: '#/components/schemas/Mood' }
+        comment: { type: string, maxLength: 200, nullable: true }
+        ratedAt: { type: string, format: date-time }
+
+    DiaryEntry:
+      type: object
+      required: [id, title, emoji, startDate, participantIds, ratings, completedAt]
+      properties:
+        id: { type: string, format: uuid }
+        activityId: { type: string, format: uuid, nullable: true, description: 'null, wenn der Termin gelöscht wurde' }
+        ideaId: { type: string, format: uuid, nullable: true, description: 'null, wenn die Idee gelöscht wurde' }
+        title: { type: string, minLength: 1, maxLength: 40 }
+        emoji: { type: string, minLength: 1, maxLength: 16 }
+        startDate: { type: string, format: date }
+        startTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        endTime: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', nullable: true }
+        participantIds:
+          type: array
+          description: Reihenfolge wie die Mitgliederliste
+          items: { type: string, format: uuid }
+        ratings:
+          type: array
+          description: Älteste zuerst
+          items: { $ref: '#/components/schemas/DiaryRating' }
+        completedBy: { type: string, format: uuid, nullable: true }
+        completedAt: { type: string, format: date-time }
+
+    DiaryEntryResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          allOf:
+            - $ref: '#/components/schemas/DiaryEntry'
+          nullable: true
+        error:
+          allOf:
+            - $ref: '#/components/schemas/ApiError'
+          nullable: true
+
+    DiaryEntryListResponse:
+      type: object
+      required: [success]
+      properties:
+        success: { type: boolean }
+        data:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/DiaryEntry' }
         error:
           allOf:
             - $ref: '#/components/schemas/ApiError'

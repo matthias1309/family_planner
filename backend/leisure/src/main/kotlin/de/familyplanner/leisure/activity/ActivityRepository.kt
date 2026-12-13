@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 /** Result of a conditional write on one activity. */
-enum class ActivityChange { CHANGED, NOT_FOUND, WRONG_STATE }
+enum class ActivityChange { CHANGED, NOT_FOUND, WRONG_STATE, COMPLETED }
 
 sealed interface PlanOutcome {
     data class Planned(
@@ -33,6 +33,9 @@ interface ActivityRepository {
 
     /** All activities whose last date is [today] or later, PLANNED and CANCELLED, unsorted. */
     suspend fun findFrom(today: LocalDate): List<Activity>
+
+    /** PLANNED activities that started [today] or earlier and have no diary entry, unsorted. */
+    suspend fun findDue(today: LocalDate): List<Activity>
 
     /** PLANNED only: replaces schedule and participants and records `published`. */
     suspend fun reschedule(

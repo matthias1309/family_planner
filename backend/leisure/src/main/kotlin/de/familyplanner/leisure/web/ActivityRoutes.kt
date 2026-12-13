@@ -27,6 +27,11 @@ fun Route.activityRoutes(activities: ActivityService) {
         get("/api/v1/leisure/activities") {
             call.respond(ActivityListResponse(success = true, data = activities.list().map { it.toApi() }))
         }
+        get("/api/v1/leisure/activities/due") {
+            call.requireParent()
+            val due = activities.due(call.principalOrThrow().toActor())
+            call.respond(ActivityListResponse(success = true, data = due.map { it.toApi() }))
+        }
         post("/api/v1/leisure/ideas/{ideaId}/activities") {
             call.requireParent()
             val actor = call.principalOrThrow().toActor()

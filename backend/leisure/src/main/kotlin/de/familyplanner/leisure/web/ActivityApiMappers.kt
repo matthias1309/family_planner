@@ -31,4 +31,5 @@ fun Activity.toApi() =
         createdAt = createdAt.toString(),
         updatedAt = updatedAt.toString(),
         cancelledAt = cancelledAt?.toString(),
+        diaryEntryId = diaryEntryId?.value,
     )

@@ -17,6 +17,8 @@ import de.familyplanner.leisure.idea.IdeaStatus
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.isNull
+import org.jetbrains.exposed.v1.core.lessEq
 import org.jetbrains.exposed.v1.core.statements.UpdateStatement
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
@@ -62,6 +64,15 @@ class ExposedActivityRepository(
     override suspend fun findFrom(today: LocalDate): List<Activity> =
         dbQuery(db) { activitiesWhere(LeisureActivitiesTable.lastDate greaterEq today.toString()) }
 
+    override suspend fun findDue(today: LocalDate): List<Activity> =
+        dbQuery(db) {
+            activitiesWhere(
+                (LeisureActivitiesTable.status eq ActivityStatus.PLANNED.name) and
+                    (LeisureActivitiesTable.startDate lessEq today.toString()) and
+                    LeisureDiaryEntriesTable.id.isNull(),
+            )
+        }
+
     override suspend fun reschedule(
         id: ActivityId,
         plan: ActivityPlan,
@@ -95,6 +106,7 @@ class ExposedActivityRepository(
         at: Instant,
         change: LeisureActivitiesTable.(UpdateStatement) -> Unit,
     ): ActivityChange {
+        if (activityOf(id)?.isCompleted == true) return ActivityChange.COMPLETED
         val changed =
             LeisureActivitiesTable.update({
                 (LeisureActivitiesTable.id eq id.value) and (LeisureActivitiesTable.status eq ActivityStatus.PLANNED.name)
