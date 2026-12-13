@@ -60,7 +60,7 @@ fun ActivityEditScreen(
         ScheduleFields(state.draft, state.members, { onEvent(ActivityEditEvent.ScheduleChanged(it)) })
         ErrorText(state.error)
         SubmitButton(
-            text = stringResource(if (state.isNew) R.string.leisure_plan else R.string.leisure_reschedule),
+            text = stringResource(if (state.isNew) R.string.leisure_plan else R.string.leisure_save),
             enabled = state.canSave,
             loading = state.isSaving,
             onClick = { onEvent(ActivityEditEvent.Save) },

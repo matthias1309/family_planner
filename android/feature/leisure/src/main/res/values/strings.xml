@@ -26,6 +26,7 @@
     <string name="leisure_review_stale">Die Idee wurde inzwischen geändert. Bitte noch einmal ansehen.</string>
 
     <string name="leisure_votes">👍 %1$d</string>
+    <string name="leisure_voters">👍 %1$s</string>
     <string name="leisure_vote_description">%1$d 👍, %2$s</string>
     <string name="leisure_vote_give">👍 geben</string>
     <string name="leisure_vote_withdraw">👍 zurücknehmen</string>
@@ -85,6 +86,7 @@
     <string name="leisure_plan_title">Einplanen: %1$s</string>
     <string name="leisure_reschedule_title">Verschieben: %1$s</string>
     <string name="leisure_everyone">Alle</string>
+    <string name="leisure_participants">Dabei: %1$s</string>
 
     <string name="leisure_activity_planned">Eingeplant: %1$s</string>
     <string name="leisure_activity_rescheduled">Verschoben: %1$s</string>

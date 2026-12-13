@@ -98,6 +98,7 @@ Ideenliste, Detailseite (Ändern, Löschen, Link, Freigabe, 👍, Termine), Form
 | Abschnitte | Eltern: „Warten auf Freigabe“ oben, „Abgelehnt“ unten. Kind: „Meine Vorschläge“ (eigene wartende und abgelehnte) |
 | Filter | Ort (drinnen/draußen), Kosten, Dauer: je „alle“ oder ein Wert. *egal* passt drinnen wie draußen; ohne Angabe ausgeblendet. Gefiltert werden nur freigegebene Ideen |
 | 👍 | Die App ersetzt die Idee mit der Serverantwort und sortiert wie das Backend neu, ohne weiteren Request |
+| Namen | Stimmen stehen als „👍 Namen“, Teilnehmende eines Termins als „Dabei: Namen“, damit man sie nicht verwechselt. Das Formular zum Verschieben bestätigt mit „Speichern“, weil sich dort auch nur die Teilnehmenden ändern lassen |
 | Freigabe | `Idea.version` = `updatedAt` des Servers als Originaltext, unverändert zurückgeschickt. Bei `409` neu laden und „Die Idee wurde inzwischen geändert“ |
 | Hinweise | Abgleich nach ADR-0013 (alle 30 min, beim App-Start, nach Anlegen/Prüfen), Stand in `leisure_notices.json`; erster Lauf meldet nichts. Eltern: neu wartende Ideen anderer. Kind: Entscheidung zu eigenen Ideen samt Begründung |
 | Leiste | Eltern sehen die Zahl wartender Ideen aus dem Abgleich-Stand; Kinder keine Zahl |

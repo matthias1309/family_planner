@@ -1,5 +1,6 @@
 package de.familyplanner.app
 
+import de.familyplanner.api.model.ActivityListResponse
 import de.familyplanner.api.model.ActivityResponse
 import de.familyplanner.api.model.CalendarEntry
 import de.familyplanner.api.model.CalendarEntryListResponse
@@ -136,5 +137,29 @@ class CalendarApiTest {
 
             client.call(HttpMethod.Post, "$activity/cancellation", parent)
             assertTrue(client.entries(parent).isEmpty())
+        }
+
+    @Test
+    fun `REQ-LEIS-011 removing a participant reaches the activity and the calendar`() =
+        testApplication {
+            start()
+            val family = setupFamilyWithChild()
+            val parent = family.parentToken
+            val both = client.call(HttpMethod.Get, "/api/v1/members", parent).bodyAsText()
+            val parentId = Regex(""""id":"([^"]+)"""").findAll(both).map { it.groupValues[1] }.first { it != family.childId }
+            val idea = client.call(HttpMethod.Post, "/api/v1/leisure/ideas", parent, """{"title":"Zoo","emoji":"🦒"}""")
+            val ideaId = checkNotNull(json.decodeFromString<IdeaResponse>(idea.bodyAsText()).data).id
+
+            fun input(vararg ids: String) = """{"startDate":"2026-10-17","participantIds":[${ids.joinToString { "\"$it\"" }}]}"""
+            val planned =
+                client.call(HttpMethod.Post, "/api/v1/leisure/ideas/$ideaId/activities", parent, input(parentId, family.childId))
+            val id = checkNotNull(json.decodeFromString<ActivityResponse>(planned.bodyAsText()).data).id
+
+            client.call(HttpMethod.Put, "/api/v1/leisure/activities/$id", parent, input(parentId))
+
+            val activities = client.call(HttpMethod.Get, "/api/v1/leisure/activities", family.childToken).bodyAsText()
+            val activity = checkNotNull(json.decodeFromString<ActivityListResponse>(activities).data).single()
+            assertEquals(listOf(parentId), activity.participantIds)
+            assertEquals(listOf(parentId), client.entries(family.childToken).single().participantIds)
         }
 }
