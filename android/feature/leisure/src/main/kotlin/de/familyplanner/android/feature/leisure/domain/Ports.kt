@@ -1,6 +1,7 @@
 package de.familyplanner.android.feature.leisure.domain
 
 import de.familyplanner.android.core.data.ApiResult
+import de.familyplanner.android.core.data.map
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaNotice
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaSnapshot
 import kotlinx.coroutines.flow.Flow
@@ -36,9 +37,13 @@ interface IdeaRepository {
     suspend fun unvote(ideaId: String): ApiResult<Idea>
 }
 
-/** memberId → Name aller Mitglieder. */
+/** Alle Mitglieder. */
 interface MemberDirectory {
-    suspend fun names(): ApiResult<Map<String, String>>
+    /** memberId und Name, in der Reihenfolge der Mitgliederliste. */
+    suspend fun members(): ApiResult<List<Pair<String, String>>>
+
+    /** memberId → Name. */
+    suspend fun names(): ApiResult<Map<String, String>> = members().map { it.toMap() }
 }
 
 /** Abgleich-Stand der Ideen-Hinweise (ADR-0013). */

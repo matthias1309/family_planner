@@ -2,6 +2,7 @@ package de.familyplanner.android.feature.leisure.domain
 
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
+import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeIdeaRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeLeisureSync
 import de.familyplanner.android.feature.leisure.fakes.FakeMemberDirectory
@@ -80,8 +81,8 @@ class UseCasesTest {
         runTest {
             val members = FakeMemberDirectory(ApiResult.Failure(AppError.Network))
 
-            val board = LoadIdeaBoardUseCase(repository, members)()
-            val detail = LoadIdeaUseCase(repository, members)("i-1")
+            val board = LoadIdeaBoardUseCase(repository, members, FakeActivityRepository())()
+            val detail = LoadIdeaUseCase(repository, members, FakeActivityRepository())("i-1")
 
             assertEquals(emptyMap(), (board as ApiResult.Success).data.names)
             assertEquals("i-1", (detail as ApiResult.Success).data.idea.id)

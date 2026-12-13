@@ -71,4 +71,23 @@
     <string name="leisure_notice_approved_text">Alle sehen deine Idee jetzt</string>
     <string name="leisure_notice_rejected_title">%1$s wurde abgelehnt</string>
     <string name="leisure_notice_rejected_text">Ohne Begründung</string>
+
+    <string name="leisure_tab_ideas">Ideen</string>
+    <string name="leisure_tab_calendar">Kalender</string>
+    <string name="leisure_next_date">📅 %1$s</string>
+    <string name="leisure_dates">Termine</string>
+    <string name="leisure_dates_failed">Termine konnten nicht geladen werden.</string>
+    <string name="leisure_plan">Einplanen</string>
+    <string name="leisure_reschedule">Verschieben</string>
+    <string name="leisure_cancel_activity">Absagen</string>
+    <string name="leisure_cancel_activity_title">%1$s am %2$s absagen?</string>
+    <string name="leisure_cancel_activity_text">Der Termin verschwindet für alle. Die Idee bleibt.</string>
+    <string name="leisure_plan_title">Einplanen: %1$s</string>
+    <string name="leisure_reschedule_title">Verschieben: %1$s</string>
+    <string name="leisure_everyone">Alle</string>
+
+    <string name="leisure_activity_planned">Eingeplant: %1$s</string>
+    <string name="leisure_activity_rescheduled">Verschoben: %1$s</string>
+    <string name="leisure_activity_cancelled">Abgesagt: %1$s</string>
+    <string name="leisure_activity_removed">Du bist nicht mehr dabei: %1$s</string>
 </resources>

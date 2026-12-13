@@ -54,7 +54,6 @@ fun IdeaListScreen(
             modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Text(stringResource(R.string.leisure_title), style = MaterialTheme.typography.headlineMedium) }
             item {
                 Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.leisure_suggest)) }
             }
@@ -95,7 +94,7 @@ private fun LazyListScope.ideaItems(
     }
     sections.approved.forEach { idea ->
         item(key = "idea-${idea.id}") {
-            ApprovedIdeaRow(idea, board.names, state.memberId, state.isBusy, onOpen, onEvent)
+            ApprovedIdeaRow(idea, board.names, state.memberId, state.isBusy, onOpen, onEvent, board.nextActivities[idea.id])
         }
     }
     section("rejected", R.string.leisure_section_rejected, sections.rejected) { StatusIdeaRow(it, onOpen) }

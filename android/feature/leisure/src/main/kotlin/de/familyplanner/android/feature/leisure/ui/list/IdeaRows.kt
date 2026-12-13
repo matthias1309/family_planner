@@ -15,9 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import de.familyplanner.android.core.ui.schedule.formatSchedule
 import de.familyplanner.android.feature.leisure.R
 import de.familyplanner.android.feature.leisure.domain.Idea
 import de.familyplanner.android.feature.leisure.domain.IdeaStatus
+import de.familyplanner.android.feature.leisure.domain.activity.Activity
 import de.familyplanner.android.feature.leisure.domain.hasVoted
 import de.familyplanner.android.feature.leisure.ui.VoteChip
 import de.familyplanner.android.feature.leisure.ui.ideaLabel
@@ -79,11 +81,15 @@ fun ApprovedIdeaRow(
     isBusy: Boolean,
     onOpen: (String) -> Unit,
     onEvent: (IdeaListEvent) -> Unit,
+    next: Activity? = null,
 ) {
     Column(Modifier.openIdea { onOpen(idea.id) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(ideaLabel(idea.emoji, idea.title), modifier = Modifier.weight(1f))
             VoteChip(idea.voterIds.size, idea.hasVoted(memberId), !isBusy) { onEvent(IdeaListEvent.ToggleVote(idea)) }
+        }
+        next?.let {
+            Text(stringResource(R.string.leisure_next_date, formatSchedule(it.schedule)), style = MaterialTheme.typography.bodySmall)
         }
         if (idea.voterIds.isNotEmpty()) {
             Text(memberNames(idea.voterIds, names), style = MaterialTheme.typography.bodySmall)

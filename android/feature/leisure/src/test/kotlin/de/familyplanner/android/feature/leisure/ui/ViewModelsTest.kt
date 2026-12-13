@@ -14,12 +14,18 @@ import de.familyplanner.android.feature.leisure.domain.LoadIdeaUseCase
 import de.familyplanner.android.feature.leisure.domain.ReviewIdeaUseCase
 import de.familyplanner.android.feature.leisure.domain.SaveIdeaUseCase
 import de.familyplanner.android.feature.leisure.domain.VoteIdeaUseCase
+import de.familyplanner.android.feature.leisure.domain.activity.CancelActivityUseCase
+import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaSnapshot
+import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
+import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeIdeaRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeLeisureSync
 import de.familyplanner.android.feature.leisure.fakes.FakeMemberDirectory
+import de.familyplanner.android.feature.leisure.fakes.InMemoryActivityNoticeStore
 import de.familyplanner.android.feature.leisure.fakes.InMemoryIdeaNoticeStore
 import de.familyplanner.android.feature.leisure.fakes.VERSION
+import de.familyplanner.android.feature.leisure.fakes.activity
 import de.familyplanner.android.feature.leisure.fakes.childSession
 import de.familyplanner.android.feature.leisure.fakes.idea
 import de.familyplanner.android.feature.leisure.fakes.noon
@@ -52,12 +58,15 @@ class ViewModelsTest {
         FakeIdeaRepository(listOf(idea("a", voterIds = listOf("x")), idea("b", createdAt = noon.minusSeconds(9)), pending))
     private val members = FakeMemberDirectory()
     private val sync = FakeLeisureSync()
+    private val activities = FakeActivityRepository()
     private val sessions = InMemorySessionStore(parentSession)
+    private val noticeSync =
+        SyncActivityNoticesUseCase(sessions, activities, InMemoryActivityNoticeStore(), FakeActivityNotifier())
 
     private fun list() =
         IdeaListViewModel(
             sessions,
-            LoadIdeaBoardUseCase(repository, members),
+            LoadIdeaBoardUseCase(repository, members, activities),
             ReviewIdeaUseCase(repository, sync),
             VoteIdeaUseCase(repository),
         ).also { it.onEvent(IdeaListEvent.Refresh) }
@@ -66,12 +75,54 @@ class ViewModelsTest {
         IdeaDetailViewModel(
             IdeaDetailArgs(id),
             sessions,
-            LoadIdeaUseCase(repository, members),
-            IdeaActions(DeleteIdeaUseCase(repository, sync), ReviewIdeaUseCase(repository, sync), VoteIdeaUseCase(repository)),
+            LoadIdeaUseCase(repository, members, activities),
+            IdeaActions(
+                DeleteIdeaUseCase(repository, sync),
+                ReviewIdeaUseCase(repository, sync),
+                VoteIdeaUseCase(repository),
+                CancelActivityUseCase(activities, noticeSync),
+            ),
         ).also { it.onEvent(IdeaDetailEvent.Refresh) }
 
     private fun edit(id: String?) =
-        IdeaEditViewModel(IdeaEditArgs(id), sessions, LoadIdeaUseCase(repository, members), SaveIdeaUseCase(repository, sync))
+        IdeaEditViewModel(IdeaEditArgs(id), sessions, LoadIdeaUseCase(repository, members, activities), SaveIdeaUseCase(repository, sync))
+
+    @Test
+    fun `REQ-LEIS-011 parent cancels an activity after confirmation`() {
+        activities.activities = listOf(activity("x", ideaId = "a"))
+        val viewModel = detail("a")
+        val planned =
+            viewModel.state.value.detail
+                ?.activities
+                ?.single()
+        assertNotNull(planned)
+
+        viewModel.onEvent(IdeaDetailEvent.AskCancel(planned))
+        assertEquals(planned, viewModel.state.value.cancelling)
+        viewModel.onEvent(IdeaDetailEvent.ConfirmCancel)
+
+        assertNull(viewModel.state.value.cancelling)
+        assertEquals(
+            emptyList(),
+            viewModel.state.value.detail
+                ?.activities,
+        )
+        assertTrue("cancel x" in activities.calls)
+    }
+
+    @Test
+    fun `REQ-LEIS-011 a conflicting cancellation is reported and reloaded`() {
+        activities.activities = listOf(activity("x", ideaId = "a"))
+        val viewModel = detail("a")
+        activities.failure = AppError.Conflict("Schon abgesagt")
+        val loads = activities.calls.count { it == "list" }
+
+        viewModel.onEvent(IdeaDetailEvent.AskCancel(activity("x", ideaId = "a")))
+        viewModel.onEvent(IdeaDetailEvent.ConfirmCancel)
+
+        assertEquals(AppError.Conflict("Schon abgesagt"), viewModel.state.value.error)
+        assertEquals(loads + 1, activities.calls.count { it == "list" })
+    }
 
     @Test
     fun `REQ-LEIS-004 list shows sections and applies the filter`() {
@@ -398,5 +449,18 @@ class ViewModelsTest {
 
         assertEquals(family, viewModel.state.value.draft.emoji)
         assertEquals("a".repeat(39), viewModel.state.value.draft.title)
+    }
+
+    @Test
+    fun `REQ-LEIS-004 a failed reload keeps the dates and says so`() {
+        activities.activities = listOf(activity("x", ideaId = "a"))
+        val viewModel = detail("a")
+        activities.listFailure = AppError.Server
+
+        viewModel.onEvent(IdeaDetailEvent.Refresh)
+
+        val detail = viewModel.state.value.detail
+        assertEquals(listOf(activity("x", ideaId = "a")), detail?.activities)
+        assertEquals(AppError.Server, detail?.activitiesError)
     }
 }

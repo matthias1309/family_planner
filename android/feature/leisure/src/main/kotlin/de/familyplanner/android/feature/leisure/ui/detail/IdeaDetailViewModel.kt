@@ -12,6 +12,8 @@ import de.familyplanner.android.feature.leisure.domain.IdeaDetail
 import de.familyplanner.android.feature.leisure.domain.LoadIdeaUseCase
 import de.familyplanner.android.feature.leisure.domain.ReviewIdeaUseCase
 import de.familyplanner.android.feature.leisure.domain.VoteIdeaUseCase
+import de.familyplanner.android.feature.leisure.domain.activity.Activity
+import de.familyplanner.android.feature.leisure.domain.activity.CancelActivityUseCase
 import de.familyplanner.android.feature.leisure.ui.Rejection
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +38,8 @@ data class IdeaDetailUiState(
     val rejecting: Rejection? = null,
     val isConfirmingDelete: Boolean = false,
     val isDeleted: Boolean = false,
+    /** Termin, dessen Absage bestätigt werden soll. */
+    val cancelling: Activity? = null,
 )
 
 sealed interface IdeaDetailEvent {
@@ -58,6 +62,12 @@ sealed interface IdeaDetailEvent {
     data object ConfirmDelete : IdeaDetailEvent
 
     data object DismissDialog : IdeaDetailEvent
+
+    data class AskCancel(
+        val activity: Activity,
+    ) : IdeaDetailEvent
+
+    data object ConfirmCancel : IdeaDetailEvent
 }
 
 /** Aktionen auf der Detailseite. */
@@ -65,6 +75,7 @@ class IdeaActions(
     val delete: DeleteIdeaUseCase,
     val review: ReviewIdeaUseCase,
     val vote: VoteIdeaUseCase,
+    val cancel: CancelActivityUseCase,
 )
 
 class IdeaDetailViewModel(
@@ -84,15 +95,24 @@ class IdeaDetailViewModel(
             IdeaDetailEvent.ToggleVote -> idea?.let(::toggleVote)
             IdeaDetailEvent.Approve -> idea?.let { seen -> reviewIdea { actions.review.approve(seen) } }
             IdeaDetailEvent.StartReject -> idea?.let { seen -> _state.update { it.copy(rejecting = Rejection(seen)) } }
-            is IdeaDetailEvent.RejectReasonChanged ->
-                _state.update { it.copy(rejecting = it.rejecting?.withReason(event.text)) }
-            IdeaDetailEvent.ConfirmReject ->
-                _state.value.rejecting?.let { open -> reviewIdea { actions.review.reject(open.idea, open.reason) } }
+            is IdeaDetailEvent.RejectReasonChanged -> changeReason(event.text)
+            IdeaDetailEvent.ConfirmReject -> confirmReject()
             IdeaDetailEvent.AskDelete -> _state.update { it.copy(isConfirmingDelete = true) }
             IdeaDetailEvent.ConfirmDelete -> delete()
-            IdeaDetailEvent.DismissDialog -> _state.update { it.copy(rejecting = null, isConfirmingDelete = false) }
+            IdeaDetailEvent.DismissDialog -> closeDialogs()
+            is IdeaDetailEvent.AskCancel -> _state.update { it.copy(cancelling = event.activity) }
+            IdeaDetailEvent.ConfirmCancel -> _state.value.cancelling?.let(::cancel)
         }
     }
+
+    private fun confirmReject() {
+        val open = _state.value.rejecting ?: return
+        reviewIdea { actions.review.reject(open.idea, open.reason) }
+    }
+
+    private fun closeDialogs() = _state.update { it.copy(rejecting = null, isConfirmingDelete = false, cancelling = null) }
+
+    private fun changeReason(text: String) = _state.update { it.copy(rejecting = it.rejecting?.withReason(text)) }
 
     private fun refresh() {
         val session = sessions.current ?: return
@@ -109,7 +129,8 @@ class IdeaDetailViewModel(
         loadJob =
             viewModelScope.launch {
                 when (val result = load(args.ideaId)) {
-                    is ApiResult.Success -> _state.update { it.copy(isLoading = false, detail = result.data) }
+                    is ApiResult.Success ->
+                        _state.update { it.copy(isLoading = false, detail = result.data.keepingDates(it.detail)) }
                     is ApiResult.Failure ->
                         _state.update {
                             // Eine verschwundene Idee wird nicht weiter angezeigt.
@@ -151,6 +172,18 @@ class IdeaDetailViewModel(
             onFailure = ::fail,
         )
 
+    private fun cancel(activity: Activity) =
+        act(
+            { actions.cancel(activity.id) },
+            onSuccess = { cancelled ->
+                _state.update { s ->
+                    s.copy(detail = s.detail?.let { d -> d.copy(activities = d.activities.filterNot { it.id == cancelled.id }) })
+                }
+                refresh()
+            },
+            onFailure = ::fail,
+        )
+
     /** Nur eine Aktion gleichzeitig. */
     private fun <T> act(
         call: suspend () -> ApiResult<T>,
@@ -158,7 +191,7 @@ class IdeaDetailViewModel(
         onFailure: (AppError) -> Unit,
     ) {
         if (_state.value.isBusy) return
-        _state.update { it.copy(isBusy = true, error = null, isStale = false, isConfirmingDelete = false) }
+        _state.update { it.copy(isBusy = true, error = null, isStale = false, isConfirmingDelete = false, cancelling = null) }
         viewModelScope.launch {
             val result = call()
             _state.update { it.copy(isBusy = false) }
@@ -190,3 +223,7 @@ class IdeaDetailViewModel(
         _state.update { it.copy(error = error) }
     }
 }
+
+/** Scheitert nur der Abruf der Termine, bleiben die schon gezeigten stehen. */
+private fun IdeaDetail.keepingDates(shown: IdeaDetail?) =
+    if (activitiesError == null) this else copy(activities = shown?.activities.orEmpty())

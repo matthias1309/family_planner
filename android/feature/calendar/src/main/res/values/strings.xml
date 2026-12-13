@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_mode_list">Liste</string>
+    <string name="calendar_mode_month">Monat</string>
+    <string name="calendar_add">Termin eintragen</string>
+    <string name="calendar_offline">Offline – Stand vom %1$s</string>
+    <string name="calendar_empty">Keine Termine in den nächsten Monaten</string>
+    <string name="calendar_day_empty">Keine Termine an diesem Tag</string>
+    <string name="calendar_until">bis %1$s</string>
+    <string name="calendar_everyone">Alle</string>
+    <string name="calendar_someone">Jemand</string>
+    <string name="calendar_previous_month">Voriger Monat</string>
+    <string name="calendar_next_month">Nächster Monat</string>
+    <plurals name="calendar_day_entries">
+        <item quantity="one">%1$s, %2$d Termin</item>
+        <item quantity="other">%1$s, %2$d Termine</item>
+    </plurals>
+
+    <string name="calendar_back">Zurück</string>
+    <string name="calendar_retry">Erneut versuchen</string>
+    <string name="calendar_gone">Termin nicht mehr vorhanden</string>
+    <string name="calendar_edit">Ändern</string>
+    <string name="calendar_delete">Löschen</string>
+    <string name="calendar_delete_title">%1$s löschen?</string>
+    <string name="calendar_delete_text">Der Termin verschwindet für alle.</string>
+    <string name="calendar_source_hint">Dieser Termin wird an seiner Quelle geändert.</string>
+
+    <string name="calendar_edit_new">Termin eintragen</string>
+    <string name="calendar_edit_existing">Termin ändern</string>
+    <string name="calendar_field_title">Titel</string>
+    <string name="calendar_field_emoji">Symbol</string>
+    <string name="calendar_field_emoji_hint">leer = 📅</string>
+    <string name="calendar_field_note">Notiz</string>
+    <string name="calendar_counter">%1$d/%2$d</string>
+    <string name="calendar_save">Speichern</string>
+
+    <string name="calendar_next_title">Als Nächstes</string>
+    <string name="calendar_today">Heute</string>
+    <string name="calendar_tomorrow">Morgen</string>
+    <string name="calendar_next_line">%1$s %2$s · %3$s</string>
+</resources>

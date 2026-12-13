@@ -6,6 +6,7 @@ import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.core.ui.takeWhole
 import de.familyplanner.android.feature.leisure.domain.IdeaCost
 import de.familyplanner.android.feature.leisure.domain.IdeaDraft
 import de.familyplanner.android.feature.leisure.domain.IdeaDuration
@@ -14,7 +15,6 @@ import de.familyplanner.android.feature.leisure.domain.IdeaStatus
 import de.familyplanner.android.feature.leisure.domain.LeisureLimits
 import de.familyplanner.android.feature.leisure.domain.LoadIdeaUseCase
 import de.familyplanner.android.feature.leisure.domain.SaveIdeaUseCase
-import de.familyplanner.android.feature.leisure.domain.takeWhole
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -4,6 +4,7 @@ import android.app.Application
 import de.familyplanner.android.core.data.network.networkModule
 import de.familyplanner.android.core.data.network.sessionModule
 import de.familyplanner.android.feature.auth.authModule
+import de.familyplanner.android.feature.calendar.calendarModule
 import de.familyplanner.android.feature.gamification.domain.RewardSync
 import de.familyplanner.android.feature.gamification.gamificationModule
 import de.familyplanner.android.feature.leisure.domain.LeisureSync
@@ -30,6 +31,7 @@ class FamilyPlannerApp : Application() {
                 tasksModule,
                 gamificationModule,
                 leisureModule,
+                calendarModule,
             )
         }
         get<ReminderSync>().schedulePeriodic()

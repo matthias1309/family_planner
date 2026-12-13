@@ -1,4 +1,4 @@
-package de.familyplanner.android.feature.leisure.domain
+package de.familyplanner.android.core.ui
 
 import java.text.BreakIterator
 

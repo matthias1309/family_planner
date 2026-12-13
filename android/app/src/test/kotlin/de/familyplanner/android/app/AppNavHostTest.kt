@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
@@ -17,7 +18,9 @@ import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.Session
 import de.familyplanner.android.core.data.session.SessionEvent
 import de.familyplanner.android.core.testing.InMemorySessionStore
+import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.core.ui.avatar.AvatarLook
+import de.familyplanner.android.core.ui.schedule.Schedule
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.auth.domain.AuthRepository
 import de.familyplanner.android.feature.auth.domain.CreateMemberUseCase
@@ -28,6 +31,8 @@ import de.familyplanner.android.feature.auth.domain.RefreshMeUseCase
 import de.familyplanner.android.feature.auth.domain.RevokeDeviceUseCase
 import de.familyplanner.android.feature.auth.ui.family.FamilyViewModel
 import de.familyplanner.android.feature.auth.ui.home.HomeViewModel
+import de.familyplanner.android.feature.calendar.domain.CalendarCache
+import de.familyplanner.android.feature.calendar.domain.CalendarEntry
 import de.familyplanner.android.feature.gamification.RewardOpenRequests
 import de.familyplanner.android.feature.gamification.domain.BookPointsUseCase
 import de.familyplanner.android.feature.gamification.domain.CookingPointsUseCase
@@ -45,6 +50,8 @@ import de.familyplanner.android.feature.gamification.ui.me.MeViewModel
 import de.familyplanner.android.feature.gamification.ui.today.TodayAvatarViewModel
 import de.familyplanner.android.feature.gamification.ui.today.TodaySavingsViewModel
 import de.familyplanner.android.feature.leisure.LeisureOpenRequests
+import de.familyplanner.android.feature.leisure.LeisureSection
+import de.familyplanner.android.feature.leisure.LeisureSections
 import de.familyplanner.android.feature.leisure.domain.IdeaStatus
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaSnapshot
 import de.familyplanner.android.feature.leisure.ui.PendingIdeasBadge
@@ -120,6 +127,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -155,6 +163,9 @@ class AppNavHostTest {
     private val planRequests = PlanOpenRequests()
     private val taskRequests = TaskOpenRequests()
     private val leisureRequests = LeisureOpenRequests()
+    private val leisureSections = LeisureSections()
+    private val calendarCache = MemoryCalendarCache()
+    private val calendarRepository = StaticCalendarRepository()
     private val ideaStore = MemoryIdeaNoticeStore()
     private val boardCache = MemoryBoardCache()
     private var boardLanes: List<TaskLane> = emptyList()
@@ -326,6 +337,17 @@ class AppNavHostTest {
             }
         }
 
+    private val leisureTestModule =
+        module {
+            single { leisureRequests }
+            single { leisureSections }
+            single<CalendarCache> { calendarCache }
+            single { PendingIdeasBadge(ideaStore, sessions) }
+            viewModel { ideaListViewModel(sessions) }
+            viewModel { calendarViewModel(sessions, calendarRepository, calendarCache) }
+            viewModel { todayNextViewModel(sessions, calendarRepository, calendarCache) }
+        }
+
     @Before
     fun setUp() {
         startKoin {
@@ -335,9 +357,6 @@ class AppNavHostTest {
                     single { inbox }
                     single { planRequests }
                     single { taskRequests }
-                    single { leisureRequests }
-                    single { PendingIdeasBadge(ideaStore, sessions) }
-                    viewModel { ideaListViewModel(sessions) }
                     single { rewardRequests }
                     single { ReviewBadge(boardCache, sessions) }
                     viewModel {
@@ -382,6 +401,7 @@ class AppNavHostTest {
                     }
                 },
                 pointsModule,
+                leisureTestModule,
             )
         }
     }
@@ -623,7 +643,66 @@ class AppNavHostTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Idee vorschlagen").assertIsDisplayed()
-        assertFalse(leisureRequests.pending.value)
+        assertNull(leisureRequests.pending.value)
+    }
+
+    private fun upcomingEntry(memberId: String) =
+        CalendarEntry(
+            id = "e-1",
+            title = "Oma kommt",
+            emoji = "👵",
+            note = null,
+            schedule = Schedule(LocalDate.now(BerlinZone).plusDays(1), null, null, null),
+            participantIds = listOf(memberId),
+            origin = null,
+        )
+
+    @Test
+    fun `REQ-CAL-004 signing out removes the stored calendar`() {
+        show()
+        compose.waitForIdle()
+
+        assertTrue(calendarCache.cleared)
+    }
+
+    @Test
+    fun `REQ-CAL-001 the calendar is a tab of leisure`() {
+        calendarRepository.entries = listOf(upcomingEntry("m"))
+        sessions.setCurrent(session)
+        show()
+
+        compose.onNode(hasText("Freizeit") and hasClickAction()).performClick()
+        compose.onNodeWithText("Kalender").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("👵 Oma kommt").assertIsDisplayed()
+        compose.onNodeWithText("Idee vorschlagen").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-LEIS-011 notification tap opens the calendar`() {
+        calendarRepository.entries = listOf(upcomingEntry("m"))
+        sessions.setCurrent(session)
+        leisureRequests.request(LeisureSection.CALENDAR)
+        show()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("👵 Oma kommt").assertIsDisplayed()
+        assertNull(leisureRequests.pending.value)
+    }
+
+    @Test
+    fun `REQ-CAL-005 today shows the next entry and a tap opens the calendar`() {
+        calendarRepository.entries = listOf(upcomingEntry("m"))
+        sessions.setCurrent(session)
+        show()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Als Nächstes").performScrollTo().performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Termine", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Liste").assertIsDisplayed()
     }
 
     @Test
