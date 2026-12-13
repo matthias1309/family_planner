@@ -3,6 +3,7 @@ package de.familyplanner.android.app
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.core.ui.schedule.ScheduleDraft
 import de.familyplanner.android.feature.leisure.domain.Idea
 import de.familyplanner.android.feature.leisure.domain.IdeaDraft
 import de.familyplanner.android.feature.leisure.domain.IdeaNoticeStore
@@ -12,6 +13,8 @@ import de.familyplanner.android.feature.leisure.domain.LoadIdeaBoardUseCase
 import de.familyplanner.android.feature.leisure.domain.MemberDirectory
 import de.familyplanner.android.feature.leisure.domain.ReviewIdeaUseCase
 import de.familyplanner.android.feature.leisure.domain.VoteIdeaUseCase
+import de.familyplanner.android.feature.leisure.domain.activity.Activity
+import de.familyplanner.android.feature.leisure.domain.activity.ActivityRepository
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaSnapshot
 import de.familyplanner.android.feature.leisure.ui.list.IdeaListViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +52,24 @@ private object EmptyIdeaRepository : IdeaRepository {
     override suspend fun unvote(ideaId: String) = missing
 }
 
+private object EmptyActivityRepository : ActivityRepository {
+    private val missing = ApiResult.Failure(AppError.NotFound)
+
+    override suspend fun list() = ApiResult.Success(emptyList<Activity>())
+
+    override suspend fun plan(
+        ideaId: String,
+        draft: ScheduleDraft,
+    ) = missing
+
+    override suspend fun reschedule(
+        activityId: String,
+        draft: ScheduleDraft,
+    ) = missing
+
+    override suspend fun cancel(activityId: String) = missing
+}
+
 class MemoryIdeaNoticeStore : IdeaNoticeStore {
     val state = MutableStateFlow<Pair<String, IdeaSnapshot>?>(null)
 
@@ -77,11 +98,11 @@ private object NoLeisureSync : LeisureSync {
 fun ideaListViewModel(sessions: SessionStore): IdeaListViewModel {
     val members =
         object : MemberDirectory {
-            override suspend fun names() = ApiResult.Success(emptyMap<String, String>())
+            override suspend fun members() = ApiResult.Success(emptyList<Pair<String, String>>())
         }
     return IdeaListViewModel(
         sessions,
-        LoadIdeaBoardUseCase(EmptyIdeaRepository, members),
+        LoadIdeaBoardUseCase(EmptyIdeaRepository, members, EmptyActivityRepository),
         ReviewIdeaUseCase(EmptyIdeaRepository, NoLeisureSync),
         VoteIdeaUseCase(EmptyIdeaRepository),
     )

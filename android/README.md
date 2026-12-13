@@ -6,7 +6,7 @@ Android-App: Kotlin, Jetpack Compose, Clean Architecture. Entscheidungen: [ADR-0
 ## Module
 
 `app` · `core:api` (aus `api/openapi.yaml` generierter Retrofit-Client) · `core:data` (Netzwerk, Session, Fehlerabbildung) ·
-`core:ui` (Theme, Bausteine) · `core:testing` (Test-Helfer) · `feature:auth` (Einrichten, Koppeln, Familie verwalten) · `feature:meals` (Anwesenheit & Fristen, Essensplan – offline lesbar, Einreichen, Freigeben, Absagen, Wochenstatus, Rezepte – Liste, Ansicht, Editor, Gericht aus Rezept) · `feature:tasks` (Aufgaben-Board) · `feature:gamification` (Punkte, Belohnungen, Avatare) · `feature:leisure` (Freizeit-Ideen).
+`core:ui` (Theme, Bausteine) · `core:testing` (Test-Helfer) · `feature:auth` (Einrichten, Koppeln, Familie verwalten) · `feature:meals` (Anwesenheit & Fristen, Essensplan – offline lesbar, Einreichen, Freigeben, Absagen, Wochenstatus, Rezepte – Liste, Ansicht, Editor, Gericht aus Rezept) · `feature:tasks` (Aufgaben-Board) · `feature:gamification` (Punkte, Belohnungen, Avatare) · `feature:leisure` (Freizeit-Ideen, Einplanen) · `feature:calendar` (Familienkalender).
 
 ## Voraussetzungen
 
@@ -309,3 +309,17 @@ Voraussetzung: Backend aus Phase 1a ist auf der Testinstanz deployt (ADR-0015). 
 - [x] 👍 geben und zurücknehmen: Namen erscheinen, Reihenfolge springt; mit TalkBack wird die Anzahl vorgelesen
 - [x] Filter drinnen + kostenlos; „egal“ erscheint bei drinnen und draußen
 - [x] Löschen als Autor und als Eltern (Zahl an der Leiste passt); Link öffnet den Browser
+
+## Abnahme-Checkliste LEIS Phase 2b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz)
+
+Voraussetzung: Die Testinstanz läuft mit OpenAPI 0.14.0 (Phase 2a).
+
+- [ ] Eltern: freigegebene Idee → „Einplanen“ ist mit dem nächsten Samstag, ganztägig, alle vorbelegt; Uhrzeit 14:00 setzen, speichern → Termin an der Idee und in der Liste
+- [ ] Idee mit Dauer „Wochenende“ einplanen → Sa–So, im Monat an beiden Tagen markiert
+- [ ] Kind-Handy: nach dem Abgleich „Eingeplant: …“; Tippen öffnet Freizeit › Kalender. Das handelnde Elternhandy meldet nichts
+- [ ] Verschieben auf Sonntag → „Verschoben“; Kind aus den Teilnehmenden nehmen → „Du bist nicht mehr dabei“
+- [ ] Absagen → Termin verschwindet überall, die Idee behält ihre 👍; Hinweis „Abgesagt“
+- [ ] Abgesagte Idee löschen → kein zweiter Hinweis; Idee mit kommendem Termin löschen → Meldung
+- [ ] Freier Termin „Oma kommt“ ganztägig; das Kind sieht ihn und kann ihn nicht ändern; Tippen auf einen Freizeit-Termin öffnet die Idee
+- [ ] WLAN aus → Kalender zeigt „Offline – Stand vom …“ mit Namen; „Heute“ zeigt „Als Nächstes“ weiter
+- [ ] Monatsübersicht auf dem kleinsten Familienhandy lesbar; zwölf Monate blätterbar

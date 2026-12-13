@@ -1,5 +1,7 @@
 package de.familyplanner.android.feature.tasks.domain
 
+import de.familyplanner.android.core.ui.schedule.dateToPickerMillis
+import de.familyplanner.android.core.ui.schedule.pickerMillisToDate
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
 import de.familyplanner.android.feature.tasks.domain.board.dueInstant
 import de.familyplanner.android.feature.tasks.domain.board.isOverdue
@@ -8,9 +10,7 @@ import de.familyplanner.android.feature.tasks.domain.board.validateDueAt
 import de.familyplanner.android.feature.tasks.fakes.card
 import de.familyplanner.android.feature.tasks.fakes.lane
 import de.familyplanner.android.feature.tasks.fakes.noon
-import de.familyplanner.android.feature.tasks.ui.due.dateToPickerMillis
 import de.familyplanner.android.feature.tasks.ui.due.initialDueTime
-import de.familyplanner.android.feature.tasks.ui.due.pickerMillisToDate
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate

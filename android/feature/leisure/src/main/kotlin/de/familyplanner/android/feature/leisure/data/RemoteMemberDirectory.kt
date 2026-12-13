@@ -10,6 +10,6 @@ class RemoteMemberDirectory(
     private val api: MembersApi,
     private val json: Json,
 ) : MemberDirectory {
-    override suspend fun names(): ApiResult<Map<String, String>> =
-        apiCall(json, { api.listMembers() }) { response -> response.data?.associate { it.id to it.name } }
+    override suspend fun members(): ApiResult<List<Pair<String, String>>> =
+        apiCall(json, { api.listMembers() }) { response -> response.data?.map { it.id to it.name } }
 }

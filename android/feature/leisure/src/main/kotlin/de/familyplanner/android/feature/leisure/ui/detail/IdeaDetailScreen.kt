@@ -52,13 +52,14 @@ import org.koin.core.parameter.parametersOf
 fun IdeaDetailScreenRoute(
     args: IdeaDetailArgs,
     onEdit: (String) -> Unit,
+    onPlan: (String?) -> Unit,
     onDone: () -> Unit,
 ) {
     val viewModel = koinViewModel<IdeaDetailViewModel> { parametersOf(args) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onEvent(IdeaDetailEvent.Refresh) }
     LaunchedEffect(state.isDeleted) { if (state.isDeleted) onDone() }
-    IdeaDetailScreen(state, viewModel::onEvent, onEdit, onDone)
+    IdeaDetailScreen(state, viewModel::onEvent, onEdit, onDone, onPlan)
 }
 
 @Composable
@@ -67,6 +68,7 @@ fun IdeaDetailScreen(
     onEvent: (IdeaDetailEvent) -> Unit,
     onEdit: (String) -> Unit,
     onBack: () -> Unit,
+    onPlan: (activityId: String?) -> Unit = {},
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -81,6 +83,7 @@ fun IdeaDetailScreen(
         if (state.isStale) Text(stringResource(R.string.leisure_review_stale), color = MaterialTheme.colorScheme.error)
         state.detail?.let {
             IdeaInfo(it)
+            ActivitySection(it, state, onEvent, onPlan)
             IdeaButtons(it.idea, state, onEvent, onEdit)
         }
     }
@@ -160,6 +163,7 @@ private fun DetailDialogs(
         )
     }
     val idea = state.detail?.idea
+    state.cancelling?.let { CancelActivityDialog(it, onEvent) }
     if (state.isConfirmingDelete && idea != null) {
         ConfirmDialog(
             title = stringResource(R.string.leisure_delete_title, ideaLabel(idea.emoji, idea.title)),

@@ -27,6 +27,10 @@ import de.familyplanner.android.feature.auth.HomeRoute
 import de.familyplanner.android.feature.auth.WelcomeRoute
 import de.familyplanner.android.feature.auth.authGraph
 import de.familyplanner.android.feature.auth.mainGraph
+import de.familyplanner.android.feature.calendar.CalendarRoute
+import de.familyplanner.android.feature.calendar.calendarGraph
+import de.familyplanner.android.feature.calendar.domain.CalendarCache
+import de.familyplanner.android.feature.calendar.ui.today.TodayNextRoute
 import de.familyplanner.android.feature.gamification.RewardOpenRequests
 import de.familyplanner.android.feature.gamification.gamificationGraph
 import de.familyplanner.android.feature.gamification.openAvatarEditor
@@ -38,6 +42,8 @@ import de.familyplanner.android.feature.gamification.ui.family.FamilyPointsRoute
 import de.familyplanner.android.feature.gamification.ui.today.TodayAvatarRoute
 import de.familyplanner.android.feature.gamification.ui.today.TodaySavingsRoute
 import de.familyplanner.android.feature.leisure.LeisureOpenRequests
+import de.familyplanner.android.feature.leisure.LeisureSection
+import de.familyplanner.android.feature.leisure.LeisureSections
 import de.familyplanner.android.feature.leisure.leisureGraph
 import de.familyplanner.android.feature.leisure.ui.PendingIdeasBadge
 import de.familyplanner.android.feature.meals.PlanOpenRequests
@@ -59,6 +65,7 @@ private val LaneAvatarSize = 24.dp
 fun AppNavHost(
     sessions: SessionStore = koinInject(),
     events: SessionEvents = koinInject(),
+    calendarCache: CalendarCache = koinInject(),
 ) {
     val state by sessions.state.collectAsStateWithLifecycle(initialValue = SessionState.Loading)
     var signedOutNotice by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +75,8 @@ fun AppNavHost(
     }
     LaunchedEffect(state) {
         if (state is SessionState.SignedIn) signedOutNotice = false
+        // Die Feature-Module kennen die Abmeldung nicht; `Loading` zählt nicht dazu.
+        if (state == SessionState.SignedOut) calendarCache.clear()
     }
 
     when (val signedIn = state) {
@@ -100,6 +109,7 @@ private fun MainHost(
     reviewBadge: ReviewBadge = koinInject(),
     leisureRequests: LeisureOpenRequests = koinInject(),
     pendingIdeas: PendingIdeasBadge = koinInject(),
+    leisureSections: LeisureSections = koinInject(),
 ) {
     val navController = rememberNavController()
     val shared by inbox.pending.collectAsStateWithLifecycle()
@@ -138,8 +148,9 @@ private fun MainHost(
     }
     val openLeisure by leisureRequests.pending.collectAsStateWithLifecycle()
     LaunchedEffect(openLeisure) {
-        if (openLeisure) {
+        openLeisure?.let { section ->
             leisureRequests.consume()
+            leisureSections.select(section)
             navController.navigateToTopLevel(TopLevelDestination.LEISURE)
         }
     }
@@ -176,6 +187,7 @@ private fun MainHost(
                         },
                     )
                     TodayMealRoute(onOpenPlan = { navController.openMealsAndThen { openWeekPlan() } })
+                    TodayNextRoute(onOpen = { leisureRequests.request(LeisureSection.CALENDAR) })
                     TodayTasksRoute(onOpenTasks = { navController.navigateToTopLevel(TopLevelDestination.TASKS) })
                     TodaySavingsRoute(
                         onOpenRewards = {
@@ -194,7 +206,11 @@ private fun MainHost(
             mealsGraph(navController)
             tasksGraph(navController, laneAvatar = { id, name -> MemberAvatar(id, name, LaneAvatarSize) })
             gamificationGraph(navController)
-            leisureGraph(navController)
+            leisureGraph(
+                navController,
+                calendarContent = { CalendarRoute(navController, navController::openCalendarTarget) },
+            )
+            calendarGraph(navController)
         }
     }
 }

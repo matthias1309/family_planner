@@ -19,7 +19,12 @@ import java.time.Clock
 enum class IdeaSyncOutcome { SYNCED, UNREACHABLE, SIGNED_OUT }
 
 /** Angemeldete Session, nachdem sie aus dem Speicher geladen ist (im Worker evtl. noch `Loading`). */
-private suspend fun SessionStore.awaitSession(): Session? = (state.first { it !is SessionState.Loading } as? SessionState.SignedIn)?.session
+internal suspend fun SessionStore.awaitSession(): Session? =
+    (
+        state.first {
+            it !is SessionState.Loading
+        } as? SessionState.SignedIn
+    )?.session
 
 /** Gleicht die Ideen mit dem Server ab: Hinweise und Abgleich-Stand (REQ-LEIS-006). */
 class SyncIdeaNoticesUseCase(

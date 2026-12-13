@@ -4,20 +4,21 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Wunsch „Freizeit öffnen“ (Tippen auf eine Benachrichtigung) bis der angemeldete Hauptbereich ihn abholt. */
+/** Wunsch „Freizeit öffnen“ (Benachrichtigung, Karte auf „Heute“) bis der angemeldete Hauptbereich ihn abholt. */
 class LeisureOpenRequests {
-    private val _pending = MutableStateFlow(false)
-    val pending: StateFlow<Boolean> = _pending.asStateFlow()
+    private val _pending = MutableStateFlow<LeisureSection?>(null)
+    val pending: StateFlow<LeisureSection?> = _pending.asStateFlow()
 
-    fun request() {
-        _pending.value = true
+    fun request(section: LeisureSection = LeisureSection.IDEAS) {
+        _pending.value = section
     }
 
     fun consume() {
-        _pending.value = false
+        _pending.value = null
     }
 
     companion object {
         const val EXTRA_OPEN_LEISURE = "de.familyplanner.android.OPEN_LEISURE"
+        const val EXTRA_LEISURE_SECTION = "de.familyplanner.android.LEISURE_SECTION"
     }
 }

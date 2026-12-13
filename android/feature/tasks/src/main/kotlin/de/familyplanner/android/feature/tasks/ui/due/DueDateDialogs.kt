@@ -22,19 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.core.ui.formatWeekdayDateTime
+import de.familyplanner.android.core.ui.schedule.dateToPickerMillis
+import de.familyplanner.android.core.ui.schedule.pickerMillisToDate
 import de.familyplanner.android.feature.tasks.R
 import de.familyplanner.android.feature.tasks.domain.board.TaskLimits
 import de.familyplanner.android.feature.tasks.domain.board.dueInstant
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
 import de.familyplanner.android.core.ui.R as UiR
-
-/** Der Picker liefert UTC-Mitternacht des gewählten Tages. */
-internal fun pickerMillisToDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-
-internal fun dateToPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 /** Vorbelegte Uhrzeit: die der bisherigen Frist, sonst 18:00. */
 internal fun initialDueTime(initial: Instant?): LocalTime =

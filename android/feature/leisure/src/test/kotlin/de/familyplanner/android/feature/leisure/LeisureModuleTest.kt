@@ -9,12 +9,19 @@ import de.familyplanner.android.core.testing.MainDispatcherRule
 import de.familyplanner.android.feature.leisure.domain.IdeaNoticeStore
 import de.familyplanner.android.feature.leisure.domain.IdeaNotifier
 import de.familyplanner.android.feature.leisure.domain.LeisureSync
+import de.familyplanner.android.feature.leisure.domain.activity.ActivityNoticeStore
+import de.familyplanner.android.feature.leisure.domain.activity.ActivityNotifier
+import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
 import de.familyplanner.android.feature.leisure.domain.notice.SyncIdeaNoticesUseCase
+import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
 import de.familyplanner.android.feature.leisure.fakes.FakeIdeaNotifier
 import de.familyplanner.android.feature.leisure.fakes.FakeLeisureSync
+import de.familyplanner.android.feature.leisure.fakes.InMemoryActivityNoticeStore
 import de.familyplanner.android.feature.leisure.fakes.InMemoryIdeaNoticeStore
 import de.familyplanner.android.feature.leisure.fakes.parentSession
 import de.familyplanner.android.feature.leisure.ui.PendingIdeasBadge
+import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditArgs
+import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditViewModel
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailArgs
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailViewModel
 import de.familyplanner.android.feature.leisure.ui.edit.IdeaEditArgs
@@ -48,6 +55,8 @@ class LeisureModuleTest {
             single<IdeaNoticeStore> { InMemoryIdeaNoticeStore() }
             single<IdeaNotifier> { FakeIdeaNotifier() }
             single<LeisureSync> { FakeLeisureSync() }
+            single<ActivityNoticeStore> { InMemoryActivityNoticeStore() }
+            single<ActivityNotifier> { FakeActivityNotifier() }
         }
 
     @Test
@@ -60,5 +69,8 @@ class LeisureModuleTest {
         assertNotNull(koin.get<SyncIdeaNoticesUseCase>())
         assertNotNull(koin.get<PendingIdeasBadge>())
         assertNotNull(koin.get<LeisureOpenRequests>())
+        assertNotNull(koin.get<ActivityEditViewModel> { parametersOf(ActivityEditArgs("i-1")) })
+        assertNotNull(koin.get<SyncActivityNoticesUseCase>())
+        assertNotNull(koin.get<LeisureSections>())
     }
 }

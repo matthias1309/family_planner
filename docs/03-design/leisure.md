@@ -2,7 +2,7 @@
 
 ## Abgedeckte Anforderungen
 
-REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App), REQ-LEIS-010 und -011 (Phase 2a Backend/API) — siehe
+REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App), REQ-LEIS-010 und -011 (Phase 2a Backend/API, Phase 2b App) — siehe
 [leisure.prd.md](../01-requirements/leisure.prd.md). Konventionen: Backend-Module
 [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md), App
 [ADR-0009](../02-architecture/adr/0009-android-app-architecture.md), Navigation
@@ -89,8 +89,8 @@ Auswahlfelder). Stimmen und Ideen eines gelöschten Mitglieds fallen per `ON DEL
 
 ## App (`feature:leisure`)
 
-Hauptbereich „Freizeit“ (ADR-0021) mit drei Bildschirmen: Ideenliste, Detailseite (Ändern, Löschen, Link, Freigabe, 👍)
-und Formular. Das Modul kennt kein anderes Feature-Modul; Namen zu `authorId`/`voterIds` kommen aus `GET /api/v1/members`
+Hauptbereich „Freizeit“ (ADR-0021) mit dem Umschalter *Ideen | Kalender* (gewählter Reiter in `LeisureSections`):
+Ideenliste, Detailseite (Ändern, Löschen, Link, Freigabe, 👍, Termine), Formular und „Einplanen“. Das Modul kennt kein anderes Feature-Modul; Namen zu `authorId`/`voterIds` kommen aus `GET /api/v1/members`
 (unbekannt: „Jemand“). Ideen sind nur online lesbar, ohne Offline-Cache.
 
 | Thema | Regel |
@@ -103,6 +103,18 @@ und Formular. Das Modul kennt kein anderes Feature-Modul; Namen zu `authorId`/`v
 | Leiste | Eltern sehen die Zahl wartender Ideen aus dem Abgleich-Stand; Kinder keine Zahl |
 | Benachrichtigung | Kanal `leisure`, IDs ab `300000`; Tippen öffnet „Freizeit“ |
 
+### Termine an der Idee (Phase 2b)
+
+| Thema | Regel |
+|---|---|
+| Anzeige | Liste: nächster geplanter Termin je Idee. Detail: alle kommenden geplanten Termine, für alle Rollen. Scheitert nur `GET /leisure/activities`, fehlen in der Liste die Termine ohne Meldung; das Detail behält die gezeigten, meldet den Fehler und bietet kein „Einplanen“ an |
+| Einplanen | nur Eltern, nur freigegebene Ideen; Vorbelegung nächster Samstag (heute, wenn Samstag), ganztägig, alle; Dauer *Wochenende* bis Sonntag |
+| Absagen | mit Rückfrage; der Termin verschwindet, die Idee bleibt |
+| Hinweise (REQ-LEIS-011) | Abgleich mit den Ideen-Hinweisen, Stand in `leisure_activity_notices.json`, erster Lauf meldet nichts. An Teilnehmende: eingeplant, verschoben, abgesagt, „nicht mehr dabei“. Fehlt ein bekannter kommender Termin, gilt er als abgesagt |
+| Eigene Änderungen | Einplanen, Verschieben und Absagen schreiben den Stand sofort fort (unter demselben Mutex wie der Abgleich), damit das eigene Handy sie nicht meldet. Läuft ein Abgleich zwischen Server-Antwort und Fortschreiben, kann eine überflüssige Meldung entstehen |
+| Bekannte Grenze | Wird ein Termin in die Vergangenheit verschoben, verschwindet er aus der Liste und wird als abgesagt gemeldet |
+| Benachrichtigung | Kanal `leisure`, IDs ab `500000`; Tippen öffnet „Freizeit“ mit Reiter *Kalender* |
+
 ## Tests
 
 Unit: `IdeaTest`, `IdeaServiceTest`, `IdeaReviewServiceTest`, `IdeaVoteServiceTest`. Integration: `ExposedIdeaRepositoryTest`,
@@ -111,4 +123,7 @@ Unit: `IdeaTest`, `IdeaServiceTest`, `IdeaReviewServiceTest`, `IdeaVoteServiceTe
 
 App: `ValidationTest`, `IdeaRulesTest`, `UseCasesTest`, `IdeaNoticeRulesTest`, `SyncIdeaNoticesUseCaseTest`,
 `RemoteIdeaRepositoryTest`, `DataStoreIdeaNoticeStoreTest`, `AndroidIdeaNotifierTest`, `ViewModelsTest`,
-`IdeaScreensTest`, `RejectIdeaDialogTest`, `LeisureModuleTest` sowie `AppNavHostTest`.
+`IdeaScreensTest`, `RejectIdeaDialogTest`, `LeisureModuleTest` sowie `AppNavHostTest`; zu den Terminen
+`ActivityRulesTest`, `ActivityUseCasesTest`, `ActivityNoticeRulesTest`, `SyncActivityNoticesUseCaseTest`,
+`RemoteActivityRepositoryTest`, `DataStoreActivityNoticeStoreTest`, `AndroidActivityNotifierTest`,
+`ActivityEditViewModelTest`, `ActivityScreensTest`.

@@ -13,6 +13,7 @@ object NotificationIds {
     const val TASK_REMINDER_BASE = 200_000
     const val LEISURE_BASE = 300_000
     const val REWARD_BASE = 400_000
+    const val LEISURE_ACTIVITY_BASE = 500_000
 
     val occupied: List<IntRange> =
         listOf(
@@ -22,6 +23,7 @@ object NotificationIds {
             window(TASK_REMINDER_BASE),
             window(LEISURE_BASE),
             window(REWARD_BASE),
+            window(LEISURE_ACTIVITY_BASE),
         )
 
     private fun window(base: Int): IntRange = base..base + WINDOW_MASK

@@ -16,4 +16,14 @@
     <string name="action_cancel">Abbrechen</string>
     <string name="core_avatar_description">Avatar von %1$s</string>
     <string name="core_avatar_credit">Avatare: „Avataaars“ von Pablo Stanley</string>
+    <string name="schedule_value">%1$s: %2$s</string>
+    <string name="schedule_date">Datum</string>
+    <string name="schedule_end_date">Bis</string>
+    <string name="schedule_several_days">Mehrtägig</string>
+    <string name="schedule_time">Uhrzeit</string>
+    <string name="schedule_start_time">Beginn</string>
+    <string name="schedule_end_time">Ende</string>
+    <string name="schedule_has_end_time">Endzeit</string>
+    <string name="schedule_participants">Teilnehmende</string>
+    <string name="schedule_all">Alle</string>
 </resources>

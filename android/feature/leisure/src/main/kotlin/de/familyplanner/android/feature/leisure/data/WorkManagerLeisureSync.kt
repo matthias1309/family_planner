@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import de.familyplanner.android.feature.leisure.domain.LeisureLimits
 import de.familyplanner.android.feature.leisure.domain.LeisureSync
+import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
 import de.familyplanner.android.feature.leisure.domain.notice.SyncIdeaNoticesUseCase
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -51,11 +52,13 @@ class LeisureSyncWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(context, params),
     KoinComponent {
-    private val sync: SyncIdeaNoticesUseCase by inject()
+    private val ideas: SyncIdeaNoticesUseCase by inject()
+    private val activities: SyncActivityNoticesUseCase by inject()
 
     // Nicht erreichbar ist kein Fehler: Der nächste Lauf versucht es erneut.
     override suspend fun doWork(): Result {
-        sync()
+        ideas()
+        activities()
         return Result.success()
     }
 }

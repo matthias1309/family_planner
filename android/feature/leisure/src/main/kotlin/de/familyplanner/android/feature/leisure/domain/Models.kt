@@ -1,5 +1,7 @@
 package de.familyplanner.android.feature.leisure.domain
 
+import de.familyplanner.android.core.data.AppError
+import de.familyplanner.android.feature.leisure.domain.activity.Activity
 import java.time.Instant
 
 enum class IdeaStatus { PENDING, APPROVED, REJECTED }
@@ -73,9 +75,15 @@ data class IdeaFilter(
 data class IdeaBoard(
     val ideas: List<Idea>,
     val names: Map<String, String>,
+    /** Nächster geplanter Termin je `ideaId` (REQ-LEIS-004). */
+    val nextActivities: Map<String, Activity> = emptyMap(),
 )
 
 data class IdeaDetail(
     val idea: Idea,
     val names: Map<String, String>,
+    /** Kommende geplante Termine dieser Idee, der früheste zuerst. */
+    val activities: List<Activity> = emptyList(),
+    /** Gesetzt, wenn die Termine nicht geladen werden konnten; eine leere Liste heißt dann nichts. */
+    val activitiesError: AppError? = null,
 )

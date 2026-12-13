@@ -17,6 +17,7 @@ import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.gamification.RewardOpenRequests
 import de.familyplanner.android.feature.gamification.domain.RewardSync
 import de.familyplanner.android.feature.leisure.LeisureOpenRequests
+import de.familyplanner.android.feature.leisure.LeisureSection
 import de.familyplanner.android.feature.leisure.domain.LeisureSync
 import de.familyplanner.android.feature.meals.PlanOpenRequests
 import de.familyplanner.android.feature.meals.SharedRecipeInbox
@@ -82,9 +83,12 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(RewardOpenRequests.EXTRA_OPEN_REWARDS, false) == true) get<RewardOpenRequests>().request()
     }
 
-    // ADR-0013: Tippen auf einen Ideen-Hinweis öffnet „Freizeit“.
+    // ADR-0013: Tippen auf einen Hinweis öffnet „Freizeit“ im passenden Reiter.
     private fun receiveOpenLeisure(intent: Intent?) {
-        if (intent?.getBooleanExtra(LeisureOpenRequests.EXTRA_OPEN_LEISURE, false) == true) get<LeisureOpenRequests>().request()
+        if (intent?.getBooleanExtra(LeisureOpenRequests.EXTRA_OPEN_LEISURE, false) != true) return
+        val name = intent.getStringExtra(LeisureOpenRequests.EXTRA_LEISURE_SECTION)
+        val section = LeisureSection.entries.firstOrNull { it.name == name } ?: LeisureSection.IDEAS
+        get<LeisureOpenRequests>().request(section)
     }
 
     // ADR-0012: Rezept-Link aus Browser/REWE-App; der angemeldete Hauptbereich holt ihn aus der Inbox.

@@ -2,6 +2,7 @@ package de.familyplanner.android.feature.leisure.fakes
 
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
+import de.familyplanner.android.core.data.map
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.Session
 import de.familyplanner.android.feature.leisure.domain.Idea
@@ -128,7 +129,7 @@ class FakeIdeaRepository(
 class FakeMemberDirectory(
     var result: ApiResult<Map<String, String>> = ApiResult.Success(memberNames),
 ) : MemberDirectory {
-    override suspend fun names() = result
+    override suspend fun members() = result.map { it.toList() }
 }
 
 class FakeLeisureSync : LeisureSync {

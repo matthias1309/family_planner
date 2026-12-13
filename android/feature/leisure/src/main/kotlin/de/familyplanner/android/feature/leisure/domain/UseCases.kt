@@ -2,35 +2,50 @@ package de.familyplanner.android.feature.leisure.domain
 
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.map
+import de.familyplanner.android.feature.leisure.domain.activity.Activity
+import de.familyplanner.android.feature.leisure.domain.activity.ActivityRepository
+import de.familyplanner.android.feature.leisure.domain.activity.nextActivities
+import de.familyplanner.android.feature.leisure.domain.activity.plannedFor
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 // Ohne Mitgliederliste fehlen nur die Namen (Fallback im UI).
 private suspend fun MemberDirectory.namesOrEmpty(): Map<String, String> = (names() as? ApiResult.Success)?.data.orEmpty()
 
+// Ohne Aktivitäten fehlen nur die Termine; die Ideen bleiben nutzbar.
+private suspend fun ActivityRepository.listOrEmpty(): List<Activity> = (list() as? ApiResult.Success)?.data.orEmpty()
+
 class LoadIdeaBoardUseCase(
     private val repository: IdeaRepository,
     private val members: MemberDirectory,
+    private val activities: ActivityRepository,
 ) {
     suspend operator fun invoke(): ApiResult<IdeaBoard> =
         coroutineScope {
             val ideas = async { repository.list() }
             val names = async { members.namesOrEmpty() }
+            val planned = async { activities.listOrEmpty() }
             val loadedNames = names.await()
-            ideas.await().map { IdeaBoard(it, loadedNames) }
+            val next = nextActivities(planned.await())
+            ideas.await().map { IdeaBoard(it, loadedNames, next) }
         }
 }
 
 class LoadIdeaUseCase(
     private val repository: IdeaRepository,
     private val members: MemberDirectory,
+    private val activities: ActivityRepository,
 ) {
     suspend operator fun invoke(ideaId: String): ApiResult<IdeaDetail> =
         coroutineScope {
             val idea = async { repository.get(ideaId) }
             val names = async { members.namesOrEmpty() }
+            val planned = async { activities.list() }
             val loadedNames = names.await()
-            idea.await().map { IdeaDetail(it, loadedNames) }
+            val dates = planned.await()
+            val own = plannedFor((dates as? ApiResult.Success)?.data.orEmpty(), ideaId)
+            val error = (dates as? ApiResult.Failure)?.error
+            idea.await().map { IdeaDetail(it, loadedNames, own, error) }
         }
 }
 
