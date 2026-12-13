@@ -24,7 +24,7 @@ Tasks 1–16 des Plans.
 | Coverage | Pass | `koverVerifyDebug` (≥ 80 %) |
 | Build | Pass | `assembleDebug` |
 | Integration | N/A | keine Backend-Änderung |
-| Manuelle Abnahme | Offen | Checkliste „LEIS Phase 2b“ in `android/README.md`; App wurde auf keinem Gerät oder Emulator gestartet |
+| Manuelle Abnahme | Abgenommen 2026-12-13 | Checkliste „LEIS Phase 2b“ in `android/README.md`, durch den Anwender |
 
 ## Deviations from Plan
 - **Mitgliedernamen im Offline-Stand:** Der Plan speicherte nur Termine; unterwegs stünde dann „Jemand“. Der Stand
@@ -57,4 +57,4 @@ Tasks 1–16 des Plans.
 - Der Reiter in „Freizeit“ geht verloren, wenn Android den Prozess beendet (niedrig; nicht geändert).
 
 ## Next Steps
-- [ ] PR, danach Abnahme auf Testhandys; dann PRD-Phase 2 auf `complete`
+- [x] PR, danach Abnahme auf Testhandys; dann PRD-Phase 2 auf `complete`
