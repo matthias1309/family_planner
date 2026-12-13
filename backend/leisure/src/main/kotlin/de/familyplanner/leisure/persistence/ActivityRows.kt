@@ -8,7 +8,9 @@ import de.familyplanner.leisure.activity.Activity
 import de.familyplanner.leisure.activity.ActivityId
 import de.familyplanner.leisure.activity.ActivityStatus
 import de.familyplanner.leisure.activity.published
+import de.familyplanner.leisure.diary.DiaryEntryId
 import de.familyplanner.leisure.idea.IdeaId
+import org.jetbrains.exposed.v1.core.JoinType
 import org.jetbrains.exposed.v1.core.Op
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.SortOrder
@@ -17,6 +19,7 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.inList
 import org.jetbrains.exposed.v1.core.innerJoin
+import org.jetbrains.exposed.v1.core.isNull
 import org.jetbrains.exposed.v1.core.statements.UpdateBuilder
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -26,10 +29,19 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
+/** Activities with their diary entry if completed; `activity_id` is unique, so no row is duplicated. */
+private fun activitiesWithEntry() =
+    LeisureActivitiesTable.join(
+        LeisureDiaryEntriesTable,
+        JoinType.LEFT,
+        LeisureActivitiesTable.id,
+        LeisureDiaryEntriesTable.activityId,
+    )
+
 /** Activities matching [condition] with their idea's title and symbol and their participants. */
 internal fun JdbcTransaction.activitiesWhere(condition: Op<Boolean>): List<Activity> {
     val rows =
-        LeisureActivitiesTable
+        activitiesWithEntry()
             .innerJoin(LeisureIdeasTable, { LeisureActivitiesTable.ideaId }, { LeisureIdeasTable.id })
             .selectAll()
             .where { condition }
@@ -79,10 +91,11 @@ internal fun JdbcTransaction.hasUpcoming(
     ideaId: IdeaId,
     today: LocalDate,
 ): Boolean =
-    LeisureActivitiesTable
+    activitiesWithEntry()
         .selectAll()
         .where {
-            (LeisureActivitiesTable.ideaId eq ideaId.value) and
+            LeisureDiaryEntriesTable.id.isNull() and
+                (LeisureActivitiesTable.ideaId eq ideaId.value) and
                 (LeisureActivitiesTable.status eq ActivityStatus.PLANNED.name) and
                 (LeisureActivitiesTable.lastDate greaterEq today.toString())
         }.count() > 0
@@ -102,15 +115,29 @@ private fun ResultRow.toActivity(participants: List<MemberId>) =
         ideaTitle = this[LeisureIdeasTable.title],
         ideaEmoji = this[LeisureIdeasTable.emoji],
         schedule =
-            Schedule(
-                LocalDate.parse(this[LeisureActivitiesTable.startDate]),
-                this[LeisureActivitiesTable.startTime]?.let(LocalTime::parse),
-                this[LeisureActivitiesTable.endDate]?.let(LocalDate::parse),
-                this[LeisureActivitiesTable.endTime]?.let(LocalTime::parse),
+            scheduleOf(
+                this[LeisureActivitiesTable.startDate],
+                this[LeisureActivitiesTable.startTime],
+                this[LeisureActivitiesTable.endDate],
+                this[LeisureActivitiesTable.endTime],
             ),
         participantIds = participants,
         status = ActivityStatus.valueOf(this[LeisureActivitiesTable.status]),
         createdAt = Instant.ofEpochMilli(this[LeisureActivitiesTable.createdAt]),
         updatedAt = Instant.ofEpochMilli(this[LeisureActivitiesTable.updatedAt]),
         cancelledAt = this[LeisureActivitiesTable.cancelledAt]?.let(Instant::ofEpochMilli),
+        diaryEntryId = getOrNull(LeisureDiaryEntriesTable.id)?.let(::DiaryEntryId),
     )
+
+/** The stored ISO strings of a schedule. */
+internal fun scheduleOf(
+    startDate: String,
+    startTime: String?,
+    endDate: String?,
+    endTime: String?,
+) = Schedule(
+    LocalDate.parse(startDate),
+    startTime?.let(LocalTime::parse),
+    endDate?.let(LocalDate::parse),
+    endTime?.let(LocalTime::parse),
+)

@@ -23,6 +23,9 @@ class InMemoryActivityRepository(
     private val activities = mutableMapOf<ActivityId, Activity>()
     val events = mutableListOf<DomainEvent>()
 
+    /** Set by [InMemoryDiaryRepository]; stands for the left join on the diary table. */
+    var diary: InMemoryDiaryRepository? = null
+
     init {
         ideas.activities = this
     }
@@ -59,6 +62,11 @@ class InMemoryActivityRepository(
     override suspend fun findFrom(today: LocalDate): List<Activity> =
         activities.values.filter { it.schedule.isUpcoming(today) }.map { it.withCurrentIdea() }
 
+    override suspend fun findDue(today: LocalDate): List<Activity> =
+        activities.values
+            .filter { it.status == ActivityStatus.PLANNED && !it.schedule.startDate.isAfter(today) && !it.isDone() }
+            .map { it.withCurrentIdea() }
+
     override suspend fun reschedule(
         id: ActivityId,
         plan: ActivityPlan,
@@ -82,7 +90,7 @@ class InMemoryActivityRepository(
     fun hasUpcoming(
         ideaId: IdeaId,
         today: LocalDate,
-    ): Boolean = planned(ideaId).any { it.schedule.isUpcoming(today) }
+    ): Boolean = planned(ideaId).any { it.schedule.isUpcoming(today) && !it.isDone() }
 
     suspend fun republish(
         ideaId: IdeaId,
@@ -96,14 +104,17 @@ class InMemoryActivityRepository(
         at: Instant,
     ) {
         planned(ideaId).forEach { events += it.id.withdrawn(at) }
+        diary?.detach(ideaId)
         activities.values.removeAll { it.ideaId == ideaId }
     }
 
     private fun planned(ideaId: IdeaId) = activities.values.filter { it.ideaId == ideaId && it.status == ActivityStatus.PLANNED }
 
+    private fun Activity.isDone() = diary?.entryOf(id) != null
+
     private suspend fun Activity.withCurrentIdea(): Activity {
         val idea = checkNotNull(ideas.findById(ideaId))
-        return copy(ideaTitle = idea.title, ideaEmoji = idea.emoji)
+        return copy(ideaTitle = idea.title, ideaEmoji = idea.emoji, diaryEntryId = diary?.entryOf(id))
     }
 
     private suspend fun changePlanned(
@@ -111,6 +122,7 @@ class InMemoryActivityRepository(
         update: suspend (Activity) -> Activity,
     ): ActivityChange {
         val activity = activities[id] ?: return ActivityChange.NOT_FOUND
+        if (activity.isDone()) return ActivityChange.COMPLETED
         if (activity.status != ActivityStatus.PLANNED) return ActivityChange.WRONG_STATE
         activities[id] = update(activity)
         return ActivityChange.CHANGED

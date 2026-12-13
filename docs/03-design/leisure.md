@@ -2,7 +2,8 @@
 
 ## Abgedeckte Anforderungen
 
-REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App), REQ-LEIS-010 und -011 (Phase 2a Backend/API, Phase 2b App) — siehe
+REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App), REQ-LEIS-010 und -011 (Phase 2a Backend/API, Phase 2b App),
+REQ-LEIS-020, -021 und -023 (Phase 3a Backend/API, ohne Fotos) — siehe
 [leisure.prd.md](../01-requirements/leisure.prd.md). Konventionen: Backend-Module
 [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md), App
 [ADR-0009](../02-architecture/adr/0009-android-app-architecture.md), Navigation
@@ -47,17 +48,19 @@ bedingtem Schreiben: eine gleichzeitige Freigabe wird durch eine Kind-Änderung 
 Eine `Activity` ist ein Termin einer Idee: `ideaId`, `schedule` (`core.time.Schedule`), `participantIds`, `status`,
 `createdAt`, `updatedAt`, `cancelledAt?`. Titel und Symbol werden von der Idee gelesen, nicht kopiert.
 
-`PLANNED` → `CANCELLED` (Absage bleibt gespeichert, damit die App Teilnehmende informieren kann). Phase 3 ergänzt `DONE`;
-dafür muss die `CHECK`-Liste per neuer Migration erweitert werden (SQLite: Tabelle neu anlegen).
+`PLANNED` → `CANCELLED` (Absage bleibt gespeichert, damit die App Teilnehmende informieren kann). „Erledigt“ ist **kein**
+DB-Status, sondern abgeleitet: Es gibt einen Tagebucheintrag mit der `activity_id`; die API meldet ihn als
+`diaryEntryId`. Grund: Eine erweiterte `CHECK`-Liste bräuchte in SQLite einen Neubau von `leisure_activities`; bei
+aktiven Fremdschlüsseln (Flyway läuft in einer Transaktion) würde `DROP TABLE` alle Teilnehmenden mitlöschen.
 
 | Thema | Regel |
 |---|---|
 | Einplanen | nur Eltern, nur `APPROVED`-Ideen (`409`); auch in der Vergangenheit; mehrere Termine je Idee erlaubt |
 | Termin | Startzeit optional, Endzeit nur mit Startzeit; mehrtägig erlaubt |
-| Verschieben | ersetzt Termin und Teilnehmende, nur `PLANNED` (`409`) |
-| Absagen | nur `PLANNED`, erneut → `409` |
+| Verschieben | ersetzt Termin und Teilnehmende, nur `PLANNED` und nicht erledigt (`409`) |
+| Absagen | nur `PLANNED` und nicht erledigt, erneut → `409` |
 | Liste | `GET /api/v1/leisure/activities`: letzter Tag ≥ heute (`Europe/Berlin`), auch abgesagte; für alle Rollen |
-| Löschsperre | Eine Idee mit kommendem `PLANNED`-Termin ist nicht löschbar (`409`). Vergangene Termine werden mitgelöscht und aus dem Kalender entfernt |
+| Löschsperre | Eine Idee mit kommendem, nicht erledigtem `PLANNED`-Termin ist nicht löschbar (`409`). Vergangene und erledigte Termine werden mitgelöscht und aus dem Kalender entfernt; Tagebucheinträge bleiben |
 
 Ereignisse (ADR-0022), jeweils in der Transaktion der Änderung: `schedule.entry.published.v1` beim Einplanen,
 Verschieben und bei einer Elternänderung der Idee (je `PLANNED`-Aktivität); `schedule.entry.withdrawn.v1` beim Absagen
@@ -66,6 +69,34 @@ und Löschen. `source = leisure`, `targetType = leisure.idea`. Siehe [calendar.m
 Für die App (2b): Wird eine Idee nach der Absage gelöscht, verschwindet auch die abgesagte Aktivität aus der Liste. Ein
 bekannter kommender Termin, der fehlt, gilt deshalb ebenfalls als abgesagt. Würde ein Mitglied gelöscht (heute nicht
 möglich), fielen seine Ideen samt Aktivitäten ohne `withdrawn` weg; eine solche Funktion muss die Termine zurückziehen.
+
+## Tagebuch (Phase 3a)
+
+Ein `DiaryEntry` ist ein stattgefundener Termin: `activityId?`, `ideaId?`, Titel, Symbol und Termin als **Kopie**,
+`participantIds`, `ratings`, `completedBy?`, `completedAt`.
+
+| Thema | Regel |
+|---|---|
+| Erledigen | nur Eltern; Beginn heute oder früher (`Europe/Berlin`), ein Wochenendausflug also ab Samstag; abgesagt, künftig oder schon erledigt → `409`. In einer Transaktion: Eintrag anlegen, 👍 der Idee zurücksetzen |
+| Teilnehmende | beim Erledigen frei wählbar (1–20 Mitglieder), nicht auf die Eingeplanten beschränkt. Die Kalenderkopie behält die Eingeplanten |
+| Offene Termine | `GET …/activities/due`: nur Eltern; `PLANNED`, Beginn ≤ heute, ohne Eintrag |
+| Bewertung | alle Mitglieder, auch wer nicht dabei war; `LOVED` 😍, `LIKED` 🙂, `OKAY` 😐, `DISLIKED` 👎; Satz getrimmt, leer → keiner, ≤ 200. Eine je Mitglied, erneut ersetzt; kein Zurücknehmen |
+| Sortierung | Beginn absteigend, dann `completedAt` absteigend, dann `id`; Bewertungen älteste zuerst |
+| Löschen | nur Eltern; der Termin ist wieder offen, zurückgesetzte 👍 kommen nicht zurück |
+| Idee gelöscht | Eintrag bleibt, `ideaId`/`activityId` werden `null` (kein „Nochmal machen“) |
+| Mitglied gelöscht | Bewertung und Teilnahme fallen weg, Eintrag bleibt |
+| Ereignisse | keine — weder beim Erledigen noch beim Löschen eines Eintrags |
+
+Rechte und Prüfreihenfolge wie oben: Rolle (`403`), Eingabe (`400`), Existenz (`404`), Zustand (`409`). Fotos folgen in
+Teil 3c ([ADR-0023](../02-architecture/adr/0023-diary-photo-storage.md)).
+
+Für die App (3b): Ein erledigter Termin, dessen letzter Tag nicht vorbei ist, steht weiter in `GET /activities`; die
+App muss ihn an `diaryEntryId` erkennen und darf Verschieben/Absagen nicht anbieten.
+
+Offen für 3b: Wird die Idee gelöscht, bevor der letzte Tag eines erledigten Termins vorbei ist, fehlt der Termin in der
+Liste, und `ActivityNoticeRules` meldet den Teilnehmenden „abgesagt“. Die App muss erledigte Termine aus dieser Meldung
+ausnehmen. Sieht sie `diaryEntryId` vor dem Löschen nicht mehr, hilft ein Abgleich mit `GET /diary` (Eintrag mit
+`activityId = null`, gleicher Titel und Termin).
 
 ## Schnittstellen
 
@@ -76,6 +107,9 @@ Endpunkte siehe `api/openapi.yaml` (Tag `leisure`):
 - `PUT|DELETE /api/v1/leisure/ideas/{ideaId}/votes/mine`
 - `POST /api/v1/leisure/ideas/{ideaId}/activities` (Eltern), `GET /api/v1/leisure/activities`
 - `PUT /api/v1/leisure/activities/{activityId}`, `POST /api/v1/leisure/activities/{activityId}/cancellation` (Eltern)
+- `GET /api/v1/leisure/activities/due`, `POST /api/v1/leisure/activities/{activityId}/completion` (Eltern)
+- `GET /api/v1/leisure/diary`, `GET|DELETE /api/v1/leisure/diary/{entryId}` (Löschen: Eltern)
+- `PUT /api/v1/leisure/diary/{entryId}/ratings/mine`
 
 Filter (drinnen/draußen, Kosten, Dauer) setzt die App auf der geladenen Liste um. Für Hinweise (REQ-LEIS-006) gleicht die App
 `GET /ideas` ab (`status`, `authorId`, `decidedAt`), Muster [ADR-0013](../02-architecture/adr/0013-local-reminders-and-status-sync.md).
@@ -85,7 +119,8 @@ Die Kopplung an `calendar` läuft über Domänenereignisse ([ADR-0016](../02-arc
 
 `leisure_ideas`, `leisure_idea_votes` — Migration `V17__leisure_ideas.sql`; `leisure_activities`,
 `leisure_activity_participants` — `V18__leisure_activities.sql` (Zeitstempel als Epoch-Millis, `CHECK` auf Status und
-Auswahlfelder). Stimmen und Ideen eines gelöschten Mitglieds fallen per `ON DELETE CASCADE` weg.
+Auswahlfelder); `leisure_diary_entries`, `leisure_diary_participants`, `leisure_diary_ratings` —
+`V20__leisure_diary.sql`. Stimmen und Ideen eines gelöschten Mitglieds fallen per `ON DELETE CASCADE` weg.
 
 ## App (`feature:leisure`)
 
@@ -120,7 +155,8 @@ Ideenliste, Detailseite (Ändern, Löschen, Link, Freigabe, 👍, Termine), Form
 
 Unit: `IdeaTest`, `IdeaServiceTest`, `IdeaReviewServiceTest`, `IdeaVoteServiceTest`. Integration: `ExposedIdeaRepositoryTest`,
 `LeisureIdeasApiTest` (mit Vertragsprüfung). Aktivitäten: `ActivityServiceTest`, `ExposedActivityRepositoryTest`,
-`LeisureActivitiesApiTest`.
+`LeisureActivitiesApiTest`. Tagebuch: `DiaryEntryTest`, `DiaryServiceTest`, `ExposedDiaryRepositoryTest`,
+`LeisureDiaryApiTest`.
 
 App: `ValidationTest`, `IdeaRulesTest`, `UseCasesTest`, `IdeaNoticeRulesTest`, `SyncIdeaNoticesUseCaseTest`,
 `RemoteIdeaRepositoryTest`, `DataStoreIdeaNoticeStoreTest`, `AndroidIdeaNotifierTest`, `ViewModelsTest`,

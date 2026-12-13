@@ -32,11 +32,13 @@ import de.familyplanner.gamification.web.avatarRoutes
 import de.familyplanner.gamification.web.gamificationRoutes
 import de.familyplanner.gamification.web.rewardRoutes
 import de.familyplanner.leisure.activity.ActivityService
+import de.familyplanner.leisure.diary.DiaryService
 import de.familyplanner.leisure.idea.IdeaReviewService
 import de.familyplanner.leisure.idea.IdeaService
 import de.familyplanner.leisure.idea.IdeaVoteService
 import de.familyplanner.leisure.leisureModule
 import de.familyplanner.leisure.web.activityRoutes
+import de.familyplanner.leisure.web.diaryRoutes
 import de.familyplanner.leisure.web.ideaRoutes
 import de.familyplanner.meals.attendance.AttendanceService
 import de.familyplanner.meals.attendance.DeadlineSettingsService
@@ -155,6 +157,7 @@ fun Application.module(
         avatarRoutes(get<AvatarService>())
         ideaRoutes(get<IdeaService>(), get<IdeaReviewService>(), get<IdeaVoteService>())
         activityRoutes(get<ActivityService>())
+        diaryRoutes(get<DiaryService>())
         calendarRoutes(get<CalendarService>())
     }
 

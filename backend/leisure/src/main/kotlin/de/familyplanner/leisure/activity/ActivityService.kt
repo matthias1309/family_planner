@@ -27,6 +27,12 @@ class ActivityService(
     /** Upcoming activities, cancelled ones included, so that participants learn about a cancellation. */
     suspend fun list(): List<Activity> = activities.findFrom(today(clock)).chronological()
 
+    /** Activities that have happened and still wait to be completed (REQ-LEIS-020). */
+    suspend fun due(actor: Actor): List<Activity> {
+        requireParent(actor)
+        return activities.findDue(today(clock)).chronological()
+    }
+
     suspend fun plan(
         actor: Actor,
         ideaId: IdeaId,
@@ -86,11 +92,14 @@ class ActivityService(
         outcome: ActivityChange,
         wrongState: String,
     ) {
-        when (outcome) {
-            ActivityChange.NOT_FOUND -> throw AppException.NotFound(NOT_FOUND)
-            ActivityChange.WRONG_STATE -> throw AppException.Conflict(wrongState)
-            ActivityChange.CHANGED -> Unit
-        }
+        val failure =
+            when (outcome) {
+                ActivityChange.NOT_FOUND -> AppException.NotFound(NOT_FOUND)
+                ActivityChange.WRONG_STATE -> AppException.Conflict(wrongState)
+                ActivityChange.COMPLETED -> AppException.Conflict(COMPLETED_LOCKED)
+                ActivityChange.CHANGED -> null
+            }
+        failure?.let { throw it }
     }
 
     private companion object {
@@ -98,5 +107,6 @@ class ActivityService(
         const val IDEA_NOT_APPROVED = "Nur freigegebene Ideen können eingeplant werden"
         const val CANCELLED_LOCKED = "Der Termin ist abgesagt"
         const val ALREADY_CANCELLED = "Der Termin ist bereits abgesagt"
+        const val COMPLETED_LOCKED = "Der Termin ist bereits erledigt"
     }
 }

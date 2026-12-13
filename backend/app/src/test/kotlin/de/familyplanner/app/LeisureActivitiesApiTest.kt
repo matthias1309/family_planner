@@ -4,8 +4,6 @@ import de.familyplanner.api.model.Activity
 import de.familyplanner.api.model.ActivityListResponse
 import de.familyplanner.api.model.ActivityResponse
 import de.familyplanner.api.model.ActivityStatus
-import de.familyplanner.api.model.IdeaResponse
-import io.ktor.client.HttpClient
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpMethod
@@ -27,30 +25,6 @@ class LeisureActivitiesApiTest {
     private fun ApplicationTestBuilder.start() = application { module(testConfig(dir), FIXED_NOW) }
 
     private suspend fun HttpResponse.activity(): Activity = checkNotNull(json.decodeFromString<ActivityResponse>(bodyAsText()).data)
-
-    private suspend fun HttpClient.idea(token: String): String {
-        val response = call(HttpMethod.Post, "/api/v1/leisure/ideas", token, """{"title":"Zoo","emoji":"🦒"}""")
-        return checkNotNull(json.decodeFromString<IdeaResponse>(response.bodyAsText()).data).id
-    }
-
-    private fun input(
-        who: String,
-        date: String = "2026-10-17",
-        extra: String = ""","startTime":"14:00"""",
-    ) = """{"startDate":"$date","participantIds":["$who"]$extra}"""
-
-    private suspend fun HttpClient.plan(
-        token: String,
-        ideaId: String,
-        body: String,
-        invalidRequestExpected: Boolean = false,
-    ) = call(
-        HttpMethod.Post,
-        "/api/v1/leisure/ideas/$ideaId/activities",
-        token,
-        body,
-        invalidRequestExpected = invalidRequestExpected,
-    )
 
     @Test
     fun `REQ-LEIS-010 parent plans an idea and everyone sees the activity`() =

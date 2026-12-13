@@ -3,6 +3,7 @@ package de.familyplanner.leisure.activity
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.time.SCHEDULE_ORDER
 import de.familyplanner.core.time.Schedule
+import de.familyplanner.leisure.diary.DiaryEntryId
 import de.familyplanner.leisure.idea.IdeaId
 import java.time.Instant
 
@@ -25,7 +26,11 @@ data class Activity(
     val createdAt: Instant,
     val updatedAt: Instant,
     val cancelledAt: Instant?,
-)
+    val diaryEntryId: DiaryEntryId? = null,
+) {
+    /** Completed is derived from the diary, not a stored status. */
+    val isCompleted: Boolean get() = diaryEntryId != null
+}
 
 /** Raw API values; [ActivityService] checks them. */
 data class ActivityInput(
