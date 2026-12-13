@@ -1,5 +1,6 @@
 package de.familyplanner.android.feature.leisure.ui.home
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,15 +23,16 @@ import de.familyplanner.android.feature.leisure.LeisureSections
 import de.familyplanner.android.feature.leisure.R
 import org.koin.compose.koinInject
 
-/** „Freizeit“ mit dem Umschalter *Ideen | Kalender* (ADR-0021 Nr. 2). */
+/** „Freizeit“ mit dem Umschalter *Ideen | Kalender | Tagebuch* (ADR-0021 Nr. 2, ADR-0024). */
 @Composable
 fun LeisureHome(
     ideas: @Composable () -> Unit,
     calendar: @Composable () -> Unit,
+    diary: @Composable () -> Unit,
     sections: LeisureSections = koinInject(),
 ) {
     val selected by sections.selected.collectAsStateWithLifecycle()
-    LeisureHomeScreen(selected, sections::select, ideas, calendar)
+    LeisureHomeScreen(selected, sections::select, ideas, calendar, diary)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,6 +42,7 @@ fun LeisureHomeScreen(
     onSelect: (LeisureSection) -> Unit,
     ideas: @Composable () -> Unit,
     calendar: @Composable () -> Unit,
+    diary: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Text(
@@ -54,8 +57,7 @@ fun LeisureHomeScreen(
                     onClick = { onSelect(section) },
                     shape = SegmentedButtonDefaults.itemShape(index, LeisureSection.entries.size),
                 ) {
-                    val label = if (section == LeisureSection.IDEAS) R.string.leisure_tab_ideas else R.string.leisure_tab_calendar
-                    Text(stringResource(label))
+                    Text(stringResource(section.labelRes()))
                 }
             }
         }
@@ -63,7 +65,16 @@ fun LeisureHomeScreen(
             when (selected) {
                 LeisureSection.IDEAS -> ideas()
                 LeisureSection.CALENDAR -> calendar()
+                LeisureSection.DIARY -> diary()
             }
         }
     }
 }
+
+@StringRes
+private fun LeisureSection.labelRes(): Int =
+    when (this) {
+        LeisureSection.IDEAS -> R.string.leisure_tab_ideas
+        LeisureSection.CALENDAR -> R.string.leisure_tab_calendar
+        LeisureSection.DIARY -> R.string.leisure_tab_diary
+    }

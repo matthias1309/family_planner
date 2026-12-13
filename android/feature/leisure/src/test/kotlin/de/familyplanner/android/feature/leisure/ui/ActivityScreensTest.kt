@@ -27,6 +27,7 @@ import de.familyplanner.android.feature.leisure.domain.activity.RescheduleActivi
 import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
+import de.familyplanner.android.feature.leisure.fakes.FakeDiaryRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeIdeaRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeMemberDirectory
 import de.familyplanner.android.feature.leisure.fakes.InMemoryActivityNoticeStore
@@ -98,6 +99,21 @@ class ActivityScreensTest {
     }
 
     @Test
+    fun `REQ-LEIS-020 a completed date offers no reschedule or cancel`() {
+        val done = planned.copy(diaryEntryId = "d")
+        val state =
+            IdeaDetailUiState(
+                detail = IdeaDetail(climbing, memberNames, listOf(done)),
+                isParent = true,
+                isLoading = false,
+            )
+        showDetail(isParent = true, state = state)
+
+        compose.onNodeWithText("Sa. 19.12. 14:00 · Dabei: Alle · ✓ Erledigt").assertIsDisplayed()
+        listOf("Verschieben", "Absagen").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+    }
+
+    @Test
     fun `REQ-LEIS-011 cancelling asks first`() {
         val state =
             IdeaDetailUiState(
@@ -136,7 +152,7 @@ class ActivityScreensTest {
     fun `the switch shows ideas or the calendar slot`() {
         var section by mutableStateOf(LeisureSection.IDEAS)
         compose.setContent {
-            FamilyPlannerTheme { LeisureHomeScreen(section, { section = it }, { Text("IDEEN") }, { Text("SLOT") }) }
+            FamilyPlannerTheme { LeisureHomeScreen(section, { section = it }, { Text("IDEEN") }, { Text("SLOT") }, {}) }
         }
         compose.onNodeWithText("IDEEN").assertIsDisplayed()
 
@@ -190,6 +206,7 @@ class ActivityScreensTest {
                 activities,
                 InMemoryActivityNoticeStore(),
                 FakeActivityNotifier(),
+                FakeDiaryRepository(),
                 clock,
             )
         val viewModel =

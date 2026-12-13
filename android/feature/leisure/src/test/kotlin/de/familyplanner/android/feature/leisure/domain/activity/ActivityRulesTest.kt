@@ -41,4 +41,12 @@ class ActivityRulesTest {
         assertEquals(today, draft.startDate)
         assertEquals(today.plusDays(1), draft.toSchedule().endDate)
     }
+
+    @Test
+    fun `REQ-LEIS-020 a completed activity is not the next date of its idea`() {
+        val done = activity("d", day = today, diaryEntryId = "e")
+
+        assertEquals(mapOf("i-1" to later), nextActivities(listOf(done, later)))
+        assertEquals(listOf(done, later), plannedFor(listOf(later, done), "i-1"))
+    }
 }

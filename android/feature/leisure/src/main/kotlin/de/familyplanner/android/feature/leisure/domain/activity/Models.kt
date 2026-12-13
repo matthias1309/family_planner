@@ -18,16 +18,24 @@ data class Activity(
     val schedule: Schedule,
     val participantIds: List<String>,
     val status: ActivityStatus,
-)
+    /** Tagebucheintrag, wenn erledigt (REQ-LEIS-020). */
+    val diaryEntryId: String? = null,
+) {
+    val isCompleted: Boolean get() = diaryEntryId != null
+}
 
 private val ActivityOrder: Comparator<Activity> =
     Comparator<Activity> { a, b -> ScheduleOrder.compare(a.schedule, b.schedule) }.thenBy { it.id }
 
 private fun List<Activity>.planned() = filter { it.status == ActivityStatus.PLANNED }.sortedWith(ActivityOrder)
 
-/** Je `ideaId` der früheste geplante Termin (REQ-LEIS-004). */
+/** Je `ideaId` der früheste geplante, noch nicht erledigte Termin (REQ-LEIS-004). */
 fun nextActivities(activities: List<Activity>): Map<String, Activity> =
-    activities.planned().groupBy { it.ideaId }.mapValues { it.value.first() }
+    activities
+        .planned()
+        .filterNot { it.isCompleted }
+        .groupBy { it.ideaId }
+        .mapValues { it.value.first() }
 
 fun plannedFor(
     activities: List<Activity>,

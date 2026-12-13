@@ -107,4 +107,16 @@ class RemoteActivityRepositoryTest {
             assertTrue(server.takeRequest().target.endsWith("/api/v1/leisure/activities/x/cancellation"))
             assertEquals(ApiResult.Failure(AppError.Conflict("Schon abgesagt")), cancelled)
         }
+
+    @Test
+    fun `REQ-LEIS-020 loads due activities and knows completed ones`() =
+        runTest {
+            val completed = activityJson().replace(""""status":"PLANNED",""", """"status":"PLANNED","diaryEntryId":"d",""")
+            enqueue(200, ok("[$completed]"))
+
+            val result = repository.due() as ApiResult.Success
+
+            assertEquals(listOf(activity("x", diaryEntryId = "d")), result.data)
+            assertTrue(server.takeRequest().target.endsWith("/api/v1/leisure/activities/due"))
+        }
 }

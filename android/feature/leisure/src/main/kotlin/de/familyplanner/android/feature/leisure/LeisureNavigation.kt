@@ -9,19 +9,27 @@ import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditArgs
 import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditScreenRoute
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailArgs
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailScreenRoute
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryEntryArgs
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryEntryScreenRoute
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryRoute
 import de.familyplanner.android.feature.leisure.ui.edit.IdeaEditArgs
 import de.familyplanner.android.feature.leisure.ui.edit.IdeaEditScreenRoute
 import de.familyplanner.android.feature.leisure.ui.home.LeisureHome
 import de.familyplanner.android.feature.leisure.ui.list.IdeaListRoute
 import kotlinx.serialization.Serializable
 
-/** Hauptbereich „Freizeit“ (ADR-0021): Ideen und Kalender. */
+/** Hauptbereich „Freizeit“ (ADR-0021, ADR-0024): Ideen, Kalender und Tagebuch. */
 @Serializable
 data object LeisureHomeRoute
 
 @Serializable
 data class IdeaDetailRoute(
     val ideaId: String,
+)
+
+@Serializable
+data class DiaryEntryRoute(
+    val entryId: String,
 )
 
 /** [ideaId] `null` = neue Idee. */
@@ -51,6 +59,14 @@ fun NavGraphBuilder.leisureGraph(
                 )
             },
             calendar = calendarContent,
+            diary = { DiaryRoute(onOpen = { navController.navigate(DiaryEntryRoute(it)) }) },
+        )
+    }
+    composable<DiaryEntryRoute> { entry ->
+        DiaryEntryScreenRoute(
+            args = DiaryEntryArgs(entry.toRoute<DiaryEntryRoute>().entryId),
+            onRepeat = { navController.navigate(IdeaDetailRoute(it)) },
+            onDone = { navController.popBackStack() },
         )
     }
     composable<IdeaDetailRoute> { entry ->

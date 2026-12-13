@@ -12,7 +12,7 @@ import de.familyplanner.api.model.Activity as ApiActivity
 internal fun ApiActivity.toDomain(): Activity? {
     val schedule = parseSchedule(startDate, startTime, endDate, endTime) ?: return null
     val parsedStatus = ActivityStatus.entries.firstOrNull { it.name == status.name } ?: return null
-    return Activity(id, ideaId, ideaTitle, ideaEmoji, schedule, participantIds, parsedStatus)
+    return Activity(id, ideaId, ideaTitle, ideaEmoji, schedule, participantIds, parsedStatus, diaryEntryId)
 }
 
 internal fun ScheduleDraft.toActivityInput(): ActivityInput {

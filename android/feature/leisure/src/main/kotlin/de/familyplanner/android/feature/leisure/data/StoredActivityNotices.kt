@@ -25,6 +25,7 @@ data class StoredKnownActivity(
     val endDate: String? = null,
     val endTime: String? = null,
     val isParticipant: Boolean,
+    val isCompleted: Boolean = false,
 )
 
 internal fun ActivitySnapshot.toStored(memberId: String) =
@@ -40,6 +41,7 @@ internal fun ActivitySnapshot.toStored(memberId: String) =
                     endDate = known.schedule.endDate?.toString(),
                     endTime = known.schedule.endTime?.let(::formatClock),
                     isParticipant = known.isParticipant,
+                    isCompleted = known.isCompleted,
                 )
             },
     )
@@ -51,7 +53,7 @@ internal fun StoredActivityNotices.toDomain(): Pair<String, ActivitySnapshot>? {
         activities
             .mapNotNull { (id, stored) ->
                 parseSchedule(stored.startDate, stored.startTime, stored.endDate, stored.endTime)
-                    ?.let { id to KnownActivity(stored.title, stored.emoji, it, stored.isParticipant) }
+                    ?.let { id to KnownActivity(stored.title, stored.emoji, it, stored.isParticipant, stored.isCompleted) }
             }.toMap()
     return owner to ActivitySnapshot(known)
 }

@@ -4,6 +4,7 @@ import de.familyplanner.android.feature.leisure.domain.activity.notice.ActivityN
 import de.familyplanner.android.feature.leisure.domain.activity.notice.ActivitySnapshot
 import de.familyplanner.android.feature.leisure.domain.activity.notice.KnownActivity
 import de.familyplanner.android.feature.leisure.domain.activity.notice.activityNotices
+import de.familyplanner.android.feature.leisure.domain.activity.notice.vanishedActivities
 import de.familyplanner.android.feature.leisure.fakes.activity
 import de.familyplanner.android.feature.leisure.fakes.nextWeek
 import de.familyplanner.android.feature.leisure.fakes.today
@@ -62,5 +63,26 @@ class ActivityNoticeRulesTest {
         assertEquals(emptyList(), kinds(known(isParticipant = false), planned.copy(status = ActivityStatus.CANCELLED)))
         assertEquals(emptyList(), kinds(known(isParticipant = false)))
         assertEquals(emptyList(), kinds(empty, activity("past", day = today.minusDays(1))))
+    }
+
+    @Test
+    fun `REQ-LEIS-020 a vanished completed date is not reported as cancelled`() {
+        val completed = known().activities.mapValues { it.value.copy(isCompleted = true) }
+
+        assertEquals(emptyList(), kinds(ActivitySnapshot(completed)))
+    }
+
+    @Test
+    fun `REQ-LEIS-020 a completed date never causes a notice`() {
+        val completed = activity("x", day = today, diaryEntryId = "d")
+
+        assertEquals(emptyList(), kinds(empty, completed))
+        assertEquals(emptyList(), kinds(known(), completed.copy(participantIds = listOf("p-1"))))
+    }
+
+    @Test
+    fun `REQ-LEIS-020 dates with a diary entry elsewhere are no cancellations`() {
+        assertEquals(setOf("x"), vanishedActivities(known(), emptyList(), today).keys)
+        assertEquals(emptyList(), activityNotices("c-1", known(), emptyList(), today, completedElsewhere = setOf("x")))
     }
 }

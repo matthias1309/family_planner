@@ -7,5 +7,6 @@ object LeisureLimits {
     const val NOTE_MAX = 500
     const val LINK_MAX = 500
     const val REASON_MAX = 200
+    const val RATING_COMMENT_MAX = 200
     const val SYNC_INTERVAL_MINUTES = 30L
 }

@@ -47,3 +47,4 @@ Eltern müssen wartende Kinder-Ideen schnell finden (REQ-LEIS-004), Kinder solle
 - Phase 2 muss den Umschalter *Ideen | Kalender* bauen und den Kalender über einen Slot einhängen; der Bereichsname
   bleibt „Freizeit“, auch wenn der Kalender später andere Termine trägt (dann ggf. Umbenennung per ADR).
 - Ergänzt [ADR-0014](0014-app-main-navigation.md) (Nr. 1: jetzt fünf Hauptbereiche).
+- Ergänzt durch [ADR-0024](0024-leisure-diary-tab.md) (Reiter „Tagebuch“).

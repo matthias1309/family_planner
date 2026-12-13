@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class LeisureSection { IDEAS, CALENDAR }
+enum class LeisureSection { IDEAS, CALENDAR, DIARY }
 
 /** Gewählter Reiter in „Freizeit“; überlebt Unterseiten (ADR-0021 Nr. 2). */
 class LeisureSections {

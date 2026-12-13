@@ -18,6 +18,7 @@ data class KnownActivity(
     val emoji: String,
     val schedule: Schedule,
     val isParticipant: Boolean,
+    val isCompleted: Boolean = false,
 )
 
 /** Nur geplante Termine, auch ohne mich, damit „hinzugefügt“ erkannt wird. */

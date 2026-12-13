@@ -32,7 +32,8 @@ fun activity(
     time: LocalTime? = null,
     participantIds: List<String> = listOf("p-1", "c-1"),
     status: ActivityStatus = ActivityStatus.PLANNED,
-) = Activity(id, ideaId, "Kletterhalle", "🧗", Schedule(day, time, null, null), participantIds, status)
+    diaryEntryId: String? = null,
+) = Activity(id, ideaId, "Kletterhalle", "🧗", Schedule(day, time, null, null), participantIds, status, diaryEntryId)
 
 /** Merkt sich Aufrufe; [failure] lässt Schreibzugriffe scheitern, [listFailure] das Lesen. */
 class FakeActivityRepository(
@@ -42,6 +43,8 @@ class FakeActivityRepository(
     var listFailure: AppError? = null
     val calls = mutableListOf<String>()
     var savedDraft: ScheduleDraft? = null
+    var due: List<Activity> = emptyList()
+    var dueFailure: AppError? = null
 
     /** Hält den nächsten Ladevorgang an, bis das Tor geöffnet wird; er liefert den Stand von vor dem Warten. */
     var listGate: CompletableDeferred<Unit>? = null
@@ -51,6 +54,11 @@ class FakeActivityRepository(
         val seen = activities
         listGate?.also { listGate = null }?.await()
         return listFailure?.let { ApiResult.Failure(it) } ?: ApiResult.Success(seen)
+    }
+
+    override suspend fun due(): ApiResult<List<Activity>> {
+        calls += "due"
+        return dueFailure?.let { ApiResult.Failure(it) } ?: ApiResult.Success(due)
     }
 
     override suspend fun plan(
