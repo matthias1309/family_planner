@@ -61,8 +61,9 @@ und **mindestens 2 eingeplante Aktivitäten stattgefunden haben, bei denen alle 
   [ADR-0021](../02-architecture/adr/0021-leisure-main-area.md) (2026-12-12).
 - [ ] **Punkte an Aktivitäten:** Eltern schreiben evtl. einen Punktepreis an eine Idee, Kinder „kaufen“ sie frei
   (Variante A) — oder gar keine Kopplung? Eltern sind noch unsicher (2026-12-12). Entscheidung vor Phase 5.
-- [ ] **Speicherort Tagebuch-Fotos:** Wie Rezeptbilder als BLOB in SQLite (ADR-0020) oder als Dateien unter `./data`?
-  Fotos werden mehr als Rezeptbilder → ADR in Phase 3.
+- [x] **Speicherort Tagebuch-Fotos:** Dateien `data/leisure-photos/<photoId>.jpg`, Metadaten in SQLite, höchstens
+  20 Fotos je Eintrag; Fotos kommen als eigener Teil 3c nach dem Tagebuch ohne Fotos →
+  [ADR-0023](../02-architecture/adr/0023-diary-photo-storage.md) (2026-12-13).
 - [ ] **Wetter und Ausflugsziele:** Welcher Dienst (z. B. Open-Meteo, OpenStreetMap), welcher Standort wird übermittelt,
   ruft der Pi oder die App ab? Berührt ADR-0006/ADR-0012 → eigenes ADR in Phase 6.
 - [ ] **Kalender-Sync:** Später ggf. Abo-Feed (iCal) oder Zwei-Wege-Sync — bewusst offen.
@@ -114,8 +115,11 @@ Alle außer den fünf Familienmitgliedern (Freunde, Großeltern, Gäste, andere 
   Teilnehmenden. Dann entsteht ein Tagebucheintrag, und die 👍 der Idee werden zurückgesetzt — die Idee bleibt in der
   Liste, damit man sie wiederholen kann.
 - **Tagebuch:** Jeder Eintrag zeigt Idee, Datum, Teilnehmende, Bewertungen und Fotos. Jedes Mitglied gibt höchstens eine
-  Bewertung (😍/🙂/😐/👎) mit optionalem Satz (≤ 200 Zeichen) ab und kann sie ändern. Fotos fügen alle hinzu; löschen
-  kann ein Foto, wer es hochgeladen hat, und Eltern.
+  Bewertung (😍/🙂/😐/👎) mit optionalem Satz (≤ 200 Zeichen) ab und kann sie ändern — auch wer nicht dabei war. Fotos
+  fügen alle hinzu (höchstens 20 je Eintrag); löschen kann ein Foto, wer es hochgeladen hat, und Eltern.
+- **Tagebucheintrag:** übernimmt beim Erledigen Titel, Symbol und Datum der Aktivität. Wird die Idee später gelöscht,
+  bleibt der Eintrag (ohne „Nochmal machen“). Eltern können einen Eintrag löschen (samt Bewertungen und Fotos); der
+  Termin kann dann erneut als erledigt markiert werden, die zurückgesetzten 👍 kommen nicht zurück.
 - **Kalender:** Termine kommen aus zwei Quellen: eingeplante Aktivitäten (aus `leisure`) und freie Termine, die nur
   Eltern anlegen. Termine aus einer anderen Quelle werden im Kalender angezeigt, aber dort geändert, wo sie entstanden
   sind. Zeitzone `Europe/Berlin`.
@@ -262,6 +266,11 @@ Als Elternteil möchte ich eine stattgefundene Aktivität als erledigt markieren
   Then entsteht ein Tagebucheintrag, und die 👍 der Idee sind zurückgesetzt.
 - Given ein Termin in der Zukunft, When ich ihn als erledigt markieren will, Then wird das abgelehnt.
 - Given ein Termin ist schon erledigt, When ich ihn erneut markiere, Then entsteht kein zweiter Eintrag (409).
+- Given ein vergangener Termin ist noch nicht erledigt, When ich als Elternteil die offenen Termine ansehe, Then steht er
+  dort — auch wenn er Wochen zurückliegt (zum Nachtragen).
+- Given ein Tagebucheintrag, When ich als Elternteil ihn lösche, Then ist der Termin wieder offen; Kinder können keine
+  Einträge löschen.
+- Given ein erledigter Termin, When ich ihn verschieben oder absagen will, Then wird das abgelehnt (409).
 
 ##### REQ-LEIS-021 Aktivität bewerten
 Als Familienmitglied möchte ich eine stattgefundene Aktivität bewerten, damit wir wissen, was gut ankam.
@@ -269,15 +278,15 @@ Als Familienmitglied möchte ich eine stattgefundene Aktivität bewerten, damit 
 **Abnahmekriterien**
 - Given ein Tagebucheintrag, When ich 😍 mit „Nächstes Mal länger!“ vergebe, Then sehen alle meine Bewertung mit Namen.
 - Given ich habe schon bewertet, When ich erneut bewerte, Then ersetzt das meine Bewertung.
+- Given ich war nicht dabei, When ich bewerte, Then ist das erlaubt.
 
 ##### REQ-LEIS-022 Fotos zum Tagebuch hinzufügen
 Als Familienmitglied möchte ich Fotos zu einer Aktivität hinzufügen, damit wir uns erinnern.
 
 **Abnahmekriterien**
 - Given ein Tagebucheintrag, When ich Fotos aus Kamera oder Galerie wähle, Then werden sie in der App verkleinert,
-  hochgeladen und allen angezeigt (Vorgehen wie ADR-0020).
-- Given ein Eintrag hat die Höchstzahl an Fotos erreicht, When ich weitere hinzufügen will, Then wird das mit Hinweis
-  abgelehnt (Grenze in Phase 3 festlegen).
+  hochgeladen und allen angezeigt (Vorgehen wie ADR-0020, Speicherort ADR-0023).
+- Given ein Eintrag hat 20 Fotos, When ich weitere hinzufügen will, Then wird das mit Hinweis abgelehnt.
 - Given ein fremdes Foto, When ich als Kind löschen will, Then ist das nicht möglich; Eltern können es löschen.
 
 ##### REQ-LEIS-023 Tagebuch ansehen
@@ -285,7 +294,9 @@ Als Familienmitglied möchte ich alle gemeinsamen Aktivitäten durchblättern, d
 
 **Abnahmekriterien**
 - Given mehrere Einträge, When ich das Tagebuch öffne, Then sehe ich sie neueste zuerst mit Titelfoto, Datum und
-  Bewertungen.
+  Bewertungen (Titelfoto ab Teil 3c).
+- Given die Idee eines Eintrags wurde gelöscht, When ich den Eintrag öffne, Then sehe ich ihn weiter, aber ohne
+  „Nochmal machen“.
 - Given ein Eintrag, When ich „Nochmal machen“ antippe, Then gelange ich zur Idee und kann 👍 geben bzw. (als
   Elternteil) neu einplanen.
 
@@ -340,8 +351,8 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
   kennt nur „Termin mit Quelle und Rücksprung-Ziel“ → [ADR-0022](../02-architecture/adr/0022-calendar-module-entry-sources.md).
 - Freigabe und Ablehnung mit Begründung nach dem Muster von Aufgaben-Abnahme und Belohnungs-Einlösung.
 - Hinweise per Hintergrund-Abgleich (ADR-0013), Basislinie ohne Altmeldungen.
-- Tagebuch-Fotos: Download/Verkleinern in der App wie Rezeptbilder (ADR-0020); Speicherort per ADR in Phase 3, weil die
-  Datenmenge über die Jahre deutlich größer wird als bei Rezeptbildern.
+- Tagebuch-Fotos: Verkleinern in der App wie Rezeptbilder (ADR-0020), aber als Dateien neben der Datenbank statt als BLOB,
+  weil die Datenmenge über die Jahre deutlich größer wird ([ADR-0023](../02-architecture/adr/0023-diary-photo-storage.md)).
 - Navigation: fünfter Hauptbereich „Freizeit“, Kalender darin (ADR-0021, ergänzt ADR-0014).
 - Datum/Zeit: `java.time` mit `Europe/Berlin`; ganztägige und mehrtägige Termine als Datumswerte, Uhrzeit optional.
 - Wetter/Ausflugsziele: Backend lädt bisher keine externen Inhalte (ADR-0012); Lösung per ADR in Phase 6.
@@ -373,7 +384,7 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 |---|-------|-------------|--------|----------|---------|----------|
 | 1 | Ideen & Mitreden | Ideen anlegen, Freigabe, bearbeiten/löschen, Liste mit 👍, Hinweise (REQ-LEIS-001–006), Navigations-ADR — aufgeteilt in 1a Backend/API und 1b App | complete | - | - | 1a umgesetzt: `.claude/PRPs/plans/completed/freizeit-ideen-backend.plan.md`, Bericht `.claude/PRPs/reports/freizeit-ideen-backend-report.md`; 1b umgesetzt: `.claude/PRPs/plans/completed/freizeit-ideen-app.plan.md`, Bericht `.claude/PRPs/reports/freizeit-ideen-app-report.md` (abgenommen 2026-12-12); ADR-0021 (Navigation) |
 | 2 | Kalender & Einplanen | Modul `calendar`, freie Termine, Termine aus `leisure` über Ereignisse, Einplanen/Ändern/Absagen, Offline, „Als Nächstes“ (REQ-LEIS-010/011, REQ-CAL-001–005), ADR Terminquellen — aufgeteilt in 2a Backend/API und 2b App | complete | - | 1 | 2a umgesetzt: `.claude/PRPs/plans/completed/kalender-einplanen-backend.plan.md`, Bericht `.claude/PRPs/reports/kalender-einplanen-backend-report.md`; [ADR-0022](../02-architecture/adr/0022-calendar-module-entry-sources.md) (Terminquellen); 2b umgesetzt: `.claude/PRPs/plans/completed/kalender-einplanen-app.plan.md`, Bericht `.claude/PRPs/reports/kalender-einplanen-app-report.md`; Geräte-Abnahme 2026-12-13 |
-| 3 | Tagebuch | Erledigt markieren, Bewerten, Tagebuch ansehen, Fotos (REQ-LEIS-020–023), ADR Foto-Speicher — aufgeteilt in 3a Backend/API und 3b App | pending | with 4 | 2 | - |
+| 3 | Tagebuch | Erledigt markieren, Bewerten, Tagebuch ansehen, Fotos (REQ-LEIS-020–023), ADR Foto-Speicher — aufgeteilt in 3a Backend/API, 3b App (beide ohne Fotos) und 3c Fotos (Backend + App) | in-progress | with 4 | 2 | 3a geplant: `.claude/PRPs/plans/tagebuch-backend.plan.md`; [ADR-0023](../02-architecture/adr/0023-diary-photo-storage.md) (Foto-Speicher) |
 | 4 | Testbetrieb | 6 Wochen Echtbetrieb, Messung der Hypothese | pending | with 3 | 2 | kein Plan (kein Code) |
 | 5 | Punkte an Aktivitäten | Variante A oder Verzicht — erst nach Entscheidung der Eltern; Kopplung an `gamification` über `core` | pending | with 6 | 4 | - |
 | 6 | Wetter & Ausflugsziele | Wetter-Hinweis, Vorschläge nach Wetter, Ausflugsziele in der Nähe; ADR externe Dienste | pending | with 5 | 3 | - |
@@ -395,7 +406,8 @@ neu sind Datums-/Zeitlogik für Termine und die Kalenderansicht.
 
 **Phase 3: Tagebuch**
 - **Goal**: Gemeinsames Erleben wird festgehalten und messbar.
-- **Scope**: Erledigt mit Teilnehmenden, 👍-Zurücksetzen, Bewertungen, Tagebuchansicht, Fotos.
+- **Scope**: Erledigt mit Teilnehmenden, 👍-Zurücksetzen, Bewertungen, Tagebuchansicht (3a Backend/API, 3b App);
+  Fotos als eigener Teil 3c (Backend + App) nach ADR-0023.
 - **Success signal**: Nach einem echten Ausflug haben alle bewertet und Fotos hochgeladen.
 
 **Phase 4: Testbetrieb**
@@ -445,6 +457,10 @@ Aktivitäten trägt ein Elternteil nach. Phasen 5 und 6 sind voneinander unabhä
 | Einplanen in der Vergangenheit (2026-12-12) | Erlaubt | Nur heute/Zukunft | Frühere Aktivitäten nachtragen (Phase 3/4); Aussage Eltern |
 | Mehrere Termine je Idee (2026-12-12) | Beliebig viele kommende Termine | Höchstens einer offen | Aussage Eltern |
 | Freier Termin (2026-12-12) | Titel, Datum/Uhrzeit, Symbol optional (📅), Teilnehmende (Standard alle), Notiz optional | Nur Titel + Symbol | Aussage Eltern |
+| Tagebuch-Fotos (2026-12-13) | Eigener Teil 3c, Dateien unter `data/leisure-photos/`, höchstens 20 je Eintrag | Gleich in 3a/3b; BLOB in SQLite (ADR-0020); 10 oder 30 Fotos | MVP ohne Fotos; Fotos wachsen jährlich und blähen sonst DB und Migrations-Kopien auf (ADR-0023); Aussage Eltern |
+| Wer bewertet (2026-12-13) | Alle Mitglieder, auch wer nicht dabei war | Nur Teilnehmende | Fachliche Regel des PRD; „will nicht nochmal“ ist auch eine Rückmeldung |
+| Idee gelöscht (2026-12-13) | Tagebucheintrag bleibt (Titel/Symbol/Datum kopiert), ohne „Nochmal machen“ | Idee mit Eintrag nicht löschbar; Eintrag mitlöschen | Erinnerungen verschwinden nicht, wenn ein Kind seine Ideen aufräumt |
+| Erledigt zurücknehmen (2026-12-13) | Eltern löschen den Tagebucheintrag, der Termin ist wieder offen | Kein Löschen | Falsch markierte Termine korrigierbar; 👍 bleiben zurückgesetzt |
 | Hypothese (2026-12-12) | 6 Wochen, jedes Kind ≥ 1 Idee, ≥ 2 Aktivitäten mit allen | 4 Wochen | Freizeitaktivitäten sind seltener als Mahlzeiten |
 
 ---
