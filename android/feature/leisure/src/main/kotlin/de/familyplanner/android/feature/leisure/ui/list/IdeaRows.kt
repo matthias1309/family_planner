@@ -92,7 +92,8 @@ fun ApprovedIdeaRow(
             Text(stringResource(R.string.leisure_next_date, formatSchedule(it.schedule)), style = MaterialTheme.typography.bodySmall)
         }
         if (idea.voterIds.isNotEmpty()) {
-            Text(memberNames(idea.voterIds, names), style = MaterialTheme.typography.bodySmall)
+            val voters = stringResource(R.string.leisure_voters, memberNames(idea.voterIds, names))
+            Text(voters, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -1,6 +1,7 @@
 package de.familyplanner.android.feature.leisure.ui
 
 import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,18 +13,34 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import de.familyplanner.android.core.data.AppError
+import de.familyplanner.android.core.testing.InMemorySessionStore
+import de.familyplanner.android.core.testing.MainDispatcherRule
 import de.familyplanner.android.core.ui.schedule.ScheduleDraft
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.leisure.LeisureSection
 import de.familyplanner.android.feature.leisure.domain.IdeaBoard
 import de.familyplanner.android.feature.leisure.domain.IdeaDetail
+import de.familyplanner.android.feature.leisure.domain.LoadIdeaUseCase
+import de.familyplanner.android.feature.leisure.domain.activity.ActivityActions
+import de.familyplanner.android.feature.leisure.domain.activity.PlanActivityUseCase
+import de.familyplanner.android.feature.leisure.domain.activity.RescheduleActivityUseCase
+import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
+import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
+import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
+import de.familyplanner.android.feature.leisure.fakes.FakeIdeaRepository
+import de.familyplanner.android.feature.leisure.fakes.FakeMemberDirectory
+import de.familyplanner.android.feature.leisure.fakes.InMemoryActivityNoticeStore
 import de.familyplanner.android.feature.leisure.fakes.activity
+import de.familyplanner.android.feature.leisure.fakes.clock
 import de.familyplanner.android.feature.leisure.fakes.idea
 import de.familyplanner.android.feature.leisure.fakes.memberNames
 import de.familyplanner.android.feature.leisure.fakes.nextWeek
+import de.familyplanner.android.feature.leisure.fakes.parentSession
+import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditArgs
 import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditEvent
 import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditScreen
 import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditUiState
+import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditViewModel
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailEvent
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailScreen
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailUiState
@@ -43,6 +60,9 @@ import kotlin.test.assertEquals
 class ActivityScreensTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private val climbing = idea("i-1")
     private val planned = activity("x", time = LocalTime.of(14, 0), participantIds = memberNames.keys.toList())
@@ -68,7 +88,7 @@ class ActivityScreensTest {
     fun `REQ-LEIS-010 parents plan and move dates`() {
         showDetail(isParent = true)
 
-        compose.onNodeWithText("Sa. 19.12. 14:00 · Alle").assertIsDisplayed()
+        compose.onNodeWithText("Sa. 19.12. 14:00 · Dabei: Alle").assertIsDisplayed()
         tap("Verschieben")
         tap("Einplanen")
         tap("Absagen")
@@ -98,7 +118,7 @@ class ActivityScreensTest {
     fun `REQ-LEIS-004 children see dates without buttons`() {
         showDetail(isParent = false)
 
-        compose.onNodeWithText("Sa. 19.12. 14:00 · Alle").assertIsDisplayed()
+        compose.onNodeWithText("Sa. 19.12. 14:00 · Dabei: Alle").assertIsDisplayed()
         listOf("Einplanen", "Verschieben", "Absagen").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
     }
 
@@ -158,5 +178,37 @@ class ActivityScreensTest {
 
         compose.onNodeWithText("Termine konnten nicht geladen werden.").assertIsDisplayed()
         compose.onAllNodesWithText("Einplanen").assertCountEquals(0)
+    }
+
+    @Test
+    fun `REQ-LEIS-011 tapping a chip off and saving sends the remaining participants`() {
+        val activities = FakeActivityRepository(listOf(activity("x", participantIds = listOf("p-1", "c-1"))))
+        val members = FakeMemberDirectory()
+        val sync =
+            SyncActivityNoticesUseCase(
+                InMemorySessionStore(parentSession),
+                activities,
+                InMemoryActivityNoticeStore(),
+                FakeActivityNotifier(),
+                clock,
+            )
+        val viewModel =
+            ActivityEditViewModel(
+                ActivityEditArgs("i-1", "x"),
+                LoadIdeaUseCase(FakeIdeaRepository(listOf(climbing)), members, activities),
+                members,
+                ActivityActions(PlanActivityUseCase(activities, sync), RescheduleActivityUseCase(activities, sync)),
+                clock,
+            )
+        compose.setContent {
+            val state by viewModel.state.collectAsState()
+            FamilyPlannerTheme { ActivityEditScreen(state, viewModel::onEvent, {}) }
+        }
+
+        tap("Ben")
+        tap("Speichern")
+        compose.waitForIdle()
+
+        assertEquals(listOf("p-1"), activities.savedDraft?.participantIds)
     }
 }

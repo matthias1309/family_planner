@@ -56,12 +56,11 @@ fun ActivitySection(
 private fun participants(
     activity: Activity,
     names: Map<String, String>,
-): String =
-    if (names.isNotEmpty() && activity.participantIds.containsAll(names.keys)) {
-        stringResource(R.string.leisure_everyone)
-    } else {
-        memberNames(activity.participantIds, names)
-    }
+): String {
+    val isEveryone = names.isNotEmpty() && activity.participantIds.containsAll(names.keys)
+    val who = if (isEveryone) stringResource(R.string.leisure_everyone) else memberNames(activity.participantIds, names)
+    return stringResource(R.string.leisure_participants, who)
+}
 
 @Composable
 fun CancelActivityDialog(

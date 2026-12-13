@@ -75,7 +75,7 @@ class IdeaScreensTest {
 
         assertTrue(top("Schwimmbad") < top("Eis"))
         assertTrue(top("Eis") < top("Kino"))
-        compose.onNodeWithText("Anna, Lea, Ben").assertIsDisplayed()
+        compose.onNodeWithText("👍 Anna, Lea, Ben").assertIsDisplayed()
     }
 
     @Test
@@ -172,6 +172,13 @@ class IdeaScreensTest {
         compose.onNodeWithText("Ändern").assertDoesNotExist()
 
         assertEquals(listOf<IdeaDetailEvent>(IdeaDetailEvent.ToggleVote), detailEvents)
+    }
+
+    @Test
+    fun `REQ-LEIS-005 the detail page marks the names as thumbs up`() {
+        showDetail(detailState(swim, "p-1", isParent = true))
+
+        compose.onNodeWithText("👍 Anna, Lea, Ben").assertIsDisplayed()
     }
 
     @Test

@@ -101,7 +101,9 @@ private fun IdeaInfo(detail: IdeaDetail) {
     if (attributes.isNotEmpty()) Text(attributes.joinToString(" · "))
     idea.note?.let { Text(it) }
     idea.link?.let { IdeaLink(it) }
-    if (idea.voterIds.isNotEmpty()) Text(memberNames(idea.voterIds, detail.names))
+    if (idea.voterIds.isNotEmpty()) {
+        Text(stringResource(R.string.leisure_voters, memberNames(idea.voterIds, detail.names)))
+    }
 }
 
 @Composable
