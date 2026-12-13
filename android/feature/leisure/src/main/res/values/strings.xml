@@ -92,4 +92,26 @@
     <string name="leisure_activity_rescheduled">Verschoben: %1$s</string>
     <string name="leisure_activity_cancelled">Abgesagt: %1$s</string>
     <string name="leisure_activity_removed">Du bist nicht mehr dabei: %1$s</string>
+
+    <string name="leisure_activity_completed">✓ Erledigt</string>
+    <string name="leisure_tab_diary">Tagebuch</string>
+    <string name="leisure_diary_due">Zum Abhaken</string>
+    <string name="leisure_diary_complete">Erledigt</string>
+    <string name="leisure_diary_complete_title">%1$s erledigt?</string>
+    <string name="leisure_diary_who">Wer war dabei?</string>
+    <string name="leisure_diary_due_failed">Offene Termine konnten nicht geladen werden.</string>
+    <string name="leisure_diary_empty">Noch nichts im Tagebuch — erledigte Aktivitäten erscheinen hier.</string>
+    <string name="leisure_diary_unrated">Noch keine Bewertung</string>
+    <string name="leisure_diary_ratings">Bewertungen</string>
+    <string name="leisure_diary_own_rating">Deine Bewertung</string>
+    <string name="leisure_diary_sentence">Ein Satz dazu (optional)</string>
+    <string name="leisure_diary_mood_loved">super</string>
+    <string name="leisure_diary_mood_liked">gut</string>
+    <string name="leisure_diary_mood_okay">geht so</string>
+    <string name="leisure_diary_mood_disliked">nicht gut</string>
+    <string name="leisure_diary_repeat">Nochmal machen</string>
+    <string name="leisure_diary_delete">Eintrag löschen</string>
+    <string name="leisure_diary_delete_title">Eintrag löschen?</string>
+    <string name="leisure_diary_delete_text">Bewertungen gehen verloren. Der Termin ist danach wieder offen.</string>
+    <string name="leisure_diary_gone">Diesen Eintrag gibt es nicht mehr.</string>
 </resources>

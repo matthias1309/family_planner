@@ -57,6 +57,8 @@ private object EmptyActivityRepository : ActivityRepository {
 
     override suspend fun list() = ApiResult.Success(emptyList<Activity>())
 
+    override suspend fun due() = missing
+
     override suspend fun plan(
         ideaId: String,
         draft: ScheduleDraft,

@@ -3,11 +3,12 @@
 ## Abgedeckte Anforderungen
 
 REQ-LEIS-001 bis -006 (Phase 1a Backend/API, Phase 1b App), REQ-LEIS-010 und -011 (Phase 2a Backend/API, Phase 2b App),
-REQ-LEIS-020, -021 und -023 (Phase 3a Backend/API, ohne Fotos) — siehe
+REQ-LEIS-020, -021 und -023 (Phase 3a Backend/API, Phase 3b App, ohne Fotos) — siehe
 [leisure.prd.md](../01-requirements/leisure.prd.md). Konventionen: Backend-Module
 [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md), App
 [ADR-0009](../02-architecture/adr/0009-android-app-architecture.md), Navigation
-[ADR-0021](../02-architecture/adr/0021-leisure-main-area.md).
+[ADR-0021](../02-architecture/adr/0021-leisure-main-area.md) und
+[ADR-0024](../02-architecture/adr/0024-leisure-diary-tab.md).
 
 ## Domänenmodell & Regeln
 
@@ -90,13 +91,8 @@ Ein `DiaryEntry` ist ein stattgefundener Termin: `activityId?`, `ideaId?`, Titel
 Rechte und Prüfreihenfolge wie oben: Rolle (`403`), Eingabe (`400`), Existenz (`404`), Zustand (`409`). Fotos folgen in
 Teil 3c ([ADR-0023](../02-architecture/adr/0023-diary-photo-storage.md)).
 
-Für die App (3b): Ein erledigter Termin, dessen letzter Tag nicht vorbei ist, steht weiter in `GET /activities`; die
-App muss ihn an `diaryEntryId` erkennen und darf Verschieben/Absagen nicht anbieten.
-
-Offen für 3b: Wird die Idee gelöscht, bevor der letzte Tag eines erledigten Termins vorbei ist, fehlt der Termin in der
-Liste, und `ActivityNoticeRules` meldet den Teilnehmenden „abgesagt“. Die App muss erledigte Termine aus dieser Meldung
-ausnehmen. Sieht sie `diaryEntryId` vor dem Löschen nicht mehr, hilft ein Abgleich mit `GET /diary` (Eintrag mit
-`activityId = null`, gleicher Titel und Termin).
+Für die App: Ein erledigter Termin, dessen letzter Tag nicht vorbei ist, steht weiter in `GET /activities`; die App
+erkennt ihn an `diaryEntryId` (siehe „Tagebuch (Phase 3b)“).
 
 ## Schnittstellen
 
@@ -124,7 +120,8 @@ Auswahlfelder); `leisure_diary_entries`, `leisure_diary_participants`, `leisure_
 
 ## App (`feature:leisure`)
 
-Hauptbereich „Freizeit“ (ADR-0021) mit dem Umschalter *Ideen | Kalender* (gewählter Reiter in `LeisureSections`):
+Hauptbereich „Freizeit“ (ADR-0021) mit dem Umschalter *Ideen | Kalender | Tagebuch* (ADR-0024, gewählter Reiter in
+`LeisureSections`):
 Ideenliste, Detailseite (Ändern, Löschen, Link, Freigabe, 👍, Termine), Formular und „Einplanen“. Das Modul kennt kein anderes Feature-Modul; Namen zu `authorId`/`voterIds` kommen aus `GET /api/v1/members`
 (unbekannt: „Jemand“). Ideen sind nur online lesbar, ohne Offline-Cache.
 
@@ -151,6 +148,20 @@ Ideenliste, Detailseite (Ändern, Löschen, Link, Freigabe, 👍, Termine), Form
 | Bekannte Grenze | Wird ein Termin in die Vergangenheit verschoben, verschwindet er aus der Liste und wird als abgesagt gemeldet |
 | Benachrichtigung | Kanal `leisure`, IDs ab `500000`; Tippen öffnet „Freizeit“ mit Reiter *Kalender* |
 
+### Tagebuch (Phase 3b)
+
+| Thema | Regel |
+|---|---|
+| Reiter | *Tagebuch*, für alle Rollen; nur online, ohne Offline-Cache, Hinweise oder Zahl an der Leiste |
+| Zum Abhaken | nur Eltern: oben alle offenen Termine aus `GET …/activities/due`. Scheitert nur dieser Abruf, erscheint das Tagebuch trotzdem mit einer Meldung. Kinder rufen ihn nicht auf |
+| Erledigen | Dialog, Teilnehmende mit den Eingeplanten vorbelegt (gelöschte Mitglieder fallen weg), „Alle“; mindestens eine Person. Danach bleibt man in der Liste, die neu lädt. `409`/`404` → Meldung und Neuladen |
+| Liste | Reihenfolge des Servers (neueste zuerst), Datum und Bewertungsübersicht („😍 2  🙂 1“) |
+| Eintrag | Teilnehmende, Bewertungen mit Namen, eigene Bewertung (vier Stimmungen, Satz ≤ 200). Ein Neuladen überschreibt keine ungespeicherte Eingabe |
+| Nochmal machen | öffnet die Idee; nur mit `ideaId` |
+| Löschen | nur Eltern, mit Rückfrage |
+| Erledigte Termine an der Idee | „✓ Erledigt“, ohne Verschieben/Absagen; in der Ideenliste kein „nächster Termin“ |
+| Keine „abgesagt“-Meldung | Der Abgleich-Stand merkt sich `isCompleted` je Termin (auch beim Erledigen auf diesem Gerät); ein verschwundener erledigter Termin wird nicht gemeldet. Verschwindet ein nicht als erledigt bekannter Termin, liest der Abgleich `GET /diary` und nimmt Termine mit passendem Eintrag aus (`activityId = null`, gleicher Titel, Symbol und Termin). Scheitert der Abruf, bleibt der Stand unverändert und der nächste Lauf versucht es erneut |
+
 ## Tests
 
 Unit: `IdeaTest`, `IdeaServiceTest`, `IdeaReviewServiceTest`, `IdeaVoteServiceTest`. Integration: `ExposedIdeaRepositoryTest`,
@@ -163,4 +174,5 @@ App: `ValidationTest`, `IdeaRulesTest`, `UseCasesTest`, `IdeaNoticeRulesTest`, `
 `IdeaScreensTest`, `RejectIdeaDialogTest`, `LeisureModuleTest` sowie `AppNavHostTest`; zu den Terminen
 `ActivityRulesTest`, `ActivityUseCasesTest`, `ActivityNoticeRulesTest`, `SyncActivityNoticesUseCaseTest`,
 `RemoteActivityRepositoryTest`, `DataStoreActivityNoticeStoreTest`, `AndroidActivityNotifierTest`,
-`ActivityEditViewModelTest`, `ActivityScreensTest`.
+`ActivityEditViewModelTest`, `ActivityScreensTest`; zum Tagebuch `DiaryRulesTest`, `DiaryUseCasesTest`,
+`RemoteDiaryRepositoryTest`, `DiaryViewModelsTest`, `DiaryScreensTest`.

@@ -10,6 +10,7 @@ import de.familyplanner.android.feature.leisure.domain.activity.notice.ActivityS
 import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
+import de.familyplanner.android.feature.leisure.fakes.FakeDiaryRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeIdeaRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeMemberDirectory
 import de.familyplanner.android.feature.leisure.fakes.InMemoryActivityNoticeStore
@@ -29,7 +30,14 @@ class ActivityUseCasesTest {
     private val repository = FakeActivityRepository()
     private val store = InMemoryActivityNoticeStore("p-1" to ActivitySnapshot(emptyMap()))
     private val sync =
-        SyncActivityNoticesUseCase(InMemorySessionStore(parentSession), repository, store, FakeActivityNotifier(), clock)
+        SyncActivityNoticesUseCase(
+            InMemorySessionStore(parentSession),
+            repository,
+            store,
+            FakeActivityNotifier(),
+            FakeDiaryRepository(),
+            clock,
+        )
     private val draft = ScheduleDraft(nextWeek, hasStartTime = true, participantIds = listOf("p-1"))
 
     private fun known() =

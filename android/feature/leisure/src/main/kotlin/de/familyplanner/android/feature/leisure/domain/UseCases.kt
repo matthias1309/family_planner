@@ -10,7 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 // Ohne Mitgliederliste fehlen nur die Namen (Fallback im UI).
-private suspend fun MemberDirectory.namesOrEmpty(): Map<String, String> = (names() as? ApiResult.Success)?.data.orEmpty()
+internal suspend fun MemberDirectory.namesOrEmpty(): Map<String, String> = (names() as? ApiResult.Success)?.data.orEmpty()
 
 // Ohne Aktivitäten fehlen nur die Termine; die Ideen bleiben nutzbar.
 private suspend fun ActivityRepository.listOrEmpty(): List<Activity> = (list() as? ApiResult.Success)?.data.orEmpty()

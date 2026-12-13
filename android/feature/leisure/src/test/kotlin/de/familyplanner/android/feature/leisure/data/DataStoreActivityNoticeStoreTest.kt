@@ -68,4 +68,30 @@ class DataStoreActivityNoticeStoreTest {
             file.writeText("""{"version":99,"memberId":"p-1"}""")
             assertNull(newStore().read("p-1"))
         }
+
+    @Test
+    fun `REQ-LEIS-011 a store file without isCompleted is still read`() =
+        runBlocking {
+            val old = """{"title":"Zoo","emoji":"🦁","startDate":"$nextWeek","isParticipant":true}"""
+            file.writeText("""{"version":1,"memberId":"p-1","activities":{"x":$old}}""")
+
+            assertEquals(
+                false,
+                newStore()
+                    .read("p-1")
+                    ?.activities
+                    ?.get("x")
+                    ?.isCompleted,
+            )
+        }
+
+    @Test
+    fun `REQ-LEIS-020 the completed flag survives a restart`() =
+        runBlocking {
+            val completed = ActivitySnapshot(snapshot.activities.mapValues { it.value.copy(isCompleted = true) })
+            newStore().write("p-1", completed)
+            closeStores()
+
+            assertEquals(completed, newStore().read("p-1"))
+        }
 }

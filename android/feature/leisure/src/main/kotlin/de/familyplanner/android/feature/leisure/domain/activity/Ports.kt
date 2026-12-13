@@ -9,6 +9,9 @@ interface ActivityRepository {
     /** Termine mit letztem Tag ab heute, auch abgesagte. */
     suspend fun list(): ApiResult<List<Activity>>
 
+    /** Fällige, noch nicht erledigte Termine; nur für Eltern (REQ-LEIS-020). */
+    suspend fun due(): ApiResult<List<Activity>>
+
     suspend fun plan(
         ideaId: String,
         draft: ScheduleDraft,

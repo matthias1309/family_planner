@@ -31,8 +31,10 @@ fun ActivitySection(
         Text(stringResource(R.string.leisure_dates), style = MaterialTheme.typography.titleMedium)
     }
     detail.activities.forEach { activity ->
-        Text("${formatSchedule(activity.schedule)} · ${participants(activity, detail.names)}")
-        if (state.isParent) {
+        val completed = if (activity.isCompleted) " · ${stringResource(R.string.leisure_activity_completed)}" else ""
+        Text("${formatSchedule(activity.schedule)} · ${participants(activity, detail.names)}$completed")
+        // Erledigte Termine lehnt der Server für Verschieben und Absagen ab (REQ-LEIS-020).
+        if (state.isParent && !activity.isCompleted) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onPlan(activity.id) }, enabled = !state.isBusy) {
                     Text(stringResource(R.string.leisure_reschedule))

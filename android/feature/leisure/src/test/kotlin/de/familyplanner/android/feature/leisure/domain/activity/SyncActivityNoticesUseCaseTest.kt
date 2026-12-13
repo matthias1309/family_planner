@@ -9,9 +9,11 @@ import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActiv
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaSyncOutcome
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
+import de.familyplanner.android.feature.leisure.fakes.FakeDiaryRepository
 import de.familyplanner.android.feature.leisure.fakes.InMemoryActivityNoticeStore
 import de.familyplanner.android.feature.leisure.fakes.activity
 import de.familyplanner.android.feature.leisure.fakes.clock
+import de.familyplanner.android.feature.leisure.fakes.diaryEntry
 import de.familyplanner.android.feature.leisure.fakes.nextWeek
 import de.familyplanner.android.feature.leisure.fakes.parentSession
 import kotlinx.coroutines.CompletableDeferred
@@ -28,7 +30,8 @@ class SyncActivityNoticesUseCaseTest {
     private val store = InMemoryActivityNoticeStore()
     private val notifier = FakeActivityNotifier()
     private val sessions = InMemorySessionStore(parentSession)
-    private val sync = SyncActivityNoticesUseCase(sessions, repository, store, notifier, clock)
+    private val diary = FakeDiaryRepository()
+    private val sync = SyncActivityNoticesUseCase(sessions, repository, store, notifier, diary, clock)
 
     private val draft = ScheduleDraft(nextWeek, participantIds = listOf("p-1"))
 
@@ -128,5 +131,76 @@ class SyncActivityNoticesUseCaseTest {
                     ?.activities
                     ?.get("new"),
             )
+        }
+
+    // Der Termin „x“ (nächste Woche) verschwindet: erledigt und die Idee danach gelöscht, oder abgesagt.
+    private suspend fun vanishX() {
+        sync()
+        repository.activities = emptyList()
+    }
+
+    @Test
+    fun `REQ-LEIS-020 the diary is only read when a date vanished`() =
+        runTest {
+            sync()
+            sync()
+            assertEquals(emptyList(), diary.calls)
+
+            repository.activities = emptyList()
+            sync()
+
+            assertEquals(listOf("list"), diary.calls)
+            assertEquals(listOf(ActivityNoticeKind.CANCELLED), kinds())
+        }
+
+    @Test
+    fun `REQ-LEIS-020 a date with a diary entry of a deleted idea is not reported`() =
+        runTest {
+            vanishX()
+            diary.entries = listOf(diaryEntry("d", day = nextWeek, activityId = null, ideaId = null))
+
+            assertEquals(IdeaSyncOutcome.SYNCED, sync())
+
+            assertEquals(emptyList(), kinds())
+        }
+
+    @Test
+    fun `REQ-LEIS-020 an unreadable diary postpones the run`() =
+        runTest {
+            vanishX()
+            val before = store.stored
+            diary.listFailure = AppError.Network
+
+            assertEquals(IdeaSyncOutcome.UNREACHABLE, sync())
+            assertEquals(before, store.stored)
+            assertEquals(emptyList(), kinds())
+
+            diary.listFailure = null
+            diary.entries = listOf(diaryEntry("d", day = nextWeek, activityId = null, ideaId = null))
+            assertEquals(IdeaSyncOutcome.SYNCED, sync())
+            assertEquals(emptyList(), kinds())
+        }
+
+    @Test
+    fun `REQ-LEIS-020 a rejected token while reading the diary signs out`() =
+        runTest {
+            vanishX()
+            diary.listFailure = AppError.Unauthorized
+
+            assertEquals(IdeaSyncOutcome.SIGNED_OUT, sync())
+            assertNull(store.stored)
+        }
+
+    @Test
+    fun `REQ-LEIS-020 a date completed on this device is remembered`() =
+        runTest {
+            sync()
+
+            sync.recordCompleted("x")
+            repository.activities = emptyList()
+            sync()
+
+            assertEquals(emptyList(), kinds())
+            assertEquals(emptyList(), diary.calls)
         }
 }

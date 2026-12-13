@@ -13,6 +13,7 @@ import de.familyplanner.android.feature.leisure.domain.activity.RescheduleActivi
 import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
+import de.familyplanner.android.feature.leisure.fakes.FakeDiaryRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeIdeaRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeMemberDirectory
 import de.familyplanner.android.feature.leisure.fakes.InMemoryActivityNoticeStore
@@ -47,6 +48,7 @@ class ActivityEditViewModelTest {
             activities,
             InMemoryActivityNoticeStore(),
             FakeActivityNotifier(),
+            FakeDiaryRepository(),
             clock,
         )
 

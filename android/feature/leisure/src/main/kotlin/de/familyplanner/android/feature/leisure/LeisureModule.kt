@@ -9,6 +9,7 @@ import de.familyplanner.android.feature.leisure.data.DataStoreActivityNoticeStor
 import de.familyplanner.android.feature.leisure.data.DataStoreIdeaNoticeStore
 import de.familyplanner.android.feature.leisure.data.IdeaNoticeStoreSerializer
 import de.familyplanner.android.feature.leisure.data.RemoteActivityRepository
+import de.familyplanner.android.feature.leisure.data.RemoteDiaryRepository
 import de.familyplanner.android.feature.leisure.data.RemoteIdeaRepository
 import de.familyplanner.android.feature.leisure.data.RemoteMemberDirectory
 import de.familyplanner.android.feature.leisure.data.WorkManagerLeisureSync
@@ -31,11 +32,19 @@ import de.familyplanner.android.feature.leisure.domain.activity.CancelActivityUs
 import de.familyplanner.android.feature.leisure.domain.activity.PlanActivityUseCase
 import de.familyplanner.android.feature.leisure.domain.activity.RescheduleActivityUseCase
 import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActivityNoticesUseCase
+import de.familyplanner.android.feature.leisure.domain.diary.CompleteActivityUseCase
+import de.familyplanner.android.feature.leisure.domain.diary.DeleteDiaryEntryUseCase
+import de.familyplanner.android.feature.leisure.domain.diary.DiaryRepository
+import de.familyplanner.android.feature.leisure.domain.diary.LoadDiaryEntryUseCase
+import de.familyplanner.android.feature.leisure.domain.diary.LoadDiaryUseCase
+import de.familyplanner.android.feature.leisure.domain.diary.RateDiaryEntryUseCase
 import de.familyplanner.android.feature.leisure.domain.notice.SyncIdeaNoticesUseCase
 import de.familyplanner.android.feature.leisure.ui.PendingIdeasBadge
 import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditViewModel
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaActions
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailViewModel
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryEntryViewModel
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryViewModel
 import de.familyplanner.android.feature.leisure.ui.edit.IdeaEditViewModel
 import de.familyplanner.android.feature.leisure.ui.list.IdeaListViewModel
 import de.familyplanner.api.client.LeisureApi
@@ -64,6 +73,7 @@ val leisureModule =
         }
         single<IdeaNotifier> { AndroidIdeaNotifier(androidContext()) }
         single<ActivityRepository> { RemoteActivityRepository(get(), get()) }
+        single<DiaryRepository> { RemoteDiaryRepository(get(), get()) }
         single<ActivityNoticeStore> {
             DataStoreActivityNoticeStore(
                 DataStoreFactory.create(
@@ -73,7 +83,7 @@ val leisureModule =
             )
         }
         single<ActivityNotifier> { AndroidActivityNotifier(androidContext()) }
-        single { SyncActivityNoticesUseCase(get(), get(), get(), get()) }
+        single { SyncActivityNoticesUseCase(get(), get(), get(), get(), get()) }
         single { LeisureSections() }
         single<LeisureSync> { WorkManagerLeisureSync(androidContext()) }
         // single wegen des Mutex gegen doppelte Meldungen
@@ -83,6 +93,11 @@ val leisureModule =
 
         factory { LoadIdeaBoardUseCase(get(), get(), get()) }
         factory { LoadIdeaUseCase(get(), get(), get()) }
+        factory { LoadDiaryUseCase(get(), get(), get()) }
+        factory { LoadDiaryEntryUseCase(get(), get()) }
+        factory { CompleteActivityUseCase(get(), get()) }
+        factory { RateDiaryEntryUseCase(get()) }
+        factory { DeleteDiaryEntryUseCase(get()) }
         factory { PlanActivityUseCase(get(), get()) }
         factory { RescheduleActivityUseCase(get(), get()) }
         factory { CancelActivityUseCase(get(), get()) }
@@ -93,6 +108,8 @@ val leisureModule =
         factory { VoteIdeaUseCase(get()) }
         factory { IdeaActions(get(), get(), get(), get()) }
         viewModel { IdeaListViewModel(get(), get(), get(), get()) }
+        viewModel { DiaryViewModel(get(), get(), get()) }
+        viewModel { params -> DiaryEntryViewModel(params.get(), get(), get(), get(), get()) }
         viewModel { params -> IdeaDetailViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> IdeaEditViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> ActivityEditViewModel(params.get(), get(), get(), get()) }

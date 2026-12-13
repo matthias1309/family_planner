@@ -17,6 +17,9 @@ class RemoteActivityRepository(
     override suspend fun list(): ApiResult<List<Activity>> =
         apiCall(json, { api.listActivities() }) { response -> response.data?.mapAllOrNull { it.toDomain() } }
 
+    override suspend fun due(): ApiResult<List<Activity>> =
+        apiCall(json, { api.listDueActivities() }) { response -> response.data?.mapAllOrNull { it.toDomain() } }
+
     override suspend fun plan(
         ideaId: String,
         draft: ScheduleDraft,

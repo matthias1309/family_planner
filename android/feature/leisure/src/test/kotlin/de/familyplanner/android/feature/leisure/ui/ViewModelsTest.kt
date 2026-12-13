@@ -19,6 +19,7 @@ import de.familyplanner.android.feature.leisure.domain.activity.notice.SyncActiv
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaSnapshot
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityNotifier
 import de.familyplanner.android.feature.leisure.fakes.FakeActivityRepository
+import de.familyplanner.android.feature.leisure.fakes.FakeDiaryRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeIdeaRepository
 import de.familyplanner.android.feature.leisure.fakes.FakeLeisureSync
 import de.familyplanner.android.feature.leisure.fakes.FakeMemberDirectory
@@ -61,7 +62,7 @@ class ViewModelsTest {
     private val activities = FakeActivityRepository()
     private val sessions = InMemorySessionStore(parentSession)
     private val noticeSync =
-        SyncActivityNoticesUseCase(sessions, activities, InMemoryActivityNoticeStore(), FakeActivityNotifier())
+        SyncActivityNoticesUseCase(sessions, activities, InMemoryActivityNoticeStore(), FakeActivityNotifier(), FakeDiaryRepository())
 
     private fun list() =
         IdeaListViewModel(

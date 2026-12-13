@@ -24,6 +24,9 @@ import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditArgs
 import de.familyplanner.android.feature.leisure.ui.activity.ActivityEditViewModel
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailArgs
 import de.familyplanner.android.feature.leisure.ui.detail.IdeaDetailViewModel
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryEntryArgs
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryEntryViewModel
+import de.familyplanner.android.feature.leisure.ui.diary.DiaryViewModel
 import de.familyplanner.android.feature.leisure.ui.edit.IdeaEditArgs
 import de.familyplanner.android.feature.leisure.ui.edit.IdeaEditViewModel
 import de.familyplanner.android.feature.leisure.ui.list.IdeaListViewModel
@@ -72,5 +75,7 @@ class LeisureModuleTest {
         assertNotNull(koin.get<ActivityEditViewModel> { parametersOf(ActivityEditArgs("i-1")) })
         assertNotNull(koin.get<SyncActivityNoticesUseCase>())
         assertNotNull(koin.get<LeisureSections>())
+        assertNotNull(koin.get<DiaryViewModel>())
+        assertNotNull(koin.get<DiaryEntryViewModel> { parametersOf(DiaryEntryArgs("d")) })
     }
 }
