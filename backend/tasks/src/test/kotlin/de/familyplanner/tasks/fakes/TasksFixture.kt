@@ -6,6 +6,7 @@ import de.familyplanner.core.fakes.aMember
 import de.familyplanner.core.member.Role
 import de.familyplanner.tasks.board.Actor
 import de.familyplanner.tasks.board.BoardService
+import de.familyplanner.tasks.board.NoteService
 import de.familyplanner.tasks.board.PoolService
 import de.familyplanner.tasks.catalog.CatalogService
 import de.familyplanner.tasks.catalog.CatalogTask
@@ -27,6 +28,7 @@ class TasksFixture(
     val catalog = CatalogService(catalogRepository, clock) { "catalog-${++nextCatalogId}" }
     val board = BoardService(members, catalogRepository, cardRepository, notifier, clock) { "card-${++nextCardId}" }
     val pool = PoolService(catalogRepository, cardRepository, clock) { "card-${++nextCardId}" }
+    val notes = NoteService(cardRepository)
 
     suspend fun parent(): Actor = Actor(members.create(aMember(role = Role.PARENT)).id, Role.PARENT)
 

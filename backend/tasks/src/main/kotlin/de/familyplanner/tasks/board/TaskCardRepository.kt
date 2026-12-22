@@ -39,6 +39,12 @@ interface TaskCardRepository {
         dueAt: Instant?,
     ): TransitionOutcome
 
+    /** Sets or clears the note unless the card is DONE or self-assigned ([TransitionOutcome.WRONG_STATUS]). */
+    suspend fun setNote(
+        id: TaskCardId,
+        note: String?,
+    ): TransitionOutcome
+
     /** Deletes the card only if it belongs to [memberId], is self-assigned and still TODO. */
     suspend fun removeOwnSelfAssigned(
         id: TaskCardId,

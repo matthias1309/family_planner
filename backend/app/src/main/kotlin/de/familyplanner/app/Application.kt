@@ -59,6 +59,7 @@ import de.familyplanner.meals.web.recipeNoteRoutes
 import de.familyplanner.meals.web.recipeRoutes
 import de.familyplanner.meals.web.shoppingRoutes
 import de.familyplanner.tasks.board.BoardService
+import de.familyplanner.tasks.board.NoteService
 import de.familyplanner.tasks.board.PoolService
 import de.familyplanner.tasks.catalog.CatalogService
 import de.familyplanner.tasks.tasksModule
@@ -151,7 +152,7 @@ fun Application.module(
         recipeNoteRoutes(get<RecipeNoteService>())
         recipeImageRoutes(get<RecipeImageService>())
         shoppingRoutes(get<ShoppingListService>())
-        taskRoutes(get<CatalogService>(), get<BoardService>(), get<PoolService>())
+        taskRoutes(get<CatalogService>(), get<BoardService>(), get<PoolService>(), get<NoteService>())
         gamificationRoutes(get<AccountService>(), get<GameSettingsService>(), get<BadgeService>())
         rewardRoutes(get<RewardService>(), get<RedemptionService>())
         avatarRoutes(get<AvatarService>())

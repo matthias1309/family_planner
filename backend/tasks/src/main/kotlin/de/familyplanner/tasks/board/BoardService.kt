@@ -17,6 +17,7 @@ import java.util.UUID
 
 internal const val CARD_NOT_FOUND = "Karte nicht gefunden"
 internal const val MEMBER_NOT_FOUND = "Mitglied nicht gefunden"
+internal const val CARD_FROZEN = "Erledigte Aufgaben können nicht mehr geändert werden"
 
 class BoardService(
     private val members: MemberRepository,
@@ -32,6 +33,7 @@ class BoardService(
         memberId: MemberId,
         catalogTaskIds: List<CatalogTaskId>,
         dueAt: Instant? = null,
+        notes: List<CardNote> = emptyList(),
     ): List<TaskCard> {
         if (catalogTaskIds.size !in 1..ASSIGN_MAX) {
             throw AppException.Validation("Bitte 1 bis $ASSIGN_MAX Aufgaben auswählen")
@@ -40,7 +42,11 @@ class BoardService(
         val available = catalog.findActiveByIds(catalogTaskIds.distinct()).associateBy { it.id }
         val now = clock.instant()
         val due = validatedDueAt(dueAt, now)
-        val created = catalogTaskIds.map { newCard(TaskCardId(newId()), memberId, availableTask(available, it), now, due) }
+        val noteOf = notesByTask(notes, catalogTaskIds)
+        val created =
+            catalogTaskIds.map { taskId ->
+                newCard(TaskCardId(newId()), memberId, availableTask(available, taskId), now, due).copy(note = noteOf[taskId])
+            }
         cards.createAll(created)
         log.info("Task cards assigned: {} to {}", created.size, memberId.value)
         return created
@@ -88,10 +94,10 @@ class BoardService(
         id: TaskCardId,
     ) {
         if (actor.isParent) {
-            requireRemoved(cards.remove(id), "Erledigte Aufgaben können nicht entfernt werden")
+            requireApplied(cards.remove(id), "Erledigte Aufgaben können nicht entfernt werden")
         } else {
             requireOwnSelfAssigned(actor, requireCard(id))
-            requireRemoved(cards.removeOwnSelfAssigned(id, actor.id), "Nur offene Aufgaben können zurückgelegt werden")
+            requireApplied(cards.removeOwnSelfAssigned(id, actor.id), "Nur offene Aufgaben können zurückgelegt werden")
         }
         log.info("Task card removed: {}", id.value)
     }
@@ -105,7 +111,7 @@ class BoardService(
         when (cards.setDueAt(id, due)) {
             TransitionOutcome.CHANGED -> log.info("Task card due date set: {}", id.value)
             TransitionOutcome.NOT_FOUND -> throw AppException.NotFound(CARD_NOT_FOUND)
-            TransitionOutcome.WRONG_STATUS -> throw AppException.Conflict("Erledigte Aufgaben können nicht mehr geändert werden")
+            TransitionOutcome.WRONG_STATUS -> throw AppException.Conflict(CARD_FROZEN)
         }
         return requireCard(id)
     }

@@ -284,6 +284,50 @@ class ExposedTaskCardRepositoryTest {
             assertEquals(now.plusSeconds(60), dueAtOf("a"))
         }
 
+    private suspend fun noteOf(id: String) = repository.findById(TaskCardId(id))?.note
+
+    @Test
+    fun `REQ-TASK-029 note round-trips`() =
+        runTest {
+            val withNote = card("a").copy(note = "Heizung\nund Fensterbank")
+            repository.createAll(listOf(withNote, card("b")))
+
+            assertEquals(withNote, repository.findById(TaskCardId("a")))
+            assertNull(noteOf("b"))
+        }
+
+    @Test
+    fun `REQ-TASK-029 setNote sets and clears unless the card is done or self-assigned`() =
+        runTest {
+            repository.createAll(
+                listOf(card("a"), card("done", TaskStatus.DONE, doneAt = now), card("pool").copy(selfAssigned = true)),
+            )
+
+            assertEquals(TransitionOutcome.CHANGED, repository.setNote(TaskCardId("a"), "Heizung"))
+            assertEquals("Heizung", noteOf("a"))
+            assertEquals(TransitionOutcome.CHANGED, repository.setNote(TaskCardId("a"), null))
+            assertNull(noteOf("a"))
+            assertEquals(TransitionOutcome.WRONG_STATUS, repository.setNote(TaskCardId("done"), "Heizung"))
+            assertNull(noteOf("done"))
+            assertEquals(TransitionOutcome.WRONG_STATUS, repository.setNote(TaskCardId("pool"), "Heizung"))
+            assertNull(noteOf("pool"))
+            assertEquals(TransitionOutcome.NOT_FOUND, repository.setNote(TaskCardId("missing"), "Heizung"))
+        }
+
+    @Test
+    fun `REQ-TASK-029 transitions leave the note alone`() =
+        runTest {
+            repository.createAll(listOf(card("a").copy(note = "Heizung")))
+
+            transition("a", TaskTransition.REPORT)
+            transition("a", TaskTransition.REJECT, "staubig")
+            assertEquals("Heizung", noteOf("a"))
+            transition("a", TaskTransition.REPORT)
+            transition("a", TaskTransition.ACCEPT)
+
+            assertEquals("Heizung", noteOf("a"))
+        }
+
     @Test
     fun `REQ-TASK-028 removeOwnSelfAssigned deletes only an own self-assigned todo card`() =
         runTest {

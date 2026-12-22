@@ -17,6 +17,7 @@ import de.familyplanner.core.error.AppException
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.tasks.board.BoardService
 import de.familyplanner.tasks.board.HISTORY_LIMIT_DEFAULT
+import de.familyplanner.tasks.board.NoteService
 import de.familyplanner.tasks.board.PoolService
 import de.familyplanner.tasks.board.TaskCard
 import de.familyplanner.tasks.board.TaskCardId
@@ -43,12 +44,14 @@ fun Route.taskRoutes(
     catalog: CatalogService,
     board: BoardService,
     pool: PoolService,
+    notes: NoteService,
 ) {
     authenticate(AUTH_DEVICE) {
         catalogRoutes(catalog)
         boardRoutes(board)
         transitionRoutes(board)
         poolRoutes(catalog, pool)
+        noteRoutes(notes)
     }
 }
 
@@ -81,7 +84,8 @@ private fun Route.boardRoutes(board: BoardService) {
         call.requireParent()
         val request = call.receive<AssignTasksRequest>()
         val ids = request.catalogTaskIds.map { CatalogTaskId(it) }
-        val cards = board.assign(MemberId(request.memberId), ids, parseDueAt(request.dueAt))
+        val notes = request.notes.orEmpty().map { it.toCardNote() }
+        val cards = board.assign(MemberId(request.memberId), ids, parseDueAt(request.dueAt), notes)
         call.respond(HttpStatusCode.Created, TaskCardListResponse(success = true, data = cards.map { it.toApi() }))
     }
     get("/api/v1/tasks/board") {
@@ -101,6 +105,13 @@ private fun Route.boardRoutes(board: BoardService) {
     put("/api/v1/tasks/cards/{cardId}/due-date") {
         call.requireParent()
         call.respondCard(board.setDueAt(call.cardId(), dueAtOf(call.receive<JsonObject>())))
+    }
+}
+
+private fun Route.noteRoutes(notes: NoteService) {
+    put("/api/v1/tasks/cards/{cardId}/note") {
+        call.requireParent()
+        call.respondCard(notes.setNote(call.cardId(), noteOf(call.receive<JsonObject>())))
     }
 }
 

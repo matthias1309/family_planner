@@ -906,7 +906,7 @@ paths:
       operationId: assignTasks
       tags: [tasks]
       summary: Katalogaufgaben einem Kind zuweisen (nur Eltern)
-      description: Je Katalog-ID entsteht eine Karte; Titel, Symbol und Punkte werden kopiert. Eine optionale Frist gilt für alle Karten des Aufrufs.
+      description: Je Katalog-ID entsteht eine Karte; Titel, Symbol und Punkte werden kopiert. Eine optionale Frist gilt für alle Karten des Aufrufs. Notizen gelten nur für die Karten dieses Aufrufs.
       requestBody:
         required: true
         content:
@@ -1058,6 +1058,32 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/SetDueDateRequest' }
+      responses:
+        '200':
+          description: Geänderte Karte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaskCardResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/tasks/cards/{cardId}/note:
+    put:
+      operationId: setTaskNote
+      tags: [tasks]
+      summary: Notiz einer Karte setzen, ändern oder entfernen (nur Eltern)
+      description: note=null oder leer entfernt die Notiz. Erledigte (DONE) und selbst genommene Karten sind nicht änderbar.
+      parameters:
+        - $ref: '#/components/parameters/CardId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetNoteRequest' }
       responses:
         '200':
           description: Geänderte Karte
@@ -2983,6 +3009,7 @@ components:
         dueAt: { type: string, format: date-time, nullable: true }
         reportedLate: { type: boolean, default: false }
         selfAssigned: { type: boolean, default: false }
+        note: { type: string, maxLength: 200, nullable: true }
 
     AssignTasksRequest:
       type: object
@@ -2995,6 +3022,24 @@ components:
           maxItems: 20
           items: { type: string, format: uuid }
         dueAt: { type: string, format: date-time, nullable: true }
+        notes:
+          type: array
+          maxItems: 20
+          description: Optionale Notiz je Aufgabe; jede catalogTaskId muss in catalogTaskIds stehen und darf nur einmal vorkommen.
+          items: { $ref: '#/components/schemas/TaskNote' }
+
+    TaskNote:
+      type: object
+      required: [catalogTaskId, note]
+      properties:
+        catalogTaskId: { type: string, format: uuid }
+        note: { type: string, maxLength: 200, description: 'Leer oder nur Leerzeichen = keine Notiz.' }
+
+    SetNoteRequest:
+      type: object
+      required: [note]
+      properties:
+        note: { type: string, maxLength: 200, nullable: true }
 
     SetDueDateRequest:
       type: object
