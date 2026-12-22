@@ -36,6 +36,9 @@ wird vorher erinnert, überfällige Karten sind markiert. Außerdem gibt es eine
 die Eltern dafür freigeben, kann sich ein Kind selbst nehmen („der Mülleimer ist voll“) — in sein Todo oder, wenn
 schon erledigt, direkt zur Abnahme.
 
+**Erweiterung (2026-12-22):** Eltern können einer zugewiesenen Karte eine kurze **Notiz** mitgeben („Staub auch die
+Heizung ab“). Sie gilt nur für diese eine Karte, und das Kind sieht sie direkt bei der Übergabe.
+
 ## What We're NOT Building
 
 - Aufgaben, die Kinder sich selbst *anlegen* — Kinder nehmen nur freigegebene Katalogaufgaben aus dem Pool.
@@ -43,6 +46,8 @@ schon erledigt, direkt zur Abnahme.
 - Pflicht-Fristen und Punktabzug bei Verspätung — die Frist ist optional und nur ein Hinweis.
 - Ein Tablet/Wanddisplay in der Küche — jeder sieht das Board auf dem eigenen Handy (Aussage Eltern).
 - Aufgaben für Eltern — Eltern sind Spielleitung.
+- Dauerhafte Notizen an Katalogaufgaben — die Notiz gilt immer nur für die eine Karte.
+- Antworten oder Kommentare der Kinder zur Notiz, Änderungsverlauf der Notiz.
 - Punktekonten, Rangliste, Badges — gehören zu `GAME`.
 
 ## Success Metrics
@@ -113,6 +118,13 @@ Alle außer den fünf Familienmitgliedern.
   melden** (Karte direkt in `REVIEW`). Titel, Symbol und Punktwert werden wie beim Zuweisen kopiert. Solche Karten
   sind als **„selbst genommen“** gekennzeichnet und haben keine Frist; eine selbst genommene Karte in `TODO` darf das
   Kind wieder zurücklegen (entfernen). Missbrauch lösen die Eltern durch Zurückweisen oder Entfernen.
+- **Notiz (optional):** Eine von Eltern zugewiesene Karte kann eine Notiz haben (Freitext, max. 200 Zeichen; nur
+  Leerzeichen = keine Notiz). Sie gehört zur Karte, nicht zur Katalogaufgabe: Die nächste Zuweisung derselben Aufgabe
+  beginnt ohne Notiz.
+  - Nur Eltern schreiben, ändern oder entfernen sie, solange die Karte in `TODO` oder `REVIEW` steht; in `DONE` und im
+    Verlauf bleibt sie lesbar. Statuswechsel verändern sie nicht.
+  - Selbst genommene Karten (Pool) haben keine Notiz, wie sie auch keine Frist haben.
+  - Lesen können sie alle, wie das übrige Board. Keine Auswirkung auf Punkte.
 
 ### Anforderungen
 
@@ -264,6 +276,31 @@ ohne auf die Eltern zu warten.
 - Given ich bin Elternteil, Then sehe ich am Kennzeichen „selbst genommen“, welche Karten sich ein Kind genommen hat,
   und nehme sie wie jede Karte ab oder weise zurück.
 
+##### REQ-TASK-029 Notiz zu einer Aufgabe mitgeben
+Als Elternteil möchte ich einer zugewiesenen Aufgabe eine kurze Notiz mitgeben, damit das Kind sieht, dass diesmal eine
+Kleinigkeit dazukommt.
+
+**Abnahmekriterien**
+- Given ich wähle beim Zuweisen „Bad putzen“ und „Müll rausbringen“ aus, When ich nur bei „Bad putzen“ die Notiz „Staub
+  auch die Heizung ab“ eingebe und zuweise, Then steht die Notiz auf der Karte „Bad putzen“, und „Müll rausbringen“ hat
+  keine.
+- Given ich weise zu, When ich keine Notiz oder nur Leerzeichen eingebe, Then hat die Karte keine Notiz (wie bisher).
+- Given „Bad putzen“ wurde mit Notiz zugewiesen, When ich „Bad putzen“ erneut zuweise, Then ist das Notizfeld leer und
+  die neue Karte hat ohne Eingabe keine Notiz.
+- Given eine zugewiesene Karte in Todo oder Abnahme, When ich die Notiz ergänze, ändere oder entferne, Then zeigt die
+  Karte den neuen Stand.
+- Given eine Karte in Done, When ich die Notiz ändern will, Then ist das nicht möglich (409); die Notiz bleibt lesbar,
+  auch im Verlauf.
+- Given eine selbst genommene Karte, When ich eine Notiz ergänzen will, Then ist das nicht möglich (409).
+- Given eine Notiz mit mehr als 200 Zeichen, Then wird sie abgelehnt (Server antwortet 400).
+- Given ich bin Kind, When ich eine Notiz schreiben, ändern oder entfernen will, Then ist das nicht möglich (403).
+- Given eine Karte mit Notiz, When ein Familienmitglied das Board öffnet, Then steht der vollständige Text ohne
+  weiteren Tipp auf der Karte — auch in der Lane eines Geschwisters und ohne Heimnetz aus dem Cache.
+- Given eine Karte mit Notiz in meinem Todo, When ich als Kind „Heute“ öffne, Then steht die Notiz unter dem
+  Aufgabentitel (lange Texte dürfen dort gekürzt sein).
+- Given eine Karte mit Notiz wird mit Begründung zurückgewiesen, Then sieht das Kind beides und kann Notiz und
+  Begründung unterscheiden.
+
 #### Benachrichtigungen
 
 ##### REQ-TASK-030 Status-Hinweise
@@ -285,6 +322,20 @@ Als Kind möchte ich vor Ablauf einer Frist erinnert werden, damit ich sie nicht
   keine Erinnerung (sofern das Gerät seither abgeglichen hat).
 - Given die Frist wurde geändert, When mein Gerät abgleicht, Then gilt die Erinnerung für die neue Frist.
 
+##### REQ-TASK-032 Notiz in Hinweisen und Erinnerung
+Als Kind möchte ich die Notiz schon in der Benachrichtigung lesen, damit ich sofort weiß, dass etwas dazukommt.
+
+**Abnahmekriterien**
+- Given ein Elternteil weist mir „Bad putzen“ mit Notiz zu, When mein Gerät abgleicht, Then enthält der Hinweis zur
+  neuen Aufgabe (REQ-TASK-030) den Notiztext.
+- Given eine Karte in meinem Todo, When ein Elternteil die Notiz ergänzt oder ändert und mein Gerät abgleicht, Then
+  erhalte ich einen Hinweis mit Aufgabe und neuem Notiztext.
+- Given die Notiz wird entfernt oder die Karte steht nicht in Todo, When mein Gerät abgleicht, Then erhalte ich dazu
+  keinen Hinweis.
+- Given eine Karte mit Frist und Notiz, When die Erinnerung vor Fristende kommt (REQ-TASK-031), Then enthält sie die
+  Notiz in der zuletzt abgeglichenen Fassung.
+- Given eine Karte ohne Notiz, Then sehen Hinweise und Erinnerung aus wie bisher.
+
 ### Core Capabilities (MoSCoW)
 
 | Priority | Capability | Rationale |
@@ -299,6 +350,7 @@ Als Kind möchte ich vor Ablauf einer Frist erinnert werden, damit ich sie nicht
 | Should | Frist setzen, überfällig erkennen (REQ-TASK-026/027) | Eltern brauchen „bis Samstag“ für manche Aufgaben |
 | Should | Pool freigeben und nehmen (REQ-TASK-011/028) | Kinder sollen spontan Gesehenes erledigen und gutschreiben lassen |
 | Should | Erinnerung vor Fristende (REQ-TASK-031) | Frist nützt nur, wenn das Kind daran denkt |
+| Should | Notiz je Karte, auch in Hinweisen und Erinnerung (REQ-TASK-029/032) | Eltern wollen einmalige Zusätze mitgeben, ohne dafür eine eigene Katalogaufgabe anzulegen |
 | Could | Karten per Drag & Drop verschieben | Buttons reichen auf dem Handy |
 | Won't | Wiederkehrende Aufgaben, Punktabzug bei Verspätung, Eltern-Aufgaben, Küchendisplay | Siehe „What We're NOT Building“ |
 
@@ -330,6 +382,9 @@ bereits; neu sind das Modul, das erste Domänenereignis und der Umbau der Naviga
 - Zustandsübergänge als reine Domänenfunktion (Rolle × Status → erlaubt/verboten), gut unit-testbar.
 - Navigation: Material-3-`NavigationBar` in `android/app`; Feature-Module liefern ihre Ziele und Graphen,
   rollenabhängig. Bestehende Deep-Links (`PlanOpenRequests`, `SharedRecipeInbox`) bleiben erhalten.
+- Notiz (REQ-TASK-029/032): nur additive API-Änderung — optionales Feld an der Karte, `catalogTaskIds` beim Zuweisen
+  bleibt unverändert, die Notizen je Aufgabe kommen als optionales Zusatzfeld (Form klärt der Plan). Entfernen muss ein
+  explizites `null` senden, wie bei `due-date` (siehe [tasks.md](../03-design/tasks.md)). Kein neues ADR nötig.
 
 **Technical Risks**
 
@@ -359,6 +414,8 @@ bereits; neu sind das Modul, das erste Domänenereignis und der Umbau der Naviga
 | 3 | Board App | Katalog-, Zuweisungs- und Board-Screens, Offline-Lesen, Aufgaben auf „Heute“, Abnahme-Badge, Hinweise (REQ-TASK-002/003, 020–025, 030) | complete | - | 1, 2 | `.claude/PRPs/plans/completed/board-app.plan.md`, Bericht: `.claude/PRPs/reports/board-app-report.md` (Geräte-Abnahme 2026-10-25 bestanden) |
 | 4 | Fristen & Pool Backend/API | Frist auf Karten (setzen/ändern/entfernen), „zu spät gemeldet“, Pool-Freigabe am Katalog, Nehmen/Sofort-Melden/Zurücklegen für Kinder (REQ-TASK-011, 026–028) | complete | - | 2 | `.claude/PRPs/plans/completed/fristen-pool-backend.plan.md`, Bericht: `.claude/PRPs/reports/fristen-pool-backend-report.md` |
 | 5 | Fristen & Pool App | Frist beim Zuweisen und an der Karte, Überfällig-Markierung auf Board und „Heute“, Freigabe-Schalter im Katalog, Pool-Screen für Kinder, Erinnerung (REQ-TASK-011, 026–028, 031) | in-progress | - | 3, 4 | `.claude/PRPs/plans/fristen-pool-app.plan.md` |
+| 6 | Notiz Backend/API | Notiz beim Zuweisen je Aufgabe, ändern/entfernen, Ausgabe auf Board und Verlauf (REQ-TASK-029) | pending | - | 4 | - |
+| 7 | Notiz App | Notizfeld beim Zuweisen und an der Karte, Anzeige auf Board, Verlauf und „Heute“, Hinweise und Erinnerung, Cache (REQ-TASK-029, 032) | pending | - | 5, 6 | - |
 
 Fortsetzung in [gamification.prd.md](gamification.prd.md): Punkte, Rangliste, Badges, Belohnungen, Avatar und die
 gemeinsame Testphase auf den beiden Testhandys.
@@ -397,10 +454,24 @@ gemeinsame Testphase auf den beiden Testhandys.
 - **Success signal**: Auf den Testhandys: Frist setzen → Erinnerung kommt → überfällig sichtbar; Kind nimmt Aufgabe
   aus dem Pool und meldet sie sofort → Eltern nehmen ab.
 
+**Phase 6: Notiz Backend/API**
+- **Goal**: Karten können eine Notiz haben, die nur Eltern schreiben.
+- **Scope**: OpenAPI (nur additiv), Migration, Domäne, Routen, Integrationstests.
+- **Success signal**: Integrationstests decken Rechte je Rolle und Status, Länge und „nur diese Karte“ ab; die aktuelle
+  Familien-App läuft unverändert gegen das neue Backend.
+
+**Phase 7: Notiz App**
+- **Goal**: Das Kind sieht bei der Übergabe sofort, dass etwas dazukommt.
+- **Scope**: Zuweisungs-Screen, Notiz ändern an der Karte, Anzeige auf Board, Verlauf und „Heute“, Hinweise,
+  Erinnerung, Cache.
+- **Success signal**: Auf den Testhandys: „Bad putzen“ mit Notiz zuweisen → Notiz steht in Benachrichtigung, „Heute“
+  und Karte; die nächste Zuweisung hat keine Notiz.
+
 ### Parallelism Notes
 
 Phase 1 ist reine App-Arbeit (plus Deploy-Konfiguration), Phase 2 reine Backend-Arbeit — sie berühren getrennte
 Dateien und können parallel laufen. Phase 3 braucht beide. Phase 5 braucht die API aus Phase 4.
+Phase 7 braucht die API aus Phase 6.
 
 ---
 
@@ -416,6 +487,10 @@ Dateien und können parallel laufen. Phase 3 braucht beide. Phase 5 braucht die 
 | Frist eingehalten (2026-11-01) | Wenn vor Fristende gemeldet | Wenn vor Fristende abgenommen | Kind soll nicht für langsame Abnahme der Eltern haften |
 | Erinnerung (2026-11-01) | 2 h vor Fristende, lokaler Alarm (ADR-0013) | 1 h vorher; Push | Inexakte Alarme können bis ~1 h später kommen; kein Fernzugriff |
 | Pool (2026-11-01) | Eltern geben Katalogaufgaben einzeln frei; Kind nimmt in Todo oder meldet sofort | Alle Katalogaufgaben; nur Todo; nur Sofort-Melden | Aussage Eltern: „Mülleimer ist voll“ spontan erledigen, aber Eltern steuern, was frei wählbar ist |
+| Notiz (2026-12-22) | Optionaler Freitext je Karte, beim Zuweisen je Aufgabe einzugeben | Eine Notiz für alle ausgewählten Aufgaben; Notiz an der Katalogaufgabe | Aussage Eltern: Zusatz gilt nur für dieses eine Mal und für eine bestimmte Aufgabe |
+| Notiz ändern (2026-12-22) | Eltern bis zur Abnahme; Hinweis ans Kind bei neuer oder geänderter Notiz in Todo | Ohne Hinweis; nur beim Zuweisen | Vergessenes lässt sich nachtragen, und das Kind bekommt es mit |
+| Notiz-Anzeige (2026-12-22) | Karte, Benachrichtigung, „Heute“ und Frist-Erinnerung | Nur auf der Karte | Aussage Eltern: das Kind soll es bei der Übergabe direkt sehen |
+| Notiz-Sichtbarkeit (2026-12-22) | Alle, wie das Board | Nur das Kind und die Eltern | Gleiche Regel wie für alle Karteninhalte |
 | Sichtbarkeit | Alle sehen alle Lanes | Nur eigene Lane | Küchenboard ist öffentlich; Leaderboard-Gefühl |
 | Küchendisplay (2026-10-24) | Keins, nur Handys | Tablet in der Küche | Aussage Eltern |
 | Navigation (2026-10-24) | Untere Leiste mit 4 Zielen, rollenabhängig; Unterbereiche innerhalb von „Essen“ | Navigation Drawer; Startseite mit Kacheln | Material-3-Empfehlung für 3–5 gleichrangige Bereiche; mit dem Daumen erreichbar, immer sichtbar; Drawer versteckt Bereiche, Kacheln wachsen wie die heutige Button-Spalte |
