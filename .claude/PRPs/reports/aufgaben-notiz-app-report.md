@@ -21,7 +21,7 @@ Alle Tasks 0–13 erledigt; TDD mit den im Plan genannten Gruppen (3–5, 6–7)
 | Unit-Tests (`testDebugUnitTest`, alle Module) | Pass (feature:tasks 231 Tests, app 32) |
 | Kover (`koverVerifyDebug`) | Pass |
 | Build (`assembleDebug`) | Pass |
-| Manuelle Geräte-Abnahme | **offen** (Checkliste „TASK Phase 7“ in `android/README.md`) |
+| Manuelle Geräte-Abnahme | Pass, 2026-12-22 durch den Anwender (Checkliste „TASK Phase 7“ in `android/README.md`) |
 
 ## Code-Review (`ecc:kotlin-reviewer`)
 Keine CRITICAL/HIGH.
@@ -47,5 +47,5 @@ Offen gelassene LOW-Befunde:
 - `TaskScreensTest`: Zwei bestehende Tests scrollen jetzt zu Knopf bzw. Warnung, weil die Notizfelder sie aus dem Bild schieben.
 
 ## Next Steps
-- [ ] Commit, Push, PR (nach Freigabe)
-- [ ] Geräte-Abnahme TASK Phase 7
+- [x] Commit, Push, PR (PR 87, gemergt)
+- [x] Geräte-Abnahme TASK Phase 7 (2026-12-22)
