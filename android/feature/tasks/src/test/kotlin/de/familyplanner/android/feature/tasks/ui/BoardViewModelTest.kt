@@ -9,6 +9,7 @@ import de.familyplanner.android.feature.tasks.domain.board.LoadBoardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.MoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.RemoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.SetDueDateUseCase
+import de.familyplanner.android.feature.tasks.domain.board.SetNoteUseCase
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
 import de.familyplanner.android.feature.tasks.fakes.FakeTaskRepository
 import de.familyplanner.android.feature.tasks.fakes.InMemoryBoardCache
@@ -48,6 +49,7 @@ class BoardViewModelTest {
             MoveCardUseCase(repository, cache, sessions),
             RemoveCardUseCase(repository, cache, sessions),
             SetDueDateUseCase(repository, cache, sessions, clock),
+            SetNoteUseCase(repository, cache, sessions),
             clock,
         )
     }
@@ -344,5 +346,56 @@ class BoardViewModelTest {
 
         assertEquals(listOf("late", "a"), todos.map { it.id })
         assertTrue(state.isOverdue(late))
+    }
+
+    @Test
+    fun `REQ-TASK-029 parent opens the note dialog, saves and removes the note`() {
+        seedBoard()
+        val vm = viewModel(parentSession)
+
+        fun note() =
+            vm.state.value.lanes
+                .first()
+                .cards
+                .first { it.id == "a" }
+                .note
+
+        vm.onEvent(BoardEvent.Act(todo, CardAction.SET_NOTE))
+        assertEquals(todo, vm.state.value.editingNote)
+        vm.onEvent(BoardEvent.ConfirmNote("Heizung"))
+        assertNull(vm.state.value.editingNote)
+        assertEquals("Heizung", note())
+
+        vm.onEvent(BoardEvent.Act(todo, CardAction.SET_NOTE))
+        vm.onEvent(BoardEvent.ConfirmNote(null))
+        assertNull(note())
+        assertEquals(listOf<Pair<String, String?>>("a" to "Heizung", "a" to null), repository.noteChanges)
+    }
+
+    @Test
+    fun `REQ-TASK-029 dismissing the note dialog sends nothing`() {
+        seedBoard()
+        val vm = viewModel(parentSession)
+
+        vm.onEvent(BoardEvent.Act(todo, CardAction.SET_NOTE))
+        vm.onEvent(BoardEvent.DismissDialog)
+
+        assertNull(vm.state.value.editingNote)
+        assertTrue(repository.noteChanges.isEmpty())
+    }
+
+    @Test
+    fun `REQ-TASK-029 a conflict on the note shows the error and reloads the board`() {
+        seedBoard()
+        val vm = viewModel(parentSession)
+        val conflict = AppError.Conflict("Die Aufgabe ist schon erledigt")
+        repository.noteResult = { _, _ -> ApiResult.Failure(conflict) }
+        val calls = repository.boardCalls
+
+        vm.onEvent(BoardEvent.Act(todo, CardAction.SET_NOTE))
+        vm.onEvent(BoardEvent.ConfirmNote("x"))
+
+        assertEquals(conflict, vm.state.value.actionError)
+        assertEquals(calls + 1, repository.boardCalls)
     }
 }

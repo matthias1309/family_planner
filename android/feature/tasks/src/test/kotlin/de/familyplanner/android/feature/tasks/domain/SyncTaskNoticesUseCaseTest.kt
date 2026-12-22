@@ -133,4 +133,35 @@ class SyncTaskNoticesUseCaseTest {
 
             assertEquals(1, notifier.notices.size)
         }
+
+    @Test
+    fun `REQ-TASK-032 a changed note is announced once and stored`() =
+        runTest {
+            cache.seed("c-1", lane("c-1", "Ben", card("a", title = "Bad")))
+            repository.boardResult = ApiResult.Success(listOf(lane("c-1", "Ben", card("a", title = "Bad", note = "Heizung"))))
+            val useCase =
+                SyncTaskNoticesUseCase(
+                    InMemorySessionStore(childSession),
+                    repository,
+                    cache,
+                    notifier,
+                    scheduler,
+                    Clock.fixed(noon, ZoneOffset.UTC),
+                )
+
+            useCase()
+            useCase()
+
+            assertEquals(listOf<TaskNotice>(TaskNotice.NoteChanged("a", "Bad", "Heizung")), notifier.notices)
+            assertEquals(
+                "Heizung",
+                cache
+                    .read("c-1")
+                    ?.lanes
+                    ?.single()
+                    ?.cards
+                    ?.single()
+                    ?.note,
+            )
+        }
 }

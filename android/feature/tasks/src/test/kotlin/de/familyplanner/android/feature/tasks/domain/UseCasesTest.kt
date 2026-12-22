@@ -10,6 +10,7 @@ import de.familyplanner.android.feature.tasks.domain.board.LoadBoardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.MoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.RemoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.SetDueDateUseCase
+import de.familyplanner.android.feature.tasks.domain.board.SetNoteUseCase
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
 import de.familyplanner.android.feature.tasks.domain.catalog.ArchiveCatalogTaskUseCase
 import de.familyplanner.android.feature.tasks.domain.catalog.CatalogInput
@@ -344,5 +345,66 @@ class UseCasesTest {
                     ?.single()
                     ?.cards,
             )
+        }
+
+    private suspend fun cachedNote() =
+        cache
+            .read("c-1")
+            ?.lanes
+            ?.single()
+            ?.cards
+            ?.single()
+            ?.note
+
+    @Test
+    fun `REQ-TASK-029 set note trims, updates the cache and blank input removes it`() =
+        runTest {
+            cache.seed("c-1", lane("c-1", "Ben", card("a")))
+            val setNote = SetNoteUseCase(repository, cache, sessions)
+
+            setNote("a", " Heizung ")
+            assertEquals("Heizung", cachedNote())
+
+            setNote("a", "  ")
+            assertEquals(null, cachedNote())
+            assertEquals(listOf<Pair<String, String?>>("a" to "Heizung", "a" to null), repository.noteChanges)
+        }
+
+    @Test
+    fun `REQ-TASK-029 a note that is too long is not sent`() =
+        runTest {
+            val result = SetNoteUseCase(repository, cache, sessions)("a", "x".repeat(201))
+
+            assertIs<ApiResult.Failure>(result)
+            assertIs<AppError.Validation>(result.error)
+            assertTrue(repository.noteChanges.isEmpty())
+        }
+
+    @Test
+    fun `REQ-TASK-029 a failed note change leaves the local board alone`() =
+        runTest {
+            cache.seed("c-1", lane("c-1", "Ben", card("a", note = "alt")))
+            repository.noteResult = { _, _ -> ApiResult.Failure(AppError.Conflict("schon erledigt")) }
+
+            SetNoteUseCase(repository, cache, sessions)("a", "neu")
+
+            assertEquals("alt", cachedNote())
+        }
+
+    @Test
+    fun `REQ-TASK-029 assigning sends only the filled notes of the chosen tasks`() =
+        runTest {
+            AssignTasksUseCase(repository, clock)("c-1", listOf("k-1", "k-2"), notes = mapOf("k-1" to " Heizung ", "k-9" to "x"))
+
+            assertEquals(listOf(mapOf("k-1" to "Heizung")), repository.assignedNotes)
+        }
+
+    @Test
+    fun `REQ-TASK-029 assigning with a note that is too long fails without a call`() =
+        runTest {
+            val result = AssignTasksUseCase(repository, clock)("c-1", listOf("k-1"), notes = mapOf("k-1" to "x".repeat(201)))
+
+            assertIs<ApiResult.Failure>(result)
+            assertTrue(repository.assigned.isEmpty())
         }
 }

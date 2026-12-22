@@ -7,6 +7,7 @@ object TaskLimits {
     const val POINTS_MAX = 100
     const val POINTS_DEFAULT = 1
     const val REASON_MAX = 200
+    const val NOTE_MAX = 200
     const val ASSIGN_MAX = 20
     const val HISTORY_LIMIT = 50
     const val TODAY_TITLES = 3

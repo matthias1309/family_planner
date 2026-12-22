@@ -27,7 +27,13 @@ class RemoteTaskRepositoryTest {
     fun setUp() {
         server = MockWebServer().apply { start() }
         val retrofit = createRetrofit(ServerConfig(server.url("/").toString()), OkHttpClient(), json)
-        repository = RemoteTaskRepository(retrofit.create(TasksApi::class.java), retrofit.create(TaskDueDateApi::class.java), json)
+        repository =
+            RemoteTaskRepository(
+                retrofit.create(TasksApi::class.java),
+                retrofit.create(TaskDueDateApi::class.java),
+                retrofit.create(TaskNoteApi::class.java),
+                json,
+            )
     }
 
     @After
@@ -109,7 +115,7 @@ class RemoteTaskRepositoryTest {
         runTest {
             enqueue(201, ok("[" + cardJson("t-1") + "," + cardJson("t-2") + "]"))
 
-            val cards = (repository.assign("c-1", listOf("k-1", "k-2"), null) as ApiResult.Success).data
+            val cards = (repository.assign("c-1", listOf("k-1", "k-2"), null, emptyMap()) as ApiResult.Success).data
 
             val request = server.takeRequest()
             assertEquals("POST", request.method)
@@ -198,8 +204,8 @@ class RemoteTaskRepositoryTest {
             enqueue(201, ok("[" + cardJson() + "]"))
             enqueue(201, ok("[" + cardJson() + "]"))
 
-            repository.assign("c-1", listOf("k-1"), null)
-            repository.assign("c-1", listOf("k-1"), Instant.parse("2026-11-01T17:00:00Z"))
+            repository.assign("c-1", listOf("k-1"), null, emptyMap())
+            repository.assign("c-1", listOf("k-1"), Instant.parse("2026-11-01T17:00:00Z"), emptyMap())
 
             assertEquals(
                 false,
@@ -243,5 +249,60 @@ class RemoteTaskRepositoryTest {
             enqueue(200, ok("""{"lanes":[{"memberId":"c-1","name":"Ben","cards":[${cardJson(extra = ""","dueAt":"kaputt"""")}]}]}"""))
 
             assertEquals(AppError.Server, (repository.board() as ApiResult.Failure).error)
+        }
+
+    @Test
+    fun `REQ-TASK-029 setting and removing the note sends the key every time`() =
+        runTest {
+            enqueue(200, ok(cardJson(extra = ""","note":"Heizung"""")))
+            enqueue(200, ok(cardJson()))
+
+            val card = (repository.setNote("t-1", "Heizung") as ApiResult.Success).data
+            repository.setNote("t-1", null)
+
+            val set = server.takeRequest()
+            assertEquals("PUT /api/v1/tasks/cards/t-1/note", "${set.method} ${set.url.encodedPath}")
+            assertEquals("""{"note":"Heizung"}""", set.body?.utf8())
+            assertEquals("""{"note":null}""", server.takeRequest().body?.utf8())
+            assertEquals("Heizung", card.note)
+        }
+
+    @Test
+    fun `REQ-TASK-029 assign sends notes per task and omits the key without notes`() =
+        runTest {
+            enqueue(201, ok("[" + cardJson() + "]"))
+            enqueue(201, ok("[" + cardJson() + "]"))
+
+            repository.assign("c-1", listOf("k-1"), null, mapOf("k-1" to "Heizung"))
+            repository.assign("c-1", listOf("k-1"), null, emptyMap())
+
+            val withNote =
+                server
+                    .takeRequest()
+                    .body
+                    ?.utf8()
+                    .orEmpty()
+            assertEquals(true, withNote.contains(""""notes":[{"catalogTaskId":"k-1","note":"Heizung"}]"""))
+            val without =
+                server
+                    .takeRequest()
+                    .body
+                    ?.utf8()
+                    .orEmpty()
+            assertEquals(false, without.contains("notes"))
+        }
+
+    @Test
+    fun `REQ-TASK-029 board and history carry the note, a missing one stays empty`() =
+        runTest {
+            val cards = cardJson("t-1", extra = ""","note":"Heizung"""") + "," + cardJson("t-2")
+            enqueue(200, ok("""{"lanes":[{"memberId":"c-1","name":"Ben","cards":[$cards]}]}"""))
+            enqueue(200, ok("[$cards]"))
+
+            val board = (repository.board() as ApiResult.Success).data.single().cards
+            val history = (repository.history("c-1", 50) as ApiResult.Success).data
+
+            assertEquals(listOf("Heizung", null), board.map { it.note })
+            assertEquals(listOf("Heizung", null), history.map { it.note })
         }
 }

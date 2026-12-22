@@ -278,6 +278,19 @@ Der Schalter kann auch als `fp.testInstance=true` in `local.properties` stehen. 
 - [x] Eltern: Freigabe ausschalten → Pool beim Kind leer; Nehmen eines veralteten Eintrags zeigt Fehler
 - [x] Neustart des Kindhandys mit künftiger Frist → Erinnerung kommt trotzdem
 
+## Abnahme-Checkliste TASK Phase 7 (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend mit Phase 6 deployt)
+
+- [ ] Eltern: „Bad putzen“ und „Müll rausbringen“ anhaken, nur bei „Bad putzen“ eine Notiz eingeben, zuweisen → nur diese Karte hat eine Notiz
+- [ ] Tastatur verdeckt das Notizfeld nicht, auch nicht bei der letzten Aufgabe der Liste
+- [ ] Kind (App geschlossen, nächster Abgleich ≤ 30 min): Hinweis „Neue Aufgabe: Bad putzen“ mit Notiz; „Heute“ und Karte zeigen sie
+- [ ] „Bad putzen“ erneut zuweisen → Notizfeld leer, neue Karte ohne Notiz
+- [ ] Eltern ändern die Notiz → Kind bekommt „Neue Notiz: …“; Notiz entfernen → kein Hinweis, Karte ohne Notiz
+- [ ] Karte melden, mit Begründung zurückweisen → Kind sieht Notiz und Begründung getrennt
+- [ ] Abgenommene Karte: Menü ohne „Notiz ändern“; Notiz in „Erledigt“ und im Verlauf lesbar
+- [ ] Selbst genommene Karte: Eltern sehen kein „Notiz ändern“; das Kind hat die Aktion nirgends
+- [ ] WLAN aus: Notiz auf dem Board lesbar, auch in der Spur des Geschwisters
+- [ ] Aufgabe mit Frist in ~2,5 h und Notiz → „Frist bald: …“ enthält die Notiz
+
 ## Abnahme-Checkliste GAME Phase 1 (manuell, Testhandys gegen die Testinstanz; abgenommen 2026-10-31)
 
 - [x] Testinstanz läuft mit Backend aus Phase 1a (Migrationen V9/V10); Test-Build 0.10.0-test auf Eltern- und Kind-Testhandy (Update über 0.9.0-test)

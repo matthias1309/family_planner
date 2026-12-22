@@ -415,7 +415,7 @@ bereits; neu sind das Modul, das erste Domänenereignis und der Umbau der Naviga
 | 4 | Fristen & Pool Backend/API | Frist auf Karten (setzen/ändern/entfernen), „zu spät gemeldet“, Pool-Freigabe am Katalog, Nehmen/Sofort-Melden/Zurücklegen für Kinder (REQ-TASK-011, 026–028) | complete | - | 2 | `.claude/PRPs/plans/completed/fristen-pool-backend.plan.md`, Bericht: `.claude/PRPs/reports/fristen-pool-backend-report.md` |
 | 5 | Fristen & Pool App | Frist beim Zuweisen und an der Karte, Überfällig-Markierung auf Board und „Heute“, Freigabe-Schalter im Katalog, Pool-Screen für Kinder, Erinnerung (REQ-TASK-011, 026–028, 031) | complete | - | 3, 4 | `.claude/PRPs/plans/completed/fristen-pool-app.plan.md`, Bericht: `.claude/PRPs/reports/fristen-pool-app-report.md` (Geräte-Abnahme 2026-11-01 bestanden) |
 | 6 | Notiz Backend/API | Notiz beim Zuweisen je Aufgabe, ändern/entfernen, Ausgabe auf Board und Verlauf (REQ-TASK-029) | complete | - | 4 | `.claude/PRPs/plans/completed/aufgaben-notiz-backend.plan.md`, Bericht: `.claude/PRPs/reports/aufgaben-notiz-backend-report.md` |
-| 7 | Notiz App | Notizfeld beim Zuweisen und an der Karte, Anzeige auf Board, Verlauf und „Heute“, Hinweise und Erinnerung, Cache (REQ-TASK-029, 032) | in-progress | - | 5, 6 | `.claude/PRPs/plans/aufgaben-notiz-app.plan.md` |
+| 7 | Notiz App | Notizfeld beim Zuweisen und an der Karte, Anzeige auf Board, Verlauf und „Heute“, Hinweise und Erinnerung, Cache (REQ-TASK-029, 032) | complete | - | 5, 6 | `.claude/PRPs/plans/completed/aufgaben-notiz-app.plan.md`, Bericht: `.claude/PRPs/reports/aufgaben-notiz-app-report.md` (Geräte-Abnahme offen) |
 
 Fortsetzung in [gamification.prd.md](gamification.prd.md): Punkte, Rangliste, Badges, Belohnungen, Avatar und die
 gemeinsame Testphase auf den beiden Testhandys.
@@ -460,7 +460,7 @@ gemeinsame Testphase auf den beiden Testhandys.
 - **Success signal**: Integrationstests decken Rechte je Rolle und Status, Länge und „nur diese Karte“ ab; die aktuelle
   Familien-App läuft unverändert gegen das neue Backend.
 
-**Phase 7: Notiz App** — Plan: `.claude/PRPs/plans/aufgaben-notiz-app.plan.md`
+**Phase 7: Notiz App** — Plan: `.claude/PRPs/plans/completed/aufgaben-notiz-app.plan.md`
 - **Goal**: Das Kind sieht bei der Übergabe sofort, dass etwas dazukommt.
 - **Scope**: Zuweisungs-Screen, Notiz ändern an der Karte, Anzeige auf Board, Verlauf und „Heute“, Hinweise,
   Erinnerung, Cache.

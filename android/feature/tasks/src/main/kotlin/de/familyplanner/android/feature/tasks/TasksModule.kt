@@ -8,6 +8,7 @@ import de.familyplanner.android.feature.tasks.data.DataStoreBoardCache
 import de.familyplanner.android.feature.tasks.data.RemoteCatalogRepository
 import de.familyplanner.android.feature.tasks.data.RemoteTaskRepository
 import de.familyplanner.android.feature.tasks.data.TaskDueDateApi
+import de.familyplanner.android.feature.tasks.data.TaskNoteApi
 import de.familyplanner.android.feature.tasks.data.WorkManagerTaskSync
 import de.familyplanner.android.feature.tasks.data.reminder.AlarmTaskReminderScheduler
 import de.familyplanner.android.feature.tasks.domain.board.AssignTasksUseCase
@@ -18,6 +19,7 @@ import de.familyplanner.android.feature.tasks.domain.board.LoadHistoryUseCase
 import de.familyplanner.android.feature.tasks.domain.board.MoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.RemoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.SetDueDateUseCase
+import de.familyplanner.android.feature.tasks.domain.board.SetNoteUseCase
 import de.familyplanner.android.feature.tasks.domain.board.TaskNotifier
 import de.familyplanner.android.feature.tasks.domain.board.TaskReminderScheduler
 import de.familyplanner.android.feature.tasks.domain.board.TaskRepository
@@ -52,7 +54,8 @@ val tasksModule =
         // Der einzige TasksApi-Eintrag: Aufgaben und Katalog nutzen dasselbe single.
         single { get<Retrofit>().create(TasksApi::class.java) }
         single { get<Retrofit>().create(TaskDueDateApi::class.java) }
-        single<TaskRepository> { RemoteTaskRepository(get(), get(), get()) }
+        single { get<Retrofit>().create(TaskNoteApi::class.java) }
+        single<TaskRepository> { RemoteTaskRepository(get(), get(), get(), get()) }
         single<CatalogRepository> { RemoteCatalogRepository(get(), get()) }
         // Genau eine DataStore-Instanz je Datei und Prozess, sonst IllegalStateException.
         single<BoardCache> {
@@ -71,7 +74,8 @@ val tasksModule =
         factory { AssignTasksUseCase(get()) }
         factory { LoadHistoryUseCase(get()) }
         factory { SetDueDateUseCase(get(), get(), get()) }
-        viewModel { BoardViewModel(get(), get(), get(), get(), get()) }
+        factory { SetNoteUseCase(get(), get(), get()) }
+        viewModel { BoardViewModel(get(), get(), get(), get(), get(), get()) }
         viewModel { params -> AssignViewModel(params.get(), get(), get(), get()) }
         viewModel { params -> HistoryViewModel(params.get(), get()) }
         viewModel { TodayTasksViewModel(get(), get()) }

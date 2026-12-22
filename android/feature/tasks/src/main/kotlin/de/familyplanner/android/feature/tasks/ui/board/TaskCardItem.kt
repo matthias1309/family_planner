@@ -57,6 +57,7 @@ fun TaskCardItem(
                 )
                 Text(stringResource(R.string.tasks_card_points, card.points), style = MaterialTheme.typography.labelLarge)
             }
+            card.note?.let { Text(stringResource(R.string.tasks_card_note, it)) }
             CardMeta(card, childName, overdue)
             CardActions(actions, enabled, onAction)
         }

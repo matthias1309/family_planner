@@ -36,13 +36,14 @@ class AndroidTaskNotifier(
                         context.getString(R.string.tasks_notice_reported_text)
                 is TaskNotice.Assigned ->
                     context.getString(R.string.tasks_notice_assigned_title, notice.title) to
-                        context.getString(R.string.tasks_notice_assigned_text)
+                        (notice.note?.let(::noteLine) ?: context.getString(R.string.tasks_notice_assigned_text))
                 is TaskNotice.Accepted ->
                     context.getString(R.string.tasks_notice_accepted_title, notice.title) to
                         context.resources.getQuantityString(R.plurals.tasks_points, notice.points, notice.points)
                 is TaskNotice.Rejected ->
                     context.getString(R.string.tasks_notice_rejected_title, notice.title) to
-                        (notice.reason ?: context.getString(R.string.tasks_notice_rejected_text))
+                        withNote(notice.reason ?: context.getString(R.string.tasks_notice_rejected_text), notice.note)
+                is TaskNotice.NoteChanged -> context.getString(R.string.tasks_notice_note_title, notice.title) to notice.note
             }
         show(NotificationIds.TASK_BASE + (notice.cardId.hashCode() and NotificationIds.WINDOW_MASK), title, text)
     }
@@ -51,9 +52,16 @@ class AndroidTaskNotifier(
         show(
             NotificationIds.TASK_REMINDER_BASE + (reminder.cardId.hashCode() and NotificationIds.WINDOW_MASK),
             context.getString(R.string.tasks_reminder_title, reminder.title),
-            context.getString(R.string.tasks_reminder_text, formatWeekdayDateTime(reminder.dueAt)),
+            withNote(context.getString(R.string.tasks_reminder_text, formatWeekdayDateTime(reminder.dueAt)), reminder.note),
         )
     }
+
+    private fun noteLine(note: String): String = context.getString(R.string.tasks_card_note, note)
+
+    private fun withNote(
+        text: String,
+        note: String?,
+    ): String = if (note == null) text else "$text\n${noteLine(note)}"
 
     private fun show(
         id: Int,

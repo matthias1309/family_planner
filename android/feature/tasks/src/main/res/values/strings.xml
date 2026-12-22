@@ -120,4 +120,11 @@
         <item quantity="one">+%1$d Punkt</item>
         <item quantity="other">+%1$d Punkte</item>
     </plurals>
+    <string name="tasks_card_note">Notiz: %1$s</string>
+    <string name="tasks_action_set_note">Notiz ändern</string>
+    <string name="tasks_note_field">Notiz zu „%1$s“ (optional)</string>
+    <string name="tasks_note_title">Notiz zu „%1$s“</string>
+    <string name="tasks_note_label">Notiz</string>
+    <string name="tasks_note_remove">Notiz entfernen</string>
+    <string name="tasks_notice_note_title">Neue Notiz: %1$s</string>
 </resources>

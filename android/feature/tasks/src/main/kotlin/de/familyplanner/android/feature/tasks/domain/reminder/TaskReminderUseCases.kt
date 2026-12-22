@@ -18,6 +18,7 @@ data class TaskReminder(
     val title: String,
     val dueAt: Instant,
     val at: Instant,
+    val note: String? = null,
 )
 
 /**
@@ -45,7 +46,7 @@ class ShowTaskReminderUseCase(
                 ?: return
         val now = clock.instant()
         val due = card.status == TaskStatus.TODO && card.dueAt == dueAt && dueAt.isAfter(now)
-        if (due) notifier.remind(TaskReminder(card.id, card.title, dueAt, now))
+        if (due) notifier.remind(TaskReminder(card.id, card.title, dueAt, now, card.note))
     }
 }
 

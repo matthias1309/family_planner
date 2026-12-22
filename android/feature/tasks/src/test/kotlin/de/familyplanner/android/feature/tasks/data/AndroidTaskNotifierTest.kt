@@ -102,4 +102,41 @@ class AndroidTaskNotifierTest {
 
         assertEquals("Frist bald: Bad putzen" to "Bis So. 01.11. 18:00 erledigen.", texts())
     }
+
+    @Test
+    fun `REQ-TASK-032 the note replaces the default text of a new task`() {
+        grant()
+
+        notifier.announce(TaskNotice.Assigned("t-1", "Bad putzen", "Heizung"))
+
+        assertEquals("Neue Aufgabe: Bad putzen" to "Notiz: Heizung", texts())
+    }
+
+    @Test
+    fun `REQ-TASK-032 a changed note has its own notice`() {
+        grant()
+
+        notifier.announce(TaskNotice.NoteChanged("t-1", "Bad putzen", "Heizung"))
+
+        assertEquals("Neue Notiz: Bad putzen" to "Heizung", texts())
+    }
+
+    @Test
+    fun `REQ-TASK-032 a rejection shows the reason and the changed note`() {
+        grant()
+
+        notifier.announce(TaskNotice.Rejected("t-1", "Bad", "Ecken fehlen", "Heizung"))
+
+        assertEquals("Ecken fehlen\nNotiz: Heizung", texts().second)
+    }
+
+    @Test
+    fun `REQ-TASK-032 the reminder adds the note as a second line`() {
+        grant()
+        val due = Instant.parse("2026-11-01T17:00:00Z")
+
+        notifier.remind(TaskReminder("t-1", "Bad putzen", due, due.minusSeconds(7200), "Heizung"))
+
+        assertEquals("Bis So. 01.11. 18:00 erledigen.\nNotiz: Heizung", texts().second)
+    }
 }

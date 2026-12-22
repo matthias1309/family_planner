@@ -29,10 +29,16 @@ fun taskNotices(
 private fun childNotice(
     before: TaskCard?,
     now: TaskCard,
-): TaskNotice? =
-    when {
-        before == null -> TaskNotice.Assigned(now.id, now.title).takeIf { now.status == TaskStatus.TODO && !now.selfAssigned }
+): TaskNotice? {
+    if (before == null) {
+        return TaskNotice.Assigned(now.id, now.title, now.note).takeIf { now.status == TaskStatus.TODO && !now.selfAssigned }
+    }
+    val changedNote = now.note?.takeIf { it != before.note }
+    return when {
         before.status != TaskStatus.DONE && now.status == TaskStatus.DONE -> TaskNotice.Accepted(now.id, now.title, now.points)
-        before.status == TaskStatus.REVIEW && now.status == TaskStatus.TODO -> TaskNotice.Rejected(now.id, now.title, now.rejectionReason)
+        before.status == TaskStatus.REVIEW && now.status == TaskStatus.TODO ->
+            TaskNotice.Rejected(now.id, now.title, now.rejectionReason, changedNote)
+        now.status == TaskStatus.TODO && changedNote != null -> TaskNotice.NoteChanged(now.id, now.title, changedNote)
         else -> null
     }
+}

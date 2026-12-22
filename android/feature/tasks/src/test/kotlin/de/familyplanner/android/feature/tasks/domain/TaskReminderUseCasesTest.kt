@@ -85,4 +85,31 @@ class TaskReminderUseCasesTest {
 
             assertEquals(listOf("a"), scheduler.scheduled.single().map { it.cardId })
         }
+
+    @Test
+    fun `REQ-TASK-032 the reminder carries the note as last synced`() =
+        runTest {
+            seed(card("a", dueAt = due, note = "neu"), card("b", dueAt = due))
+
+            show()("a", due)
+            show()("b", due)
+
+            assertEquals(listOf("neu", null), notifier.reminders.map { it.note })
+        }
+
+    @Test
+    fun `REQ-TASK-032 restored reminders keep the note`() =
+        runTest {
+            seed(card("a", dueAt = noon.plus(Duration.ofHours(6)), note = "Heizung"))
+
+            RestoreTaskRemindersUseCase(InMemorySessionStore(childSession), cache, scheduler, clock)()
+
+            assertEquals(
+                "Heizung",
+                scheduler.scheduled
+                    .single()
+                    .single()
+                    .note,
+            )
+        }
 }

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
@@ -65,9 +66,9 @@ class TaskScreensTest {
 
         compose.onNodeWithText("🛁 Bad putzen").assertIsDisplayed()
         compose.onNodeWithText("3 P.").assertIsDisplayed()
-        compose.onNodeWithText("Zuweisen (2)").assertIsEnabled().performClick()
-        compose.onNodeWithText("Lea").performClick()
-        compose.onNodeWithText("Müll").performClick()
+        compose.scrollTo("Zuweisen (2)").assertIsEnabled().performClick()
+        compose.scrollTo("Lea").performClick()
+        compose.scrollTo("Müll").performClick()
 
         assertEquals(
             listOf<AssignEvent>(AssignEvent.Submit, AssignEvent.SelectChild("c-2"), AssignEvent.Toggle("k-2")),
@@ -94,8 +95,8 @@ class TaskScreensTest {
             )
         }
 
-        compose.onNodeWithText("Höchstens 20 Aufgaben auf einmal.").assertIsDisplayed()
-        compose.onNodeWithText("Zuweisen (21)").assertIsNotEnabled()
+        compose.scrollTo("Höchstens 20 Aufgaben auf einmal.").assertIsDisplayed()
+        compose.scrollTo("Zuweisen (21)").assertIsNotEnabled()
     }
 
     @Test
@@ -256,5 +257,36 @@ class TaskScreensTest {
         show { PoolScreen(PoolUiState(isLoading = false), {}, {}) }
 
         compose.onNodeWithText("Gerade ist nichts frei wählbar.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `REQ-TASK-029 assign screen has a note field only under checked tasks`() {
+        val events = mutableListOf<AssignEvent>()
+        show {
+            AssignScreen(
+                AssignUiState(children = children, catalog = catalog, memberId = "c-1", selected = setOf("k-1"), isLoading = false),
+                { events += it },
+                {},
+                {},
+            )
+        }
+
+        compose.onNodeWithText("Notiz zu „Müll“ (optional)").assertDoesNotExist()
+        compose.onNodeWithText("0/200").assertIsDisplayed()
+        compose.onNodeWithText("Notiz zu „Bad putzen“ (optional)").performTextInput("Heizung")
+
+        assertEquals(listOf<AssignEvent>(AssignEvent.NoteChanged("k-1", "Heizung")), events)
+    }
+
+    @Test
+    fun `REQ-TASK-029 history shows the note`() {
+        show {
+            HistoryScreen(
+                HistoryUiState("Ben", listOf(card("d", status = TaskStatus.DONE, doneAt = noon, note = "Heizung")), isLoading = false),
+                {},
+            )
+        }
+
+        compose.onNodeWithText("Notiz: Heizung").assertIsDisplayed()
     }
 }

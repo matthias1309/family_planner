@@ -10,12 +10,14 @@ import de.familyplanner.api.client.TasksApi
 import de.familyplanner.api.model.AssignTasksRequest
 import de.familyplanner.api.model.RejectTaskRequest
 import de.familyplanner.api.model.TakePoolTaskRequest
+import de.familyplanner.api.model.TaskNote
 import kotlinx.serialization.json.Json
 import java.time.Instant
 
 class RemoteTaskRepository(
     private val tasks: TasksApi,
     private val dueDates: TaskDueDateApi,
+    private val noteApi: TaskNoteApi,
     private val json: Json,
 ) : TaskRepository {
     override suspend fun board(): ApiResult<List<TaskLane>> =
@@ -30,10 +32,24 @@ class RemoteTaskRepository(
         memberId: String,
         catalogTaskIds: List<String>,
         dueAt: Instant?,
-    ): ApiResult<List<TaskCard>> =
-        apiCall(json, { tasks.assignTasks(AssignTasksRequest(memberId, catalogTaskIds, dueAt?.toString())) }) { response ->
-            response.data?.cards()
-        }
+        notes: Map<String, String>,
+    ): ApiResult<List<TaskCard>> {
+        val request =
+            AssignTasksRequest(
+                memberId = memberId,
+                catalogTaskIds = catalogTaskIds,
+                dueAt = dueAt?.toString(),
+                // Ohne Notizen fehlt der Schlüssel, die Anfrage sieht dann aus wie bisher.
+                notes = notes.map { (id, note) -> TaskNote(catalogTaskId = id, note = note) }.takeIf { it.isNotEmpty() },
+            )
+        return apiCall(json, { tasks.assignTasks(request) }) { response -> response.data?.cards() }
+    }
+
+    /** Der Server verlangt den Schlüssel `note`; `null` heißt „Notiz entfernen“. */
+    override suspend fun setNote(
+        cardId: String,
+        note: String?,
+    ): ApiResult<TaskCard> = apiCall(json, { noteApi.setTaskNote(cardId, noteBody(note)) }) { it.data?.toDomain() }
 
     /** Der Server verlangt den Schlüssel `dueAt`; `null` heißt „Frist entfernen“. */
     override suspend fun setDueDate(

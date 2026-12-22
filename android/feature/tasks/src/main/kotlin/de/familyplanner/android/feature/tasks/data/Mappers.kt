@@ -41,6 +41,7 @@ internal fun ApiTaskCard.toDomain(): TaskCard? {
             due,
             reportedLate == true,
             selfAssigned == true,
+            note,
         )
     }
 }

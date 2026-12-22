@@ -1,6 +1,8 @@
 package de.familyplanner.android.feature.tasks.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -162,5 +164,18 @@ class TodayTasksTest {
         val state = TodayTasksViewModel(sessions, LoadBoardUseCase(repository, cache, sessions), clock).state.value
 
         assertEquals(2, state.overdueCount)
+    }
+
+    @Test
+    fun `REQ-TASK-029 today shows the note below the title`() {
+        repository.boardResult =
+            ApiResult.Success(listOf(lane("c-1", "Ben", card("a", title = "Bad", note = "Heizung"), card("b", title = "Müll"))))
+
+        val state = viewModel(childSession).state.value
+        compose.setContent { FamilyPlannerTheme { TodayTasksCard(state, onOpenTasks = {}) } }
+
+        assertEquals(listOf("Heizung", null), state.titles.map { it.note })
+        compose.onNodeWithText("Notiz: Heizung", substring = true).assertIsDisplayed()
+        compose.onAllNodes(hasText("Notiz:", substring = true)).assertCountEquals(1)
     }
 }

@@ -127,6 +127,35 @@ class FlowViewModelsTest {
         assertEquals(AppError.Server, vm.state.value.error)
     }
 
+    @Test
+    fun `REQ-TASK-029 assign sends the note of a chosen task only`() {
+        val vm = assignVm()
+        vm.onEvent(AssignEvent.Toggle("k-1"))
+        vm.onEvent(AssignEvent.Toggle("k-2"))
+        vm.onEvent(AssignEvent.NoteChanged("k-1", "Heizung"))
+        vm.onEvent(AssignEvent.NoteChanged("k-2", "Fenster"))
+        vm.onEvent(AssignEvent.Toggle("k-2"))
+
+        vm.onEvent(AssignEvent.Submit)
+
+        assertEquals(listOf(mapOf("k-1" to "Heizung")), repository.assignedNotes)
+    }
+
+    @Test
+    fun `REQ-TASK-029 the next assignment starts without a note`() {
+        val first = assignVm()
+        first.onEvent(AssignEvent.Toggle("k-1"))
+        first.onEvent(AssignEvent.NoteChanged("k-1", "Heizung"))
+        first.onEvent(AssignEvent.Submit)
+
+        val next = assignVm()
+        assertEquals(emptyMap(), next.state.value.notes)
+        next.onEvent(AssignEvent.Toggle("k-1"))
+        next.onEvent(AssignEvent.Submit)
+
+        assertEquals(listOf(mapOf("k-1" to "Heizung"), emptyMap()), repository.assignedNotes)
+    }
+
     private fun catalogUseCases() =
         CatalogUseCases(LoadCatalogUseCase(catalog), SaveCatalogTaskUseCase(catalog), ArchiveCatalogTaskUseCase(catalog))
 
