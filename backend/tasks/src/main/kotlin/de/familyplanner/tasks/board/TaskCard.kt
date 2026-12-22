@@ -11,6 +11,7 @@ const val HISTORY_LIMIT_DEFAULT = 50
 const val HISTORY_LIMIT_MAX = 100
 const val ASSIGN_MAX = 20
 const val REASON_MAX = 200
+const val NOTE_MAX = 200
 const val DUE_DATE_MAX_DAYS = 365L
 
 @JvmInline
@@ -44,6 +45,8 @@ data class TaskCard(
     val dueAt: Instant? = null,
     /** `true` for cards a child took from the pool. */
     val selfAssigned: Boolean = false,
+    /** One-off hint from the parents for this card only (REQ-TASK-029). */
+    val note: String? = null,
 )
 
 /** One child's column on the board. */

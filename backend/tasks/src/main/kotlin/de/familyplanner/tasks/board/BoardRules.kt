@@ -36,8 +36,8 @@ private fun conflictText(transition: TaskTransition) =
         TaskTransition.WITHDRAW, TaskTransition.REJECT -> "Die Aufgabe wartet nicht auf Abnahme"
     }
 
-/** Maps a removal [outcome] to the HTTP-facing exception; [conflictText] explains a refused status. */
-internal fun requireRemoved(
+/** Maps the [outcome] of a conditional write to the HTTP-facing exception; [conflictText] explains a refused status. */
+internal fun requireApplied(
     outcome: TransitionOutcome,
     conflictText: String,
 ) {

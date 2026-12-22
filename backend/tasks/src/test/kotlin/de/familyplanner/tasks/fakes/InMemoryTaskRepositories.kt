@@ -121,6 +121,16 @@ class InMemoryTaskCardRepository : TaskCardRepository {
         return TransitionOutcome.CHANGED
     }
 
+    override suspend fun setNote(
+        id: TaskCardId,
+        note: String?,
+    ): TransitionOutcome {
+        val card = cards[id] ?: return TransitionOutcome.NOT_FOUND
+        if (card.status == TaskStatus.DONE || card.selfAssigned) return TransitionOutcome.WRONG_STATUS
+        cards[id] = card.copy(note = note)
+        return TransitionOutcome.CHANGED
+    }
+
     override suspend fun removeOwnSelfAssigned(
         id: TaskCardId,
         memberId: MemberId,

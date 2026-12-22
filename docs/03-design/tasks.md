@@ -2,8 +2,8 @@
 
 ## Abgedeckte Anforderungen
 
-REQ-TASK-010, REQ-TASK-020, -021, -022, -023, -024, -025 (Phase 2, Backend/API) sowie REQ-TASK-011, -026, -027, -028 (Phase 4, Backend/API) —
-siehe [tasks.prd.md](../01-requirements/tasks.prd.md). Die App-Seite folgt in Phase 3 (Board) und Phase 5 (Fristen & Pool). Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md);
+REQ-TASK-010, REQ-TASK-020, -021, -022, -023, -024, -025 (Phase 2, Backend/API) sowie REQ-TASK-011, -026, -027, -028 (Phase 4, Backend/API) sowie REQ-TASK-029 (Phase 6, Backend/API) —
+siehe [tasks.prd.md](../01-requirements/tasks.prd.md). Die App-Seite folgt in Phase 3 (Board), Phase 5 (Fristen & Pool) und Phase 7 (Notiz). Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md);
 Ereignisse an andere Module: [ADR-0016](../02-architecture/adr/0016-domain-events-outbox.md).
 
 ## Domänenmodell & Regeln
@@ -13,6 +13,7 @@ Ereignisse an andere Module: [ADR-0016](../02-architecture/adr/0016-domain-event
 | `CatalogTask` | Vorbereitete Aufgabe („Magnetschild“): `title` (1–40), `emoji?` (≤ 16, leer = keins), `points` (1–100), `archived`, `childSelectable` (Pool-Freigabe, Standard `false`) |
 | `TaskCard` | Karte eines Kindes. Titel, Symbol, Punkte sind beim Zuweisen **kopiert**; `catalogTaskId` nur Herkunft (`SET NULL` beim Löschen). Dazu `dueAt?` (Frist, gespeichert als UTC-Millis), `selfAssigned` (aus dem Pool genommen) und das **abgeleitete** `reportedLate` |
 | Frist (`dueAt`) | optional; beim Setzen (Zuweisen oder `due-date`) nach „jetzt“ und höchstens 365 Tage voraus, sonst `400`; `null` entfernt sie. Änderbar nur für Eltern und nur in `TODO`/`REVIEW` (`DONE` → `409`). Übergänge fassen sie nie an |
+| Notiz (`note`) | optionaler einmaliger Hinweis an der **Karte**, nie an der Katalogaufgabe; getrimmt, leer = keine, sonst 1–200 Zeichen (Zeilenumbrüche erlaubt). Beim Zuweisen je Aufgabe über `notes`; ändern/entfernen nur Eltern in `TODO`/`REVIEW` (`DONE` oder selbst genommen → `409`). Übergänge fassen sie nie an; alle Mitglieder lesen sie; `task.accepted.v1` enthält sie nicht |
 | `reportedLate` | nicht gespeichert: `dueAt` gesetzt und `(reportedAt ?: doneAt) > dueAt`; genau auf die Frist = pünktlich; nach Zurückweisen/Zurückziehen automatisch `false`. „Überfällig“ berechnet die App aus `dueAt` und Geräteuhr |
 | Pool | aktive Katalogaufgaben mit `childSelectable`, nach Titel; lesbar für alle Mitglieder. Freigabe am Katalog: neu = `false`; `PUT` ohne Feld lässt den Wert **unverändert** (alte App) |
 | `TaskStatus` | `TODO` → `REVIEW` → `DONE`; `DONE` ist endgültig |
@@ -41,8 +42,9 @@ atomar (zweite gleichzeitige Abnahme trifft 0 Zeilen, es entsteht kein zweites E
 Endpunkte siehe `api/openapi.yaml` (Tag `tasks`):
 
 - `GET|POST /api/v1/tasks/catalog` (Eltern; `?includeArchived=true`), `PUT|DELETE /api/v1/tasks/catalog/{catalogTaskId}` (Eltern; DELETE archiviert, 204)
-- `POST /api/v1/tasks/cards` (Eltern, 201; optional `dueAt` für alle Karten des Aufrufs), `DELETE /api/v1/tasks/cards/{cardId}` (Eltern; Kinder nur eigene selbst genommene `TODO`-Karten, 204)
+- `POST /api/v1/tasks/cards` (Eltern, 201; optional `dueAt` für alle Karten des Aufrufs und `notes: [{catalogTaskId, note}]` je Aufgabe; fremde oder doppelte `catalogTaskId` → `400`, dann entsteht keine Karte), `DELETE /api/v1/tasks/cards/{cardId}` (Eltern; Kinder nur eigene selbst genommene `TODO`-Karten, 204)
 - `PUT /api/v1/tasks/cards/{cardId}/due-date` (Eltern; `{dueAt: date-time | null}`, 200 mit der Karte)
+- `PUT /api/v1/tasks/cards/{cardId}/note` (Eltern; `{note: string | null}`, 200 mit der Karte)
 - `GET /api/v1/tasks/pool` (alle Mitglieder), `POST /api/v1/tasks/pool/{catalogTaskId}/cards` (nur Kinder, `{alreadyDone}`, 201)
 - `GET /api/v1/tasks/board`, `GET /api/v1/tasks/members/{memberId}/history` (alle Mitglieder)
 - `POST /api/v1/tasks/cards/{cardId}/report|withdrawal|acceptance|rejection` (200 mit der geänderten Karte)
@@ -53,11 +55,12 @@ Nach `acceptance` ruft `BoardService` `EventNotifier.dispatchPending()` auf; Feh
 
 `task_catalog`, `task_cards` — Migration `V8__tasks.sql` (Zeitstempel als Epoch-Millis, IDs als UUID-Text; `CHECK` auf Status und Punkte).
 `V14__tasks_due_dates_pool.sql` ergänzt `task_catalog.child_selectable`, `task_cards.due_at` und `task_cards.self_assigned` (Bool als `INTEGER` mit `CHECK`).
+`V21__tasks_note.sql` ergänzt `task_cards.note` (nullable).
 Ereignisse liegen in `core_domain_events` (Migration `V7`, siehe [core.md](core.md)).
 
 ## Eingabegrenzen
 
-Titel 1–40, Symbol ≤ 16, Punkte 1–100, 1–20 Aufgaben je Zuweisung, Begründung ≤ 200, Verlauf-`limit` 1–100, Frist ≤ 365 Tage voraus (`DUE_DATE_MAX_DAYS`).
+Titel 1–40, Symbol ≤ 16, Punkte 1–100, 1–20 Aufgaben je Zuweisung, Begründung ≤ 200, Verlauf-`limit` 1–100, Frist ≤ 365 Tage voraus (`DUE_DATE_MAX_DAYS`), Notiz ≤ 200 (`NOTE_MAX`).
 
 ## Unit-Testfälle
 
@@ -68,6 +71,9 @@ schreibt genau ein Ereignis, Zurückweisen mit/ohne Grund, `DONE` ist endgültig
 `TasksBoardApiTest`, `TasksPoolApiTest` (Vertragsprüfung gegen `openapi.yaml`).
 Phase 4 ergänzt: Fristgrenzen, Verspätung (abgeleitet), Pool-Regeln, Zurücklegen, Freigabe bleibt bei `PUT` ohne Feld.
 `PUT …/due-date` verlangt den Schlüssel `dueAt` im Body: `{}` → `400`, nur ein explizites `null` entfernt die Frist (das projektweite JSON würde ein fehlendes Nullable-Feld sonst still als `null` lesen).
+
+Phase 6 ergänzt `NotesTest` (Regeln, Zuweisen, Ändern, Übergänge), Repository-Fälle zur Spalte `note` und `TasksNoteApiTest`.
+`PUT …/note` verlangt wie `due-date` den Schlüssel im Body: `{}` → `400`, nur ein explizites `null` (oder leerer Text) entfernt die Notiz.
 
 ## App-Seite (Phase 3)
 

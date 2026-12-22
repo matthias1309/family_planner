@@ -48,6 +48,7 @@ class ExposedTaskCardRepository(
                 this[TaskCardsTable.doneAt] = card.doneAt?.toEpochMilli()
                 this[TaskCardsTable.dueAt] = card.dueAt?.toEpochMilli()
                 this[TaskCardsTable.selfAssigned] = card.selfAssigned
+                this[TaskCardsTable.note] = card.note
             }
         }
     }
@@ -128,6 +129,22 @@ class ExposedTaskCardRepository(
             outcome(changed, id)
         }
 
+    override suspend fun setNote(
+        id: TaskCardId,
+        note: String?,
+    ): TransitionOutcome =
+        dbQuery(db) {
+            val changed =
+                TaskCardsTable.update({
+                    (TaskCardsTable.id eq id.value) and
+                        (TaskCardsTable.status neq TaskStatus.DONE.name) and
+                        (TaskCardsTable.selfAssigned eq false)
+                }) {
+                    it[TaskCardsTable.note] = note
+                }
+            outcome(changed, id)
+        }
+
     override suspend fun removeOwnSelfAssigned(
         id: TaskCardId,
         memberId: MemberId,
@@ -190,5 +207,6 @@ class ExposedTaskCardRepository(
             doneAt = this[TaskCardsTable.doneAt]?.let { Instant.ofEpochMilli(it) },
             dueAt = this[TaskCardsTable.dueAt]?.let { Instant.ofEpochMilli(it) },
             selfAssigned = this[TaskCardsTable.selfAssigned],
+            note = this[TaskCardsTable.note],
         )
 }

@@ -30,6 +30,7 @@ object TaskCardsTable : Table("task_cards") {
     val doneBy = varchar("done_by", ID_LENGTH).nullable()
     val dueAt = long("due_at").nullable()
     val selfAssigned = bool("self_assigned")
+    val note = varchar("note", NOTE_LENGTH).nullable()
 
     override val primaryKey = PrimaryKey(id)
 }
@@ -39,3 +40,4 @@ private const val TITLE_LENGTH = 40
 private const val EMOJI_LENGTH = 16
 private const val STATUS_LENGTH = 10
 private const val REASON_LENGTH = 200
+private const val NOTE_LENGTH = 200
