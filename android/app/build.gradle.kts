@@ -32,8 +32,8 @@ android {
         applicationId = "de.familyplanner.android"
         minSdk = 29
         targetSdk = 37
-        versionCode = 16
-        versionName = "0.15.0"
+        versionCode = 17
+        versionName = "0.16.0"
         manifestPlaceholders["appLabel"] = if (testInstance) "Familienplaner Test" else "@string/app_name"
         if (testInstance) {
             applicationIdSuffix = ".test"

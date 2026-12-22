@@ -3,10 +3,12 @@ package de.familyplanner.android.feature.tasks.ui
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.tasks.domain.board.CardAction
@@ -238,5 +240,76 @@ class BoardScreenTest {
         compose.onAllNodesWithTextFirst("Weitere Aktionen", byDescription = true).performClick()
 
         compose.onNodeWithText("Frist ändern").assertIsDisplayed()
+    }
+
+    private val noted = card("n", title = "Bad", reason = "Ecken fehlen", note = "Heizung")
+
+    private fun notedBoard(
+        offline: Boolean = false,
+        selectedTab: Int = 0,
+    ) = BoardUiState(
+        memberId = "c-1",
+        isParent = false,
+        lanes = listOf(lane("c-1", "Ben", noted), lane("c-2", "Lea", card("m", "c-2", note = "Fenster"))),
+        isOffline = offline,
+        selectedTab = selectedTab,
+        syncedAt = noon,
+    )
+
+    @Test
+    fun `REQ-TASK-029 note and rejection reason are two separate lines`() {
+        show(notedBoard())
+
+        compose.onNodeWithText("Notiz: Heizung").assertIsDisplayed()
+        compose.onNodeWithText("Zurückgewiesen: „Ecken fehlen“").assertIsDisplayed()
+    }
+
+    @Test
+    fun `REQ-TASK-029 the note is readable offline in a sibling lane`() {
+        show(notedBoard(offline = true, selectedTab = 1))
+
+        compose.onNodeWithText("Notiz: Fenster").assertIsDisplayed()
+    }
+
+    @Test
+    fun `REQ-TASK-029 parent menu offers change note`() {
+        show(parent(tab = 1))
+
+        compose.onAllNodesWithTextFirst("Weitere Aktionen", byDescription = true).performClick()
+        compose.onNodeWithText("Notiz ändern").performClick()
+
+        assertEquals(CardAction.SET_NOTE, (events.single() as BoardEvent.Act).action)
+    }
+
+    @Test
+    fun `REQ-TASK-029 note dialog is prefilled and can remove the note`() {
+        show(parent().copy(editingNote = noted))
+
+        compose.onNodeWithText("Notiz zu „Bad“").assertIsDisplayed()
+        compose.onNodeWithText("Heizung").assertIsDisplayed()
+        compose.onNodeWithText("7/200").assertIsDisplayed()
+        compose.onNodeWithText("Speichern").assertIsNotEnabled()
+        compose.onNodeWithText("Notiz entfernen").performClick()
+
+        assertEquals(listOf<BoardEvent>(BoardEvent.ConfirmNote(null)), events)
+    }
+
+    @Test
+    fun `REQ-TASK-029 note dialog saves the new text trimmed`() {
+        show(parent().copy(editingNote = bad))
+
+        compose.onNodeWithText("Notiz entfernen").assertDoesNotExist()
+        compose.onNode(hasSetTextAction()).performTextInput(" Ecken ")
+        compose.onNodeWithText("Speichern").performClick()
+
+        assertEquals(listOf<BoardEvent>(BoardEvent.ConfirmNote("Ecken")), events)
+    }
+
+    @Test
+    fun `REQ-TASK-029 a done card keeps its note on the board`() {
+        val finished = card("f", status = TaskStatus.DONE, doneAt = noon, note = "Heizung")
+        show(BoardUiState(memberId = "c-1", isParent = false, lanes = listOf(lane("c-1", "Ben", finished)), now = noon))
+
+        compose.scrollTo("Notiz: Heizung").assertIsDisplayed()
     }
 }

@@ -60,8 +60,8 @@ class MoveCardUseCase(
                 CardAction.WITHDRAW -> repository.withdraw(cardId)
                 CardAction.ACCEPT, CardAction.ACCEPT_DIRECTLY -> repository.accept(cardId)
                 CardAction.REJECT -> repository.reject(cardId, trimmed)
-                CardAction.REMOVE, CardAction.PUT_BACK -> throw IllegalArgumentException("$action läuft über RemoveCardUseCase")
-                CardAction.SET_DUE_DATE -> throw IllegalArgumentException("SET_DUE_DATE läuft über SetDueDateUseCase")
+                CardAction.REMOVE, CardAction.PUT_BACK, CardAction.SET_DUE_DATE, CardAction.SET_NOTE ->
+                    throw IllegalArgumentException("$action läuft nicht über MoveCardUseCase")
             }
         if (result is ApiResult.Success) updateCache(sessions, cache) { it.replacing(result.data) }
         return result
@@ -114,15 +114,37 @@ class AssignTasksUseCase(
         memberId: String?,
         catalogTaskIds: List<String>,
         dueAt: Instant? = null,
-    ): ApiResult<List<TaskCard>> =
-        when {
+        notes: Map<String, String> = emptyMap(),
+    ): ApiResult<List<TaskCard>> {
+        val sent = notesFor(catalogTaskIds, notes)
+        return when {
             memberId == null -> validationFailure("Bitte ein Kind wählen")
             catalogTaskIds.isEmpty() -> validationFailure("Bitte mindestens eine Aufgabe wählen")
             catalogTaskIds.size > TaskLimits.ASSIGN_MAX -> validationFailure("Höchstens ${TaskLimits.ASSIGN_MAX} Aufgaben auf einmal")
             else ->
-                validateDueAt(dueAt, clock.instant())?.let { ApiResult.Failure(it) }
-                    ?: repository.assign(memberId, catalogTaskIds, dueAt)
+                (validateDueAt(dueAt, clock.instant()) ?: sent.values.firstNotNullOfOrNull(::validateNote))
+                    ?.let { ApiResult.Failure(it) }
+                    ?: repository.assign(memberId, catalogTaskIds, dueAt, sent)
         }
+    }
+}
+
+/** Setzt, ändert oder entfernt (leer oder `null`) die Notiz einer Karte (REQ-TASK-029). */
+class SetNoteUseCase(
+    private val repository: TaskRepository,
+    private val cache: BoardCache,
+    private val sessions: SessionStore,
+) {
+    suspend operator fun invoke(
+        cardId: String,
+        note: String?,
+    ): ApiResult<TaskCard> {
+        val normalized = normalizedNote(note)
+        validateNote(normalized)?.let { return ApiResult.Failure(it) }
+        return repository.setNote(cardId, normalized).also { result ->
+            if (result is ApiResult.Success) updateCache(sessions, cache) { it.replacing(result.data) }
+        }
+    }
 }
 
 class LoadHistoryUseCase(

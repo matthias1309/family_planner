@@ -2,7 +2,7 @@ package de.familyplanner.android.feature.tasks.domain.board
 
 import java.time.Instant
 
-enum class CardAction { REPORT, WITHDRAW, ACCEPT, REJECT, ACCEPT_DIRECTLY, SET_DUE_DATE, REMOVE, PUT_BACK }
+enum class CardAction { REPORT, WITHDRAW, ACCEPT, REJECT, ACCEPT_DIRECTLY, SET_DUE_DATE, SET_NOTE, REMOVE, PUT_BACK }
 
 /** Aktionen, die der Betrachter an [card] sieht (REQ-TASK-022–024); offline keine. */
 fun cardActions(
@@ -26,9 +26,13 @@ fun cardActions(
         else -> emptyList()
     }
 
-/** Frist ändern gibt es nicht für selbst genommene Karten (haben keine Frist, REQ-TASK-028). */
+/** Frist und Notiz gibt es nicht für selbst genommene Karten (REQ-TASK-028/029). */
 private fun parentCardActions(card: TaskCard): List<CardAction> =
-    if (card.selfAssigned) listOf(CardAction.REMOVE) else listOf(CardAction.SET_DUE_DATE, CardAction.REMOVE)
+    if (card.selfAssigned) {
+        listOf(CardAction.REMOVE)
+    } else {
+        listOf(CardAction.SET_DUE_DATE, CardAction.SET_NOTE, CardAction.REMOVE)
+    }
 
 data class LaneSections(
     val todo: List<TaskCard>,

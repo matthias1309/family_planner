@@ -39,6 +39,8 @@ fun taskReminders(
             .flatMap { it.cards }
             .filter { it.status == TaskStatus.TODO }
             .mapNotNull { card ->
-                card.dueAt?.let { TaskReminder(card.id, card.title, it, it.minus(Duration.ofHours(TaskLimits.REMINDER_LEAD_HOURS))) }
+                card.dueAt?.let {
+                    TaskReminder(card.id, card.title, it, it.minus(Duration.ofHours(TaskLimits.REMINDER_LEAD_HOURS)), card.note)
+                }
             }.filter { it.at.isAfter(now) }
     }

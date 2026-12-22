@@ -108,6 +108,7 @@ import de.familyplanner.android.feature.tasks.domain.board.LoadBoardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.MoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.RemoveCardUseCase
 import de.familyplanner.android.feature.tasks.domain.board.SetDueDateUseCase
+import de.familyplanner.android.feature.tasks.domain.board.SetNoteUseCase
 import de.familyplanner.android.feature.tasks.domain.board.TaskLane
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
 import de.familyplanner.android.feature.tasks.ui.ReviewBadge
@@ -366,6 +367,7 @@ class AppNavHostTest {
                             MoveCardUseCase(taskRepository, boardCache, sessions),
                             RemoveCardUseCase(taskRepository, boardCache, sessions),
                             SetDueDateUseCase(taskRepository, boardCache, sessions),
+                            SetNoteUseCase(taskRepository, boardCache, sessions),
                         )
                     }
                     viewModel { TodayTasksViewModel(sessions, LoadBoardUseCase(taskRepository, boardCache, sessions)) }

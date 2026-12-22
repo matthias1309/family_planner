@@ -43,6 +43,8 @@ data class AssignUiState(
     val submitError: AppError? = null,
     val isDone: Boolean = false,
     val dueAt: Instant? = null,
+    /** Notiz je Katalogaufgabe; bleibt beim Abwählen erhalten, gesendet werden nur die gewählten. */
+    val notes: Map<String, String> = emptyMap(),
     val now: Instant = Instant.EPOCH,
 ) {
     val tooMany: Boolean get() = selected.size > TaskLimits.ASSIGN_MAX
@@ -63,6 +65,11 @@ sealed interface AssignEvent {
 
     data class DueDateChanged(
         val dueAt: Instant?,
+    ) : AssignEvent
+
+    data class NoteChanged(
+        val catalogTaskId: String,
+        val note: String,
     ) : AssignEvent
 
     data object Submit : AssignEvent
@@ -100,6 +107,8 @@ class AssignViewModel(
                     )
                 }
             is AssignEvent.DueDateChanged -> _state.update { it.copy(dueAt = event.dueAt, submitError = null) }
+            is AssignEvent.NoteChanged ->
+                _state.update { it.copy(notes = it.notes + (event.catalogTaskId to event.note), submitError = null) }
             AssignEvent.Submit -> submit()
         }
     }
@@ -142,7 +151,7 @@ class AssignViewModel(
         if (!current.canSubmit) return
         _state.update { it.copy(isBusy = true, submitError = null) }
         viewModelScope.launch {
-            when (val result = assign(current.memberId, current.selected.toList(), current.dueAt)) {
+            when (val result = assign(current.memberId, current.selected.toList(), current.dueAt, current.notes)) {
                 is ApiResult.Success -> _state.update { it.copy(isBusy = false, isDone = true) }
                 is ApiResult.Failure -> _state.update { it.copy(isBusy = false, submitError = result.error) }
             }

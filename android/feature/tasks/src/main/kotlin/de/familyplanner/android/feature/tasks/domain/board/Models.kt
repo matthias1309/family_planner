@@ -19,6 +19,7 @@ data class TaskCard(
     val dueAt: Instant? = null,
     val reportedLate: Boolean = false,
     val selfAssigned: Boolean = false,
+    val note: String? = null,
 )
 
 data class TaskLane(

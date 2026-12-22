@@ -1,5 +1,6 @@
 package de.familyplanner.android.feature.tasks.domain
 
+import de.familyplanner.android.feature.tasks.domain.board.TaskCard
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
 import de.familyplanner.android.feature.tasks.domain.notice.TaskNotice
 import de.familyplanner.android.feature.tasks.domain.notice.taskNotices
@@ -87,5 +88,60 @@ class NoticeRulesTest {
         val after = listOf(ben(card("a", selfAssigned = true)))
 
         assertEquals(emptyList(), taskNotices(false, "c-1", emptyList(), after))
+    }
+
+    private fun childNotices(
+        before: TaskCard?,
+        after: TaskCard,
+    ) = taskNotices(false, "c-1", listOf(ben(*listOfNotNull(before).toTypedArray())), listOf(ben(after)))
+
+    @Test
+    fun `REQ-TASK-032 a new card carries its note`() {
+        assertEquals(
+            listOf<TaskNotice>(TaskNotice.Assigned("a", "Bad", "Heizung")),
+            childNotices(null, card("a", title = "Bad", note = "Heizung")),
+        )
+    }
+
+    @Test
+    fun `REQ-TASK-032 the child hears about an added or changed note`() {
+        val added = childNotices(card("a"), card("a", title = "Bad", note = "a"))
+        val changed = childNotices(card("a", note = "a"), card("a", title = "Bad", note = "b"))
+
+        assertEquals(listOf<TaskNotice>(TaskNotice.NoteChanged("a", "Bad", "a")), added)
+        assertEquals(listOf<TaskNotice>(TaskNotice.NoteChanged("a", "Bad", "b")), changed)
+    }
+
+    @Test
+    fun `REQ-TASK-032 no notice for a removed or unchanged note or outside todo`() {
+        val review = TaskStatus.REVIEW
+
+        assertEquals(emptyList(), childNotices(card("a", note = "a"), card("a")))
+        assertEquals(emptyList(), childNotices(card("a", note = "a"), card("a", note = "a")))
+        assertEquals(emptyList(), childNotices(card("a", status = review), card("a", status = review, note = "b")))
+        assertEquals(emptyList(), childNotices(card("a"), card("a", status = review, note = "b")))
+    }
+
+    @Test
+    fun `REQ-TASK-032 no note notice for parents or sibling cards`() {
+        val before = listOf(ben(card("a")), lane("c-2", "Lea", card("l", "c-2")))
+        val after = listOf(ben(card("a", note = "x")), lane("c-2", "Lea", card("l", "c-2", note = "y")))
+
+        assertEquals(emptyList(), taskNotices(true, "p-1", before, after))
+        assertEquals(listOf("a"), taskNotices(false, "c-1", before, after).map { it.cardId })
+    }
+
+    @Test
+    fun `REQ-TASK-032 rejection and changed note arrive as one notice`() {
+        val before = card("a", status = TaskStatus.REVIEW, note = "alt")
+
+        assertEquals(
+            listOf<TaskNotice>(TaskNotice.Rejected("a", "Bad", "Ecken", "neu")),
+            childNotices(before, card("a", title = "Bad", reason = "Ecken", note = "neu")),
+        )
+        assertEquals(
+            listOf<TaskNotice>(TaskNotice.Rejected("a", "Bad", "Ecken", null)),
+            childNotices(before, card("a", title = "Bad", reason = "Ecken", note = "alt")),
+        )
     }
 }

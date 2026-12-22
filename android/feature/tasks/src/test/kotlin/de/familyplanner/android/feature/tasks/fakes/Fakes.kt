@@ -44,7 +44,8 @@ fun card(
     dueAt: Instant? = null,
     reportedLate: Boolean = false,
     selfAssigned: Boolean = false,
-) = TaskCard(id, memberId, title, emoji, points, status, reason, assignedAt, reportedAt, doneAt, dueAt, reportedLate, selfAssigned)
+    note: String? = null,
+) = TaskCard(id, memberId, title, emoji, points, status, reason, assignedAt, reportedAt, doneAt, dueAt, reportedLate, selfAssigned, note)
 
 fun lane(
     memberId: String,
@@ -63,6 +64,9 @@ class FakeTaskRepository : TaskRepository {
     var removeResult: ApiResult<Unit> = ApiResult.Success(Unit)
     var dueDateResult: ((String, Instant?) -> ApiResult<TaskCard>)? = null
     var takeResult: ApiResult<TaskCard>? = null
+    var noteResult: ((String, String?) -> ApiResult<TaskCard>)? = null
+    val assignedNotes = mutableListOf<Map<String, String>>()
+    val noteChanges = mutableListOf<Pair<String, String?>>()
 
     var boardCalls = 0
     val assignedDueDates = mutableListOf<Instant?>()
@@ -91,10 +95,20 @@ class FakeTaskRepository : TaskRepository {
         memberId: String,
         catalogTaskIds: List<String>,
         dueAt: Instant?,
+        notes: Map<String, String>,
     ): ApiResult<List<TaskCard>> {
         assigned += memberId to catalogTaskIds
         assignedDueDates += dueAt
+        assignedNotes += notes
         return assignResult
+    }
+
+    override suspend fun setNote(
+        cardId: String,
+        note: String?,
+    ): ApiResult<TaskCard> {
+        noteChanges += cardId to note
+        return noteResult?.invoke(cardId, note) ?: ApiResult.Success(card(cardId, note = note))
     }
 
     override suspend fun setDueDate(

@@ -41,6 +41,7 @@ data class StoredCard(
     val dueAtMillis: Long? = null,
     val reportedLate: Boolean = false,
     val selfAssigned: Boolean = false,
+    val note: String? = null,
 )
 
 internal fun CachedBoard.toStored() =
@@ -65,6 +66,7 @@ private fun TaskCard.toStored() =
         dueAt?.toEpochMilli(),
         reportedLate,
         selfAssigned,
+        note,
     )
 
 /** `null` ohne Besitzer oder mit unlesbarem Status — der Stand zählt dann als nicht gespeichert. */
@@ -95,5 +97,6 @@ private fun StoredCard.toDomain(): TaskCard? {
         dueAtMillis?.let(Instant::ofEpochMilli),
         reportedLate,
         selfAssigned,
+        note,
     )
 }

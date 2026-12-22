@@ -8,6 +8,8 @@ import de.familyplanner.android.feature.tasks.domain.reminder.TaskReminder
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 
+// Spiegelt die elf Endpunkte für Karten und Board; Aufteilen würde nur Adapter und Fakes verdoppeln.
+@Suppress("TooManyFunctions")
 interface TaskRepository {
     suspend fun board(): ApiResult<List<TaskLane>>
 
@@ -16,11 +18,19 @@ interface TaskRepository {
         limit: Int,
     ): ApiResult<List<TaskCard>>
 
+    /** [notes]: Notiz je Katalogaufgabe, nur für IDs aus [catalogTaskIds] (REQ-TASK-029). */
     suspend fun assign(
         memberId: String,
         catalogTaskIds: List<String>,
         dueAt: Instant?,
+        notes: Map<String, String>,
     ): ApiResult<List<TaskCard>>
+
+    /** `null` entfernt die Notiz (REQ-TASK-029). */
+    suspend fun setNote(
+        cardId: String,
+        note: String?,
+    ): ApiResult<TaskCard>
 
     /** `null` entfernt die Frist (REQ-TASK-026). */
     suspend fun setDueDate(

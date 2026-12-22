@@ -25,6 +25,7 @@ data class TodayTitle(
     val title: String,
     val dueAt: Instant?,
     val overdue: Boolean,
+    val note: String? = null,
 )
 
 /** Aufgaben für „Heute“ (REQ-TASK-002); offline aus dem lokalen Stand (ADR-0011). */
@@ -73,7 +74,7 @@ class TodayTasksViewModel(
             isLoading = false,
             isParent = parent,
             openCount = open.size,
-            titles = open.take(TaskLimits.TODAY_TITLES).map { TodayTitle(it.title, it.dueAt, it.isOverdue(now)) },
+            titles = open.take(TaskLimits.TODAY_TITLES).map { TodayTitle(it.title, it.dueAt, it.isOverdue(now), it.note) },
             overdueCount = if (parent) overdueCount(lanes, now) else overdueCount(listOfNotNull(own), now),
             rejectedCount = open.count { it.rejectionReason != null },
             reviewCount = reviewCount(lanes),

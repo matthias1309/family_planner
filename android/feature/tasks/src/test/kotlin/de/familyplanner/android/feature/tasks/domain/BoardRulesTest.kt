@@ -1,6 +1,7 @@
 package de.familyplanner.android.feature.tasks.domain
 
 import de.familyplanner.android.feature.tasks.domain.board.CardAction
+import de.familyplanner.android.feature.tasks.domain.board.TaskCard
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
 import de.familyplanner.android.feature.tasks.domain.board.adding
 import de.familyplanner.android.feature.tasks.domain.board.cardActions
@@ -39,7 +40,7 @@ class BoardRulesTest {
     @Test
     fun `REQ-TASK-023 parent sees accept, reject and remove on review cards`() {
         assertEquals(
-            listOf(CardAction.ACCEPT, CardAction.REJECT, CardAction.SET_DUE_DATE, CardAction.REMOVE),
+            listOf(CardAction.ACCEPT, CardAction.REJECT, CardAction.SET_DUE_DATE, CardAction.SET_NOTE, CardAction.REMOVE),
             cardActions(review, "p-1", isParent = true, isOffline = false),
         )
     }
@@ -47,7 +48,7 @@ class BoardRulesTest {
     @Test
     fun `REQ-TASK-023 parent can accept a todo card directly or remove it`() {
         assertEquals(
-            listOf(CardAction.ACCEPT_DIRECTLY, CardAction.SET_DUE_DATE, CardAction.REMOVE),
+            listOf(CardAction.ACCEPT_DIRECTLY, CardAction.SET_DUE_DATE, CardAction.SET_NOTE, CardAction.REMOVE),
             cardActions(todo, "p-1", isParent = true, isOffline = false),
         )
     }
@@ -185,5 +186,21 @@ class BoardRulesTest {
             )
 
         assertEquals(2, overdueCount(lanes, noon))
+    }
+
+    @Test
+    fun `REQ-TASK-029 only parents can change the note of open assigned cards`() {
+        fun offers(
+            card: TaskCard,
+            isParent: Boolean = true,
+            isOffline: Boolean = false,
+        ) = CardAction.SET_NOTE in cardActions(card, if (isParent) "p-1" else "c-1", isParent, isOffline)
+
+        assertEquals(true, offers(todo))
+        assertEquals(true, offers(review))
+        assertEquals(false, offers(done))
+        assertEquals(false, offers(card("s", selfAssigned = true)))
+        assertEquals(false, offers(todo, isParent = false))
+        assertEquals(false, offers(todo, isOffline = true))
     }
 }

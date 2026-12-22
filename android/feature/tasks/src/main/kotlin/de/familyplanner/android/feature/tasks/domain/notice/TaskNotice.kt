@@ -12,6 +12,7 @@ sealed interface TaskNotice {
     data class Assigned(
         override val cardId: String,
         val title: String,
+        val note: String? = null,
     ) : TaskNotice
 
     data class Accepted(
@@ -24,5 +25,14 @@ sealed interface TaskNotice {
         override val cardId: String,
         val title: String,
         val reason: String?,
+        /** Nur gesetzt, wenn sich die Notiz zugleich geändert hat. */
+        val note: String? = null,
+    ) : TaskNotice
+
+    /** Notiz an einer Karte in TODO ergänzt oder geändert (REQ-TASK-032). */
+    data class NoteChanged(
+        override val cardId: String,
+        val title: String,
+        val note: String,
     ) : TaskNotice
 }

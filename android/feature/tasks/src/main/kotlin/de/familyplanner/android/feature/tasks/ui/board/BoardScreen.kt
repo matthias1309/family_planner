@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,6 +35,7 @@ import de.familyplanner.android.core.ui.formatDateTime
 import de.familyplanner.android.feature.tasks.R
 import de.familyplanner.android.feature.tasks.domain.board.CardAction
 import de.familyplanner.android.feature.tasks.ui.due.DueDatePickerDialog
+import de.familyplanner.android.feature.tasks.ui.note.NoteDialog
 import org.koin.androidx.compose.koinViewModel
 
 private val ScreenPadding = 24.dp
@@ -199,6 +201,17 @@ private fun BoardDialogs(
             onConfirm = { onEvent(BoardEvent.ConfirmDueDate(it)) },
             onDismiss = { onEvent(BoardEvent.DismissDialog) },
         )
+    }
+    state.editingNote?.let { card ->
+        // Der gespeicherte Entwurf gehört zu genau dieser Karte, auch nach Prozessende.
+        key(card.id) {
+            NoteDialog(
+                title = card.title,
+                initial = card.note,
+                onConfirm = { onEvent(BoardEvent.ConfirmNote(it)) },
+                onDismiss = { onEvent(BoardEvent.DismissDialog) },
+            )
+        }
     }
     state.confirming?.let { (card, action) ->
         val accept = action == CardAction.ACCEPT_DIRECTLY

@@ -1,6 +1,7 @@
 package de.familyplanner.android.feature.tasks.ui.history
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,7 +47,12 @@ fun HistoryScreen(
         items(state.cards, key = { it.id }) { card ->
             ListItem(
                 headlineContent = { Text(listOfNotNull(card.emoji, card.title).joinToString(" ")) },
-                supportingContent = { Text(stringResource(R.string.tasks_history_done, card.doneAt?.let(::formatDateTime).orEmpty())) },
+                supportingContent = {
+                    Column {
+                        Text(stringResource(R.string.tasks_history_done, card.doneAt?.let(::formatDateTime).orEmpty()))
+                        card.note?.let { Text(stringResource(R.string.tasks_card_note, it)) }
+                    }
+                },
                 trailingContent = { Text(stringResource(R.string.tasks_card_points, card.points)) },
             )
         }

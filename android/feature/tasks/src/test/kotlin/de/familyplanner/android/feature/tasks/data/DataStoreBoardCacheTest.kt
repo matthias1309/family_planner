@@ -188,5 +188,17 @@ class DataStoreBoardCacheTest {
 
             assertEquals(false, card?.selfAssigned)
             assertNull(card?.dueAt)
+            assertNull(card?.note)
+        }
+
+    @Test
+    fun `REQ-TASK-029 the note survives a round trip`() =
+        runBlocking {
+            val cache = newCache()
+            val noted = BoardSnapshot(listOf(lane("c-1", "Ben", card("a", note = "Heizung\nund Ecken"))), noon)
+
+            cache.write("p-1", noted)
+
+            assertEquals(noted, cache.read("p-1"))
         }
 }

@@ -3,7 +3,7 @@
 ## Abgedeckte Anforderungen
 
 REQ-TASK-010, REQ-TASK-020, -021, -022, -023, -024, -025 (Phase 2, Backend/API) sowie REQ-TASK-011, -026, -027, -028 (Phase 4, Backend/API) sowie REQ-TASK-029 (Phase 6, Backend/API) —
-siehe [tasks.prd.md](../01-requirements/tasks.prd.md). Die App-Seite folgt in Phase 3 (Board), Phase 5 (Fristen & Pool) und Phase 7 (Notiz). Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md);
+siehe [tasks.prd.md](../01-requirements/tasks.prd.md). Die App-Seite beschreiben die Abschnitte zu Phase 3 (Board), Phase 5 (Fristen & Pool) und Phase 7 (Notiz). Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md);
 Ereignisse an andere Module: [ADR-0016](../02-architecture/adr/0016-domain-events-outbox.md).
 
 ## Domänenmodell & Regeln
@@ -167,3 +167,34 @@ Keine Backend- oder API-Änderung (Phase 4). Die App liest `dueAt`, `reportedLat
   `SyncTaskNoticesUseCaseTest`, `BoardViewModelTest`, `FlowViewModelsTest`, `TodayTasksTest`; Integration: `RemoteTaskRepositoryTest`,
   `RemoteCatalogRepositoryTest`, `DataStoreBoardCacheTest`, `AlarmTaskReminderSchedulerTest`, `AndroidTaskNotifierTest`, `BoardScreenTest`,
   `TaskScreensTest`.
+
+## App-Seite (Phase 7): Notiz
+
+Keine Backend- oder API-Änderung (Phase 6). Die App liest `TaskCard.note` und schreibt sie beim Zuweisen und an der Karte.
+
+- **Regeln** (`domain/board/Notes.kt`): getrimmt, leer = keine Notiz; höchstens 200 UTF-16-Einheiten (`String.length`, wie der Server).
+  Das Eingabefeld nimmt nicht mehr an und schneidet kein Emoji in der Mitte ab.
+- **Zuweisen**: unter jeder angehakten Aufgabe ein `NoteField` mit Zähler. Gesendet werden nur ausgefüllte Notizen gewählter Aufgaben
+  (sonst 400 für die ganze Zuweisung); ohne Notiz fehlt der Schlüssel `notes`. Abwählen behält den Text im Zustand.
+- **Aktion (`cardActions`)**: Eltern zusätzlich `SET_NOTE` („Notiz ändern“) an `TODO`/`REVIEW`-Karten, nicht an selbst genommenen;
+  Dialog `ui/note/NoteDialog` zum Ergänzen, Ändern und Entfernen.
+- **Speichern und Entfernen**: `TaskNoteApi` sendet `{"note":…}` bzw. `{"note":null}` über ein `JsonObject` (wie `TaskDueDateApi`).
+- **Anzeige**: Board (voller Text, jeder Status, auch offline und in fremden Spuren), Verlauf, „Heute“ (höchstens 2 Zeilen; weiter nur die
+  ersten 3 offenen Karten).
+- **Cache**: `StoredCard.note` mit Default, Version bleibt 1. Nach dem App-Update kennt der alte Stand keine Notiz; vorhandene Notizen
+  an `TODO`-Karten melden sich dann einmal als „Neue Notiz“.
+- **Hinweise (REQ-TASK-032)**, nur Kind und eigene Spur, ergänzen die Tabelle aus Phase 3:
+
+  | Vorher → jetzt | Hinweis |
+  |---|---|
+  | Karte neu, `TODO`, mit Notiz | „Neue Aufgabe: …“ mit „Notiz: …“ statt des Standardtexts |
+  | `TODO` → `TODO`, Notiz neu oder geändert | „Neue Notiz: …“ mit dem Text |
+  | `REVIEW` → `TODO`, Notiz zugleich geändert | ein Hinweis „„…“ zurückgewiesen“ mit Grund und Notiz |
+  | Notiz entfernt oder Karte nicht in `TODO` | kein Hinweis zur Notiz |
+
+  Ein gemeinsamer Hinweis ist nötig, weil sich alle Hinweise einer Karte eine Benachrichtigungs-ID teilen.
+- **Erinnerung**: `ShowTaskReminderUseCase` liest die Notiz beim Auslösen aus dem Cache (nicht aus den Alarm-Extras) und hängt sie als
+  zweite Zeile an.
+- **Unit-Testfälle**: `NotesTest` sowie Erweiterungen von `BoardRulesTest`, `UseCasesTest`, `NoticeRulesTest`,
+  `SyncTaskNoticesUseCaseTest`, `TaskReminderUseCasesTest`, `BoardViewModelTest`, `FlowViewModelsTest`, `TodayTasksTest`; Integration:
+  `RemoteTaskRepositoryTest`, `DataStoreBoardCacheTest`, `AndroidTaskNotifierTest`, `BoardScreenTest`, `TaskScreensTest`.

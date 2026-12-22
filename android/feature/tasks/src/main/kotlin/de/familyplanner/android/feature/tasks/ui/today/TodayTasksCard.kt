@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.familyplanner.android.core.ui.formatWeekdayDateTime
@@ -20,6 +21,7 @@ import de.familyplanner.android.feature.tasks.R
 import org.koin.androidx.compose.koinViewModel
 
 private val CardPadding = 16.dp
+private const val TODAY_NOTE_LINES = 2
 
 @Composable
 fun TodayTasksRoute(onOpenTasks: () -> Unit) {
@@ -72,12 +74,26 @@ private fun ChildSummary(state: TodayTasksUiState) {
         return
     }
     Text(stringResource(R.string.tasks_today_open, state.openCount), style = MaterialTheme.typography.titleLarge)
-    state.titles.forEach { title ->
-        val text = title.dueAt?.let { stringResource(R.string.tasks_today_due, title.title, formatWeekdayDateTime(it)) } ?: title.title
-        Text(text, color = if (title.overdue) MaterialTheme.colorScheme.error else Color.Unspecified)
-    }
+    state.titles.forEach { TitleEntry(it) }
     OverdueLine(state.overdueCount)
     if (state.rejectedCount > 0) {
         Text(stringResource(R.string.tasks_today_rejected, state.rejectedCount), color = MaterialTheme.colorScheme.error)
+    }
+}
+
+/** Titel und Notiz in einer Spalte, damit der Abstand der Karte sie nicht trennt. */
+@Composable
+private fun TitleEntry(title: TodayTitle) {
+    val text = title.dueAt?.let { stringResource(R.string.tasks_today_due, title.title, formatWeekdayDateTime(it)) } ?: title.title
+    Column {
+        Text(text, color = if (title.overdue) MaterialTheme.colorScheme.error else Color.Unspecified)
+        title.note?.let {
+            Text(
+                stringResource(R.string.tasks_card_note, it),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = TODAY_NOTE_LINES,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

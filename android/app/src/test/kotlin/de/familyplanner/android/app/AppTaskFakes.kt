@@ -38,7 +38,13 @@ class StaticTaskRepository(
         memberId: String,
         catalogTaskIds: List<String>,
         dueAt: Instant?,
+        notes: Map<String, String>,
     ): ApiResult<List<TaskCard>> = unsupported
+
+    override suspend fun setNote(
+        cardId: String,
+        note: String?,
+    ): ApiResult<TaskCard> = unsupported
 
     override suspend fun setDueDate(
         cardId: String,

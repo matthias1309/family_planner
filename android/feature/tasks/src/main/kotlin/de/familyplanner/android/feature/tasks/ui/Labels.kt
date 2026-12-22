@@ -13,6 +13,7 @@ fun CardAction.labelRes(): Int =
         CardAction.REJECT -> R.string.tasks_action_reject
         CardAction.ACCEPT_DIRECTLY -> R.string.tasks_action_accept_directly
         CardAction.SET_DUE_DATE -> R.string.tasks_action_set_due
+        CardAction.SET_NOTE -> R.string.tasks_action_set_note
         CardAction.REMOVE -> R.string.tasks_action_remove
         CardAction.PUT_BACK -> R.string.tasks_action_put_back
     }

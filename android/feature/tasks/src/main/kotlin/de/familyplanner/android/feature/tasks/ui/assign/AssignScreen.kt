@@ -31,6 +31,7 @@ import de.familyplanner.android.feature.tasks.R
 import de.familyplanner.android.feature.tasks.domain.board.TaskLimits
 import de.familyplanner.android.feature.tasks.domain.catalog.CatalogTask
 import de.familyplanner.android.feature.tasks.ui.due.DueDateField
+import de.familyplanner.android.feature.tasks.ui.note.NoteField
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -66,7 +67,7 @@ fun AssignScreen(
             item { OutlinedButton(onClick = onOpenCatalog) { Text(stringResource(R.string.tasks_assign_open_catalog)) } }
         }
         items(state.catalog, key = { it.id }) { task ->
-            CatalogRow(task, checked = task.id in state.selected) { onEvent(AssignEvent.Toggle(task.id)) }
+            CatalogEntry(task, state, onEvent)
         }
         if (state.tooMany) {
             item {
@@ -102,6 +103,27 @@ private fun ChildChips(
                     label = { Text(child.name) },
                 )
             }
+        }
+    }
+}
+
+/** Zeile der Aufgabe; angehakt mit Notizfeld, außerhalb der anklickbaren Zeile (sonst löst ein Tipp das Häkchen aus). */
+@Composable
+private fun CatalogEntry(
+    task: CatalogTask,
+    state: AssignUiState,
+    onEvent: (AssignEvent) -> Unit,
+) {
+    val checked = task.id in state.selected
+    Column {
+        CatalogRow(task, checked) { onEvent(AssignEvent.Toggle(task.id)) }
+        if (checked) {
+            NoteField(
+                note = state.notes[task.id].orEmpty(),
+                onNoteChange = { onEvent(AssignEvent.NoteChanged(task.id, it)) },
+                label = stringResource(R.string.tasks_note_field, task.title),
+                enabled = !state.isBusy,
+            )
         }
     }
 }
