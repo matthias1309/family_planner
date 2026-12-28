@@ -79,6 +79,9 @@ Wir wissen, dass wir richtig liegen, wenn wir **4 Wochen in Folge** die Picnic-B
   beim nächsten Lauf wird es erneut versucht.
 - [x] Bilder offline (Anwender, 2026-12-07): **begrenzter Bild-Cache** in der App; Speicherung auf dem Pi **in SQLite**
   (ADR-0020).
+- [x] Vor- und Nachspeise (Anwender, 2026-12-28): **Teil des Tagesgerichts** (gleicher Koch, gemeinsame Freigabe und
+  Kochbestätigung), eintragbar durch **Eltern und das kochende Kind**, mit **Name, Zutaten und Rezept** wie das
+  Hauptgericht (ADR-0025). Annahme: höchstens **eine Vorspeise und eine Nachspeise** je Tag.
 
 ---
 
@@ -517,6 +520,60 @@ Als Familienmitglied möchte ich schon gesehene Bilder auch ohne Heimnetz sehen 
   alte aus dem Cache.
 - Given der Cache erreicht seine Obergrenze (50 MB), Then fallen die am längsten nicht genutzten Bilder heraus.
 
+#### Vor- und Nachspeise
+
+##### REQ-MEAL-081 Vor- und Nachspeise eintragen
+Als Elternteil oder kochendes Kind möchte ich zu einem Gericht eine Vorspeise und/oder eine Nachspeise eintragen
+(„Kartoffelsuppe, danach Apfelringe“), damit der Plan das ganze Essen des Tages zeigt.
+
+**Abnahmekriterien**
+- Given der Gericht-Editor, When ich „+ Vorspeise“ oder „+ Nachspeise“ wähle, Then kann ich Name (Pflicht, 1–60 Zeichen)
+  und Zutaten (optional, auch bei Kindern) eintragen und zusammen mit dem Gericht speichern.
+- Given ein Tag, Then hat er höchstens eine Vorspeise und eine Nachspeise, und beide nur zusammen mit einem Hauptgericht.
+- Given ein Gericht mit Vor- oder Nachspeise, When ich sie ändere oder entferne und speichere, Then bleibt das
+  Hauptgericht unverändert.
+- Given ein Gericht ohne Vor- und Nachspeise, Then verhält sich alles wie bisher; beides ist freiwillig.
+- Given ein Gericht wird verschoben, gelöscht oder das Kochen abgesagt, Then gilt das auch für Vor- und Nachspeise.
+- Given eine ältere App-Version ändert ein Gericht, Then bleiben Vor- und Nachspeise erhalten.
+
+##### REQ-MEAL-082 Gemeinsame Freigabe
+Als Elternteil möchte ich das Gericht eines Kindes mit Vor- und Nachspeise in einem Schritt prüfen.
+
+**Abnahmekriterien**
+- Given ein Kind reicht ein Gericht mit Nachspeise ein, When ich es prüfe, Then sehe ich alle Teile und gebe sie
+  gemeinsam frei oder lehne sie gemeinsam ab.
+- Given ein freigegebenes Kindergericht, When das Kind die Vor- oder Nachspeise ergänzt, ändert oder entfernt, Then
+  wartet das ganze Gericht erneut auf Freigabe (wie REQ-MEAL-022).
+- Given ein Gericht mit Vor- oder Nachspeise, When ich das Kochen bestätige (REQ-MEAL-034), Then geschieht das einmal
+  für das ganze Essen, mit denselben Punkten wie bisher.
+
+##### REQ-MEAL-083 Vor- und Nachspeise im Plan sehen
+Als Familienmitglied möchte ich im Wochenplan und unter „Heute“ sehen, was es davor und danach gibt.
+
+**Abnahmekriterien**
+- Given ein Gericht mit Vor- und Nachspeise, When ich den Wochenplan oder „Heute“ öffne, Then stehen beim Hauptgericht
+  „Vorspeise: …“ und „Nachspeise: …“.
+- Given kein Heimnetz, When ich den gespeicherten Wochenplan öffne (REQ-MEAL-002), Then sind beide ebenfalls sichtbar.
+
+##### REQ-MEAL-084 Vor- und Nachspeise aus Rezept
+Als Elternteil oder kochendes Kind möchte ich Vor- und Nachspeise aus den Rezepten wählen und beim Kochen ansehen.
+
+**Abnahmekriterien**
+- Given eine Vor- oder Nachspeise im Editor, When ich „Aus Rezept wählen“ nutze, Then gelten die Regeln aus
+  REQ-MEAL-062 nur für diesen Teil; Name, Zutaten und Portionen der anderen Teile bleiben unverändert.
+- Given eine Nachspeise aus einem Rezept, When ich im Wochenplan ihr „Rezept ›“ öffne, Then sehe ich das Rezept mit den
+  Mengen und Portionen der Nachspeise (REQ-MEAL-063).
+- Given das Rezept wird gelöscht, Then bleiben Name und Zutaten der Vor- oder Nachspeise stehen.
+
+##### REQ-MEAL-085 Zutaten auf der Einkaufsliste
+Als Elternteil möchte ich die Zutaten von Vor- und Nachspeise auf der Einkaufsliste haben.
+
+**Abnahmekriterien**
+- Given ein freigegebenes Gericht mit Nachspeise, When ich die Einkaufsliste öffne, Then sind deren Zutaten enthalten
+  und nach REQ-MEAL-040 zusammengeführt.
+- Given ein Eintrag stammt aus der Nachspeise, Then nennt seine Herkunft die Nachspeise („Apfelringe (Di)“), nicht das
+  Hauptgericht.
+
 #### Einkaufsliste
 
 ##### REQ-MEAL-040 Einkaufsliste erzeugen
@@ -607,6 +664,7 @@ freigeben oder ablehnen kann.
 | Should | Rezept beim Kochen ansehen (REQ-MEAL-063) | Kinder kochen nach Rezept; Daten liegen ohnehin vor |
 | Should | Rezept-Notizen: lesen, eigenen Beitrag schreiben/löschen, Eltern-Moderation (REQ-MEAL-064–069) | Erfahrungen der Familie („weniger Salz“) am Rezept festhalten, ohne das Rezept zu ändern |
 | Should | Rezeptbilder in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen für bestehende Rezepte (REQ-MEAL-070–080, ADR-0020) | Schnelleres, ansprechenderes Auswählen, vor allem für die Kinder |
+| Should | Vor- und Nachspeise als Teil des Tagesgerichts, mit Rezept und Einkaufsliste (REQ-MEAL-081–085, ADR-0025) | Der Plan zeigt das ganze Essen; Zutaten des Nachtischs werden nicht vergessen |
 | Must | Erinnerungen (REQ-MEAL-050–053) | Ersetzt das Hinterherlaufen (Kinder) und das Nachfragen nach Freigaben (Eltern) |
 | Later | Vorschläge der Kinder für Elterngerichte | Mitsprache — nach MVP |
 | Later | Einheiten-Umrechnung auf der Einkaufsliste (g/kg, ml/l) | Erst wenn Mischungen in der Praxis stören |
@@ -699,6 +757,7 @@ stehen muss.
 | 8 | Rezept-Notizen | Gemeinsamer Notizbereich je Rezept, ein Beitrag je Person, nur eigener Beitrag änderbar, Eltern-Moderation (REQ-MEAL-064–069, ADR-0019) — aufgeteilt in 8a Backend/API und 8b App | in-progress | with 9 | 5 | 8a: umgesetzt (Bericht: `.claude/PRPs/reports/rezept-notizen-backend-report.md`); 8b: umgesetzt, Geräte-Abnahme offen (Bericht: `.claude/PRPs/reports/rezept-notizen-app-report.md`) |
 | 9 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | in-progress | with 8 | 6, 7 | kein Plan (kein Code); Start Woche ab 2026-12-07, Protokoll: `docs/04-verification/meals-pilot.md` |
 | 10 | Rezeptbilder | Ein Bild je Rezept in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen (REQ-MEAL-070–080, ADR-0020) — aufgeteilt in 10a Backend/API, 10b App und 10c Nachholen | complete | with 9 | 5 | 10a umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-backend-report.md`). 10b umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-app-report.md`). 10c umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-nachholen-report.md`). Geräte-Abnahme 10b und 10c 2026-12-12 durch den Anwender. Pläne angelegt (2026-12-07), Umsetzung in dieser Reihenfolge: 10a: `.claude/PRPs/plans/completed/rezeptbilder-backend.plan.md`; 10b (nach 10a): `.claude/PRPs/plans/completed/rezeptbilder-app.plan.md`; 10c (nach 10b): `.claude/PRPs/plans/completed/rezeptbilder-nachholen.plan.md` |
+| 11 | Vor- und Nachspeise | Vor-/Nachspeise als Teil des Tagesgerichts: eintragen, gemeinsam freigeben, anzeigen, aus Rezept, Einkaufsliste (REQ-MEAL-081–085, ADR-0025) — aufgeteilt in 11a Backend/API und 11b App | in-progress | with 9 | 5, 6 | Pläne angelegt (2026-12-28), Umsetzung in dieser Reihenfolge: 11a: `.claude/PRPs/plans/vor-nachspeise-backend.plan.md`; 11b (nach 11a): `.claude/PRPs/plans/vor-nachspeise-app.plan.md` |
 
 ### Phase Details
 
@@ -766,6 +825,14 @@ stehen muss.
 - **Success signal**: Die Rezeptauswahl zeigt für die importierten REWE-Rezepte deren Fotos, für selbst angelegte ein
   Elternfoto oder den Platzhalter; ein Kind kann über die API kein Bild setzen.
 
+**Phase 11: Vor- und Nachspeise**
+- **Goal**: Der Plan bildet das ganze Essen eines Tages ab, nicht nur das Hauptgericht.
+- **Scope**: 11a — OpenAPI zuerst (`courses` additiv in `Dish` und `SaveDishRequest`), Flyway-Migration mit zwei neuen
+  Tabellen, Validierung, Einkaufsliste mit Herkunft je Teil, Integrationstests. 11b — Abschnitte „Vorspeise“ und
+  „Nachspeise“ im Gericht-Editor (auch aus Rezept), Anzeige in Wochenplan, „Heute“ und Offline-Stand, Kochansicht mit
+  den Mengen des jeweiligen Teils.
+- **Success signal**: „Kartoffelsuppe, danach Apfelringe“ steht im Plan, und die Äpfel stehen auf der Einkaufsliste.
+
 ### Parallelism Notes
 
 Phase 2 (reine Domänenlogik Anwesenheit/Fristen) und Phase 3 (Plananzeige/Elterngerichte) berühren getrennte Teile
@@ -776,6 +843,7 @@ Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann wäh
 8b braucht den API-Vertrag aus 8a (generierter Client); 8b kann beginnen, sobald `api/openapi.yaml` aus 8a gemergt ist.
 Phase 10 (Rezeptbilder) läuft während des Pilots. 10b und 10c brauchen den API-Vertrag aus 10a. 10c nutzt den
 Bild-Leser, Download und Upload aus 10b und folgt ihr deshalb; beide ändern die Rezeptliste.
+Phase 11 (Vor- und Nachspeise) läuft während des Pilots. 11b braucht den API-Vertrag aus 11a.
 
 ---
 
@@ -818,6 +886,10 @@ Bild-Leser, Download und Upload aus 10b und folgt ihr deshalb; beide ändern die
 | Bilder: Offline (2026-12-07) | Begrenzter Bild-Cache der App (50 MB, LRU) | Kein Cache | Offline-Wochenplan zeigt bekannte Bilder; Rezepte offline bleibt Backlog |
 | Bilder: Speicherort (2026-12-07) | BLOB in SQLite, eigene Tabelle (ADR-0020) | Dateien unter `./data/recipe-images/` | Steckt in jedem DB-Backup, löscht per CASCADE mit, keine Pfad-Logik; Datenmenge klein (~8 MB) |
 | Phase 10 (2026-12-07) | Rezeptbilder als Phase 10 (10a Backend/API, 10b App, 10c Nachholen) | Ohne eigenes Nachholen | Vorgabe Anwender |
+| Vor-/Nachspeise: Zuordnung (2026-12-28) | Teil des Tagesgerichts: ein Koch, eine Freigabe, eine Kochbestätigung (ADR-0025) | Eigenes Gericht mit eigenem Koch und eigener Freigabe | Fristen, Kochtag-Regeln, Wochenstatus und Punkte bleiben unverändert |
+| Vor-/Nachspeise: Rechte (2026-12-28) | Eltern und das kochende Kind für das eigene Gericht | Nur Eltern | Wie beim Hauptgericht; die Eltern geben alles zusammen frei |
+| Vor-/Nachspeise: Inhalt (2026-12-28) | Name, Zutaten (optional) und Rezept | Nur ein Name | Zutaten landen automatisch auf der Einkaufsliste |
+| Vor-/Nachspeise: Anzahl (2026-12-28, Annahme) | Höchstens eine Vorspeise und eine Nachspeise | Beliebig viele Gänge | Deckt den Wunsch ab, hält Editor und Plan übersichtlich |
 | Pilotstart (2026-12-06) | Gezählt ab der Woche ab Mo 2026-12-07; Feiertagswochen zählen mit und werden vermerkt | Rückwirkend ab erster Nutzung; Feiertage ausklammern | Die App war schon im Alltag in Gebrauch, aber ohne Messung; eine klare Startlinie macht das Ergebnis belastbar |
 
 ---
@@ -859,5 +931,5 @@ Bild-Leser, Download und Upload aus 10b und folgt ihr deshalb; beide ändern die
 
 ---
 
-*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart); 2026-12-07 (Rezeptbilder, Phase 10, ADR-0020)*
+*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart); 2026-12-07 (Rezeptbilder, Phase 10, ADR-0020); 2026-12-28 (Vor- und Nachspeise, Phase 11, ADR-0025)*
 *Status: DRAFT - needs validation*
