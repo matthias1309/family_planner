@@ -3,6 +3,7 @@ package de.familyplanner.meals.shopping
 import de.familyplanner.core.error.AppException
 import de.familyplanner.meals.attendance.PlanWeek
 import de.familyplanner.meals.fakes.PlanFixture
+import de.familyplanner.meals.fakes.create
 import de.familyplanner.meals.plan.Ingredient
 import kotlinx.coroutines.test.runTest
 import java.time.LocalDate

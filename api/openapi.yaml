@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.15.0
+  version: 0.16.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -2624,6 +2624,11 @@ components:
           nullable: true
           description: Additiv seit 0.12.0; Bild des Rezepts, aus dem das Gericht stammt (nicht kopiert), null ohne Bild
         servings: { type: integer, minimum: 1, maximum: 20, nullable: true }
+        courses:
+          type: array
+          maxItems: 2
+          description: Additiv seit 0.16.0; Vor- und Nachspeise, je Typ höchstens eine, Vorspeise zuerst (ADR-0025)
+          items: { $ref: '#/components/schemas/DishCourse' }
         status: { $ref: '#/components/schemas/DishStatus' }
         rejectionReason: { type: string, maxLength: 200, nullable: true }
         late: { type: boolean, description: Vom Kind nach seiner Frist gespeichert }
@@ -2646,6 +2651,46 @@ components:
           type: array
           nullable: true
           description: Wenn gesetzt, gelten diese Zutaten und `ingredients` muss leer sein.
+          maxItems: 30
+          items: { $ref: '#/components/schemas/Ingredient' }
+        recipeId: { type: string, format: uuid, nullable: true }
+        servings: { type: integer, nullable: true }
+        courses:
+          type: array
+          nullable: true
+          maxItems: 2
+          description: >-
+            Additiv seit 0.16.0; fehlt/null = beim Ändern unverändert, beim Anlegen keine; eine Liste (auch [])
+            ersetzt alle.
+          items: { $ref: '#/components/schemas/SaveDishCourse' }
+
+    DishCourseType:
+      type: string
+      description: STARTER = Vorspeise, DESSERT = Nachspeise
+      enum: [STARTER, DESSERT]
+
+    DishCourse:
+      type: object
+      required: [type, name, ingredients]
+      properties:
+        type: { $ref: '#/components/schemas/DishCourseType' }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        ingredients:
+          type: array
+          maxItems: 30
+          items: { $ref: '#/components/schemas/Ingredient' }
+        recipeId: { type: string, format: uuid, nullable: true }
+        recipeImageId: { type: string, format: uuid, nullable: true, description: 'Bild des Rezepts, null ohne Bild' }
+        servings: { type: integer, minimum: 1, maximum: 20, nullable: true }
+
+    SaveDishCourse:
+      type: object
+      required: [type, name, ingredients]
+      properties:
+        type: { $ref: '#/components/schemas/DishCourseType' }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        ingredients:
+          type: array
           maxItems: 30
           items: { $ref: '#/components/schemas/Ingredient' }
         recipeId: { type: string, format: uuid, nullable: true }

@@ -3,7 +3,7 @@
 ## Abgedeckte Anforderungen
 
 REQ-MEAL-010, REQ-MEAL-011, REQ-MEAL-012, REQ-MEAL-013 (Phase 2), REQ-MEAL-001, REQ-MEAL-032 und – auf der App-Seite
-(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) sowie REQ-MEAL-073, -076, -077 und -080 (Server-Anteil: Rezeptbilder, Phase 10a; App: Phase 10b/10c) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
+(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) sowie REQ-MEAL-073, -076, -077 und -080 (Server-Anteil: Rezeptbilder, Phase 10a; App: Phase 10b/10c) sowie REQ-MEAL-081, -082, -084, -085 und der Server-Anteil von -083 (Vor- und Nachspeise, Phase 11a; App: Phase 11b) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
 Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md).
 Fristen ohne Fernzugriff: [ADR-0007](../02-architecture/adr/0007-meal-deadlines-without-remote-access.md).
 Die Eltern-UI in der App (Phase 2b) steht im Abschnitt „App-Seite (Phase 2b)“, Essensplan und Offline-Cache im Abschnitt
@@ -270,6 +270,32 @@ Endpunkte (alle unter `/api/v1/meals/weeks/{weekStart}/shopping-list`): `GET` Li
 
 Unit-Testfälle: `ShoppingListTest`, `ShoppingListServiceTest`; Persistenz gegen echte SQLite (`ExposedShoppingListRepositoryTest`);
 Integration/Contract `MealsShoppingApiTest`.
+
+## Vor- und Nachspeise (Phase 11a)
+
+Entscheidung: [ADR-0025](../02-architecture/adr/0025-dish-courses.md). REQ-MEAL-081 bis -085.
+
+**Begriffe:** Ein `Dish` trägt `courses: List<DishCourse>`. Ein `DishCourse` hat `type` (`STARTER` = Vorspeise, `DESSERT` =
+Nachspeise), Name, Zutaten und optional `recipe: RecipeRef`. Koch, Tag, Status, Frist und Kochbestätigung gibt es nur am Gericht.
+
+**Regeln:**
+- Höchstens ein Gang je Typ; Ausgabe immer Vorspeise vor Nachspeise (`requireDistinctCourses`).
+- Name 1–60 Zeichen, höchstens 30 Zutaten, Rezept und Portionen (1–20) nur gemeinsam.
+- `SaveDishRequest.courses` fehlt oder `null`: beim Ändern unverändert, beim Anlegen keine. Eine Liste (auch `[]`) ersetzt alle.
+  So löschen ältere Apps nichts.
+- Prüfreihenfolge wie beim Gericht: 403, dann 400 (auch Portionen der Gänge), dann 404 (Rezept, Koch), Kind-Regeln, 409.
+- Die Pflicht „mindestens eine Zutat“ gilt für Kinder nur für das Hauptgericht. Ändert ein Kind einen Gang, ist das Gericht
+  wieder `SUBMITTED`.
+- Wird ein Rezept gelöscht, bleiben Name und Zutaten des Gangs, nur der Bezug entfällt.
+- Einkaufsliste: Zutaten der Gänge freigegebener Gerichte zählen mit. Herkunft ist der Name des Gangs bei gleicher `dishId`,
+  je Gericht also bis zu drei Quellen. Der Eintragsschlüssel (`entryKey`) ist unverändert.
+
+**DB (V22):** `meal_dish_courses` (PK `dish_id`, `course`; `name`, `recipe_id`, `servings`) und
+`meal_dish_course_ingredients` (PK `dish_id`, `course`, `position`). Löschen und Absagen entfernen beide ausdrücklich.
+Lesen und Schreiben liegen in `persistence/DishCourseRows.kt`.
+
+**Tests:** `DishCourseTest`, `DishCourseServiceTest`, `ExposedMealPlanRepositoryTest`, `ExposedRecipeRepositoryTest`,
+`ShoppingListTest`, `MealsDishCoursesApiTest`.
 
 ## App-Seite (Phase 2b)
 

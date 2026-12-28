@@ -12,7 +12,9 @@ import de.familyplanner.meals.attendance.PlanWeek
 import de.familyplanner.meals.fakes.lines
 import de.familyplanner.meals.plan.Cancellation
 import de.familyplanner.meals.plan.CookOutcome
+import de.familyplanner.meals.plan.CourseType
 import de.familyplanner.meals.plan.Dish
+import de.familyplanner.meals.plan.DishCourse
 import de.familyplanner.meals.plan.DishId
 import de.familyplanner.meals.plan.DishStatus
 import de.familyplanner.meals.plan.Ingredient
@@ -21,12 +23,15 @@ import de.familyplanner.meals.plan.ReviewOutcome
 import de.familyplanner.meals.plan.SaveOutcome
 import de.familyplanner.meals.recipe.Recipe
 import de.familyplanner.meals.recipe.RecipeId
+import de.familyplanner.meals.recipe.RecipeImageId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.statements.api.ExposedBlob
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -402,5 +407,95 @@ class ExposedMealPlanRepositoryTest {
             assertEquals(CookOutcome.NOT_APPROVED, repository.confirmCooked(pending.id, cookId, today, now))
             assertEquals(CookOutcome.TOO_EARLY, repository.confirmCooked(future.id, cookId, today, now))
             assertEquals(0, cookingEvents().size)
+        }
+
+    private val dessert = DishCourse(CourseType.DESSERT, "Apfelringe", listOf(Ingredient("Apfel", 3.0, null), Ingredient("Zimt")))
+    private val starter = DishCourse(CourseType.STARTER, "Salat")
+
+    private suspend fun courseRows() =
+        dbQuery(db) { MealDishCoursesTable.selectAll().count() to MealDishCourseIngredientsTable.selectAll().count() }
+
+    @Test
+    fun `REQ-MEAL-081 courses roundtrip in serving order`() =
+        runTest {
+            // Arrange
+            val dish = dish("d1", "2026-10-20").copy(courses = listOf(starter, dessert))
+
+            // Act
+            repository.createIfDayFree(dish.copy(courses = listOf(dessert, starter)), now)
+
+            // Assert
+            assertEquals(dish, repository.findById(dish.id))
+            assertEquals(listOf(dish), all())
+        }
+
+    @Test
+    fun `REQ-MEAL-084 course recipe reference carries the current recipe image`() =
+        runTest {
+            // Arrange
+            ExposedRecipeRepository(db).createIfNameFree(
+                Recipe(RecipeId("r1"), "Pudding", 4, lines("Milch"), emptyList(), null, cookId),
+                now,
+            )
+            dbQuery(db) {
+                MealRecipeImagesTable.insert {
+                    it[recipeId] = "r1"
+                    it[imageId] = "img1"
+                    it[content] = ExposedBlob(byteArrayOf(1))
+                    it[sizeBytes] = 1
+                    it[updatedAt] = now.toEpochMilli()
+                }
+            }
+            val course = dessert.copy(recipe = RecipeRef(RecipeId("r1"), 3, RecipeImageId("img1")))
+
+            // Act
+            repository.createIfDayFree(dish("d1", "2026-10-20").copy(courses = listOf(course)), now)
+
+            // Assert
+            assertEquals(listOf(course), repository.findById(DishId("d1"))?.courses)
+            assertEquals(listOf(course), all().single().courses)
+        }
+
+    @Test
+    fun `REQ-MEAL-081 update replaces the courses`() =
+        runTest {
+            // Arrange
+            repository.createIfDayFree(dish("d1", "2026-10-20").copy(courses = listOf(starter, dessert)), now)
+            val changed = dish("d1", "2026-10-20").copy(courses = listOf(dessert.copy(name = "Eis", ingredients = lines("Vanille"))))
+
+            // Act
+            repository.updateIfDayFree(changed, now)
+
+            // Assert
+            assertEquals(changed, repository.findById(changed.id))
+            assertEquals(1L to 1L, courseRows())
+        }
+
+    @Test
+    fun `REQ-MEAL-081 delete removes courses`() =
+        runTest {
+            // Arrange
+            repository.createIfDayFree(dish("d1", "2026-10-20").copy(courses = listOf(starter, dessert)), now)
+
+            // Act
+            repository.delete(DishId("d1"))
+
+            // Assert
+            assertEquals(0L to 0L, courseRows())
+        }
+
+    @Test
+    fun `REQ-MEAL-081 cancel removes courses of that week only`() =
+        runTest {
+            // Arrange
+            child()
+            repository.createIfDayFree(childDish("c1", "2026-10-20").copy(courses = listOf(dessert)), now, week)
+            repository.createIfDayFree(childDish("c2", "2026-10-27").copy(courses = listOf(starter)), now, week.next())
+
+            // Act
+            repository.cancel(Cancellation(childId, week, "krank", now))
+
+            // Assert
+            assertEquals(1L to 0L, courseRows())
         }
 }
