@@ -2,6 +2,7 @@ package de.familyplanner.android.feature.meals.fakes
 
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.feature.meals.domain.plan.Dish
+import de.familyplanner.android.feature.meals.domain.plan.DishCourse
 import de.familyplanner.android.feature.meals.domain.plan.DishDraft
 import de.familyplanner.android.feature.meals.domain.plan.MealPlanRepository
 import de.familyplanner.android.feature.meals.domain.plan.PlanCache
@@ -71,7 +72,25 @@ class FakeMealPlanRepository : MealPlanRepository {
 }
 
 private fun DishDraft.toDish(id: String) =
-    Dish(id, date, cookId, name, ingredients.map { it.displayText() }, recipeId = recipe?.recipeId, servings = recipe?.servings)
+    Dish(
+        id,
+        date,
+        cookId,
+        name,
+        ingredients.map { it.displayText() },
+        recipeId = recipe?.recipeId,
+        servings = recipe?.servings,
+        courses =
+            courses.map { course ->
+                DishCourse(
+                    course.type,
+                    course.name,
+                    course.ingredients.map { it.displayText() },
+                    course.recipe?.recipeId,
+                    course.recipe?.servings,
+                )
+            },
+    )
 
 class InMemoryPlanCache : PlanCache {
     val stored = mutableMapOf<Pair<String, LocalDate>, WeekPlanSnapshot>()

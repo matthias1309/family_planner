@@ -297,6 +297,26 @@ Lesen und Schreiben liegen in `persistence/DishCourseRows.kt`.
 **Tests:** `DishCourseTest`, `DishCourseServiceTest`, `ExposedMealPlanRepositoryTest`, `ExposedRecipeRepositoryTest`,
 `ShoppingListTest`, `MealsDishCoursesApiTest`.
 
+### App-Seite (Phase 11b)
+
+- **Domäne:** `domain/plan/Courses.kt` (`CourseType`, `DishCourse`, `CourseInput`, `CourseDraft`). `SaveDishUseCase` prüft die
+  Gänge wie das Hauptgericht und nennt den Teil in der Meldung („Nachspeise: …“); Zutaten sind immer optional.
+- **API:** `DishDraft.toApi()` sendet `courses` immer als Liste, nie `null` — sonst ließe sich nichts entfernen. Ein
+  unbekannter Gang-Typ ist wie ein unbekannter Status ein Serverfehler.
+- **Editor:** `DishEditUiState.courses: Map<CourseType, CourseForm>` (fehlender Eintrag = keiner), reine Zustandsänderungen in
+  `ui/dish/DishCourseState.kt`, Abschnitte in `DishCourseSections.kt`. Während ein Rezept lädt, bleibt Tippen möglich;
+  Portionen, Rezeptbezug und Entfernen warten.
+- **Rezeptauswahl:** Welcher Teil gewählt wird, steht vor dem Öffnen der Liste im `SavedStateHandle` des Editors
+  (`pickCourse`); das Ergebnis ist `RecipePicked(recipeId, course)`, `course = null` meint das Hauptgericht.
+- **Verschieben (`PARENT_MOVE`):** Die Abschnitte sind sichtbar, aber gesperrt, und werden unverändert mitgespeichert.
+- **Freigabe:** Die Gänge stehen über „Freigeben“/„Ablehnen“.
+- **Anzeige:** Wochenplan und „Heute“ zeigen „Vorspeise: …“ / „Nachspeise: …“; „Rezept ›“ je Gang nur online.
+  `RecipeViewRoute.course` sorgt dafür, dass die Kochansicht Mengen und Portionen des Gangs zeigt.
+- **Cache:** `StoredDish.courses` mit Default leer; `CACHE_VERSION` bleibt 1, ältere Dateien bleiben lesbar.
+
+**Tests:** `CoursesTest`, `DishCourseViewModelTest`, `DishCourseScreensTest`, `RemoteMealPlanRepositoryTest`,
+`DataStorePlanCacheTest`, `RecipeViewModelsTest`, `PlanScreensTest`, `TodayMealTest`.
+
 ## App-Seite (Phase 2b)
 
 Modul `android/feature/meals` (Pakete `domain/attendance`, `data/attendance`, `ui/{week,profiles,profile,settings}`),

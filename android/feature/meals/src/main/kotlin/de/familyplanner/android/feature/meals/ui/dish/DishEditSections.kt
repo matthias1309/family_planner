@@ -19,12 +19,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.familyplanner.android.core.ui.formatDate
 import de.familyplanner.android.core.ui.formatDateTime
 import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.plan.DishStatus
 import de.familyplanner.android.feature.meals.domain.plan.EditorMode
+import de.familyplanner.android.feature.meals.domain.recipe.Recipe
 import de.familyplanner.android.feature.meals.ui.formatDeadline
 import de.familyplanner.android.feature.meals.ui.recipe.ServingsStepper
 import de.familyplanner.android.feature.meals.ui.weekdayShort
@@ -43,6 +46,8 @@ internal fun ReviewSection(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val late = if (dish.late) " · ${stringResource(R.string.review_late)}" else ""
         Text(stringResource(R.string.review_submitted_by, cookName) + late, style = MaterialTheme.typography.titleMedium)
+        // Über den Knöpfen: Niemand soll freigeben, ohne Vor- und Nachspeise gesehen zu haben (REQ-MEAL-082).
+        dish.courses.forEach { Text(stringResource(R.string.course_line, it.type.label, it.name)) }
         Button(onClick = { onEvent(DishEditEvent.Approve) }, enabled = !state.isBusy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.review_approve))
         }
@@ -186,25 +191,59 @@ internal fun RecipeSection(
 ) {
     if (state.fieldsLocked) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (state.recipeId == null) {
-            OutlinedButton(onClick = onPickRecipe, enabled = state.canUseRecipe, modifier = Modifier.fillMaxWidth()) {
+        RecipeLink(
+            recipeId = state.recipeId,
+            recipe = state.recipe,
+            servings = state.servings,
+            enabled = state.canUseRecipe,
+            onPick = onPickRecipe,
+            onServings = { onEvent(DishEditEvent.ServingsChanged(it)) },
+            onClear = { onEvent(DishEditEvent.ClearRecipe) },
+        )
+        // Nur hier: Es lädt immer höchstens ein Rezept, auch wenn es für Vor- oder Nachspeise ist.
+        if (state.isRecipeLoading) Text(stringResource(R.string.dish_recipe_loading), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/**
+ * Rezeptbezug eines Teils des Gerichts. [pickDescription] und [clearDescription] unterscheiden die Knöpfe einer
+ * Vor- oder Nachspeise von denen des Hauptgerichts.
+ */
+@Composable
+internal fun RecipeLink(
+    recipeId: String?,
+    recipe: Recipe?,
+    servings: Int?,
+    enabled: Boolean,
+    onPick: () -> Unit,
+    onServings: (Int) -> Unit,
+    onClear: () -> Unit,
+    pickDescription: String? = null,
+    clearDescription: String? = null,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (recipeId == null) {
+            OutlinedButton(onClick = onPick, enabled = enabled, modifier = Modifier.fillMaxWidth().describedAs(pickDescription)) {
                 Text(stringResource(R.string.dish_recipe_pick))
             }
         } else {
             val from =
-                state.recipe?.let { stringResource(R.string.dish_recipe_from, it.name) }
+                recipe?.let { stringResource(R.string.dish_recipe_from, it.name) }
                     ?: stringResource(R.string.dish_recipe_from_unknown)
             Text(from, style = MaterialTheme.typography.titleSmall)
-            val servings = state.servings
-            if (state.recipe != null && servings != null) {
-                ServingsStepper(value = servings, onChange = { onEvent(DishEditEvent.ServingsChanged(it)) }, enabled = state.canUseRecipe)
+            if (recipe != null && servings != null) {
+                ServingsStepper(value = servings, onChange = onServings, enabled = enabled)
                 Text(stringResource(R.string.dish_recipe_servings_hint), style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = onPickRecipe, enabled = state.canUseRecipe) { Text(stringResource(R.string.dish_recipe_other)) }
-            TextButton(onClick = { onEvent(DishEditEvent.ClearRecipe) }, enabled = state.canUseRecipe) {
+            TextButton(onClick = onPick, enabled = enabled, modifier = Modifier.describedAs(pickDescription)) {
+                Text(stringResource(R.string.dish_recipe_other))
+            }
+            TextButton(onClick = onClear, enabled = enabled, modifier = Modifier.describedAs(clearDescription)) {
                 Text(stringResource(R.string.dish_recipe_clear))
             }
         }
-        if (state.isRecipeLoading) Text(stringResource(R.string.dish_recipe_loading), style = MaterialTheme.typography.bodySmall)
     }
 }
+
+private fun Modifier.describedAs(description: String?): Modifier =
+    if (description == null) this else semantics { contentDescription = description }

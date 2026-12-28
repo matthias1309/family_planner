@@ -264,6 +264,13 @@
     <string name="dish_recipe_from_unknown">Aus einem Rezept</string>
     <string name="dish_recipe_servings_hint">Portionen ändern berechnet die Zutaten neu.</string>
     <string name="dish_recipe_clear">Rezeptbezug entfernen</string>
+    <string name="dish_course_add">+ %1$s</string>
+    <string name="dish_course_remove">%1$s entfernen</string>
+    <string name="dish_course_name">Name der %1$s</string>
+    <string name="dish_course_ingredients">Zutaten der %1$s (eine pro Zeile, optional)</string>
+    <string name="dish_course_pick">Rezept für %1$s wählen</string>
+    <string name="dish_course_clear">Rezeptbezug der %1$s entfernen</string>
+    <string name="course_line">%1$s: %2$s</string>
     <string name="dish_recipe_loading">Rezept wird geladen …</string>
     <string name="plan_recipe">Rezept ›</string>
     <string name="plan_recipe_description">Rezept zu %1$s ansehen</string>

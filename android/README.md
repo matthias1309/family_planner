@@ -235,6 +235,20 @@ FP_TEST_INSTANCE=true ./gradlew assembleRelease
 Der Schalter kann auch als `fp.testInstance=true` in `local.properties` stehen. Kopplung: „Familie einrichten“ mit dem Token aus
 `.env.test` der Testinstanz (siehe [deploy/README.md](../deploy/README.md)).
 
+## Abnahme-Checkliste Phase 11b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 11a deployt)
+
+Vor- und Nachspeise (REQ-MEAL-081–085). Nach der Abnahme alle Familienhandys aktualisieren: Ältere Versionen zeigen
+Vor- und Nachspeise nicht an.
+
+- [ ] Eltern: „Kartoffelsuppe“ mit Nachspeise „Apfelringe“ und Zutat „4 Äpfel“ speichern → Wochenplan zeigt beides
+- [ ] Einkaufsliste nennt „4 Äpfel“ mit Herkunft „Apfelringe (Di)“
+- [ ] Nachspeise aus Rezept wählen → Hauptgericht bleibt; „Rezept ›“ zeigt die Mengen der Nachspeise
+- [ ] Nachspeise entfernen und speichern → überall weg, Hauptgericht unverändert
+- [ ] Kind reicht Gericht mit Vorspeise ein → Eltern sehen sie beim Prüfen, eine Freigabe gilt für alles
+- [ ] Kind ändert danach die Vorspeise → wartet erneut auf Freigabe
+- [ ] „Heute“ zeigt Vor- und Nachspeise; WLAN aus: Wochenplan zeigt sie weiter
+- [ ] Tastatur verdeckt die unteren Felder im Editor nicht
+
 ## Abnahme-Checkliste TASK Phase 1 (manuell, Testhandys gegen die Testinstanz; abgenommen 2026-10-24)
 
 - [x] Pi: Testinstanz nach README eingerichtet, `https://planner.home.arpa:8097/health` antwortet; Familien-Instanz (8095) läuft unverändert

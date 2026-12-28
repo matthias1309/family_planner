@@ -2,7 +2,9 @@ package de.familyplanner.android.feature.meals.data.plan
 
 import de.familyplanner.android.feature.meals.data.mapAllOrNull
 import de.familyplanner.android.feature.meals.data.parseDate
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.Dish
+import de.familyplanner.android.feature.meals.domain.plan.DishCourse
 import de.familyplanner.android.feature.meals.domain.plan.DishStatus
 import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
@@ -50,7 +52,25 @@ data class StoredDish(
     // Für Bilder im gespeicherten Stand (REQ-MEAL-080); ältere Dateien haben die Felder nicht.
     val recipeId: String? = null,
     val recipeImageId: String? = null,
+    // Seit Phase 11b; ältere Dateien haben keine Gänge.
+    val courses: List<StoredCourse> = emptyList(),
 )
+
+@Serializable
+data class StoredCourse(
+    val type: String,
+    val name: String,
+    val ingredients: List<String> = emptyList(),
+    val recipeId: String? = null,
+    val recipeImageId: String? = null,
+)
+
+private fun DishCourse.toStored() = StoredCourse(type.name, name, ingredients, recipeId, recipeImageId)
+
+private fun StoredCourse.toDomain(): DishCourse? {
+    val parsed = CourseType.entries.firstOrNull { it.name == type } ?: return null
+    return DishCourse(parsed, name, ingredients, recipeId, recipeImageId = recipeImageId)
+}
 
 internal fun Dish.toStored() =
     StoredDish(
@@ -65,6 +85,7 @@ internal fun Dish.toStored() =
         cookedAt?.toEpochMilli(),
         recipeId,
         recipeImageId,
+        courses.map { it.toStored() },
     )
 
 internal fun WeekPlanSnapshot.toStored() =
@@ -92,6 +113,7 @@ private fun StoredDay.toDomain(): PlannedDay? {
 
 private fun StoredDish.toDomain(day: LocalDate): Dish? {
     val parsed = DishStatus.entries.firstOrNull { it.name == status } ?: return null
+    val mappedCourses = courses.mapAllOrNull { it.toDomain() } ?: return null
     return Dish(
         id,
         day,
@@ -105,5 +127,6 @@ private fun StoredDish.toDomain(day: LocalDate): Dish? {
         cookedAt = cookedAtMillis?.let(Instant::ofEpochMilli),
         recipeId = recipeId,
         recipeImageId = recipeImageId,
+        courses = mappedCourses.sortedBy { it.type },
     )
 }

@@ -59,6 +59,7 @@ private fun DishInfo(
 ) {
     Text(dish.name, style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.today_cook, cookName ?: "?"))
+    dish.courses.forEach { Text(stringResource(R.string.course_line, it.type.label, it.name)) }
     if (dish.status == DishStatus.SUBMITTED) {
         Text(stringResource(R.string.today_pending), color = MaterialTheme.colorScheme.tertiary)
     }

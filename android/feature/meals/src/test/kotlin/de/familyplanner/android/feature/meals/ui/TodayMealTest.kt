@@ -9,7 +9,9 @@ import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.testing.InMemorySessionStore
 import de.familyplanner.android.core.testing.MainDispatcherRule
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.Dish
+import de.familyplanner.android.feature.meals.domain.plan.DishCourse
 import de.familyplanner.android.feature.meals.domain.plan.DishStatus
 import de.familyplanner.android.feature.meals.domain.plan.LoadWeekPlanUseCase
 import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
@@ -151,4 +153,17 @@ class TodayMealTest {
     }
 
     private fun onSundayDate() = LocalDate.of(2026, 11, 1)
+
+    @Test
+    fun `REQ-MEAL-083 today shows starter and dessert`() {
+        val dish =
+            carbonara.copy(
+                courses = listOf(DishCourse(CourseType.STARTER, "Salat"), DishCourse(CourseType.DESSERT, "Apfelringe")),
+            )
+
+        show { TodayMealCard(TodayMealUiState(day = PlannedDay(wednesday, dish, "Anna"), isLoading = false), onOpenPlan = {}) }
+
+        compose.onNodeWithText("Vorspeise: Salat").assertIsDisplayed()
+        compose.onNodeWithText("Nachspeise: Apfelringe").assertIsDisplayed()
+    }
 }

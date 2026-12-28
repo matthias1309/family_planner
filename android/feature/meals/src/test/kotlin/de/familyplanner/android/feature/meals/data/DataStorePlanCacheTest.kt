@@ -4,7 +4,9 @@ import androidx.datastore.core.DataStoreFactory
 import de.familyplanner.android.core.data.network.createJson
 import de.familyplanner.android.feature.meals.data.plan.DataStorePlanCache
 import de.familyplanner.android.feature.meals.data.plan.PlanCacheSerializer
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.Dish
+import de.familyplanner.android.feature.meals.domain.plan.DishCourse
 import de.familyplanner.android.feature.meals.domain.plan.DishStatus
 import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
@@ -153,6 +155,23 @@ class DataStorePlanCacheTest {
         runBlocking {
             val cache = newCache()
             val dish = Dish("d-r", firstWeek, "p-1", "Curry", emptyList(), recipeId = "r-1", recipeImageId = "img-1")
+            val week = snapshot(firstWeek).let { it.copy(days = listOf(it.days.first().copy(dish = dish)) + it.days.drop(1)) }
+
+            cache.write("p-1", week, today)
+
+            assertEquals(week, cache.read("p-1", firstWeek))
+        }
+
+    @Test
+    fun `REQ-MEAL-083 stored week contains the courses`() =
+        runBlocking {
+            val cache = newCache()
+            val courses =
+                listOf(
+                    DishCourse(CourseType.STARTER, "Salat"),
+                    DishCourse(CourseType.DESSERT, "Apfelringe", listOf("4 Äpfel"), "r-2", recipeImageId = "img-2"),
+                )
+            val dish = Dish("d-k", firstWeek, "p-1", "Suppe", emptyList(), courses = courses)
             val week = snapshot(firstWeek).let { it.copy(days = listOf(it.days.first().copy(dish = dish)) + it.days.drop(1)) }
 
             cache.write("p-1", week, today)

@@ -89,9 +89,15 @@ sealed interface RecipeEvent {
     data object CancelDeleteNote : RecipeEvent
 }
 
+/** Mengen des geöffneten Teils eines Gerichts. */
+private data class DishMeasures(
+    val ingredients: List<String>,
+    val servings: Int,
+)
+
 private data class LoadedRecipe(
     val recipe: ApiResult<Recipe>,
-    val dish: Dish?,
+    val dish: DishMeasures?,
     /** `null`, wenn die Mitglieder nicht ladbar waren: dann bleiben die bisher bekannten Namen. */
     val memberNames: Map<String, String>?,
 )
@@ -190,13 +196,23 @@ class RecipeViewModel(
     private suspend fun loadMemberNames(): Map<String, String>? =
         (plan.members() as? ApiResult.Success)?.data?.associate { member: PlanMember -> member.id to member.name }
 
-    private suspend fun loadDish(): Dish? {
+    private suspend fun loadDish(): DishMeasures? {
         val date = args.dishDate ?: return null
         val dishId = args.dishId ?: return null
         val week = plan.week(mondayOf(date)) as? ApiResult.Success ?: return null
         return week.data.days
             .mapNotNull { it.dish }
-            .firstOrNull { it.id == dishId && it.recipeId == args.recipeId && it.servings != null }
+            .firstOrNull { it.id == dishId }
+            ?.let(::measuresOf)
+    }
+
+    /** Nur wenn der geöffnete Teil noch zu diesem Rezept gehört und Portionen hat. */
+    private fun measuresOf(dish: Dish): DishMeasures? {
+        val course = args.course?.let { type -> dish.courses.firstOrNull { it.type == type } ?: return null }
+        val recipeId = if (course == null) dish.recipeId else course.recipeId
+        val servings = if (course == null) dish.servings else course.servings
+        if (recipeId != args.recipeId || servings == null) return null
+        return DishMeasures(course?.ingredients ?: dish.ingredients, servings)
     }
 
     private fun delete() {

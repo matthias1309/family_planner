@@ -12,7 +12,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.Dish
+import de.familyplanner.android.feature.meals.domain.plan.DishCourse
 import de.familyplanner.android.feature.meals.domain.plan.PlanMember
 import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
@@ -27,6 +29,7 @@ import de.familyplanner.android.feature.meals.ui.dish.DishEditUiState
 import de.familyplanner.android.feature.meals.ui.plan.WeekPlanEvent
 import de.familyplanner.android.feature.meals.ui.plan.WeekPlanScreen
 import de.familyplanner.android.feature.meals.ui.plan.WeekPlanUiState
+import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewArgs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -250,5 +253,36 @@ class PlanScreensTest {
         showEdit(editState(error = AppError.Conflict("An diesem Tag ist schon ein Gericht geplant")))
 
         compose.onNodeWithText("An diesem Tag ist schon ein Gericht geplant").assertExists()
+    }
+
+    private val courseDish =
+        someDish.copy(
+            courses =
+                listOf(
+                    DishCourse(CourseType.STARTER, "Salat"),
+                    DishCourse(CourseType.DESSERT, "Apfelringe", listOf("4 Äpfel"), "r-2", 4),
+                ),
+        )
+
+    @Test
+    fun `REQ-MEAL-083 week plan shows starter and dessert with recipe link`() {
+        val opened = mutableListOf<RecipeViewArgs>()
+        show {
+            WeekPlanScreen(planState(snapshot(courseDish to "Anna")), {}, {}, { opened += it }, {})
+        }
+
+        compose.onNodeWithText("Vorspeise: Salat").assertIsDisplayed()
+        compose.onNodeWithText("Nachspeise: Apfelringe").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Rezept zu Apfelringe ansehen").performClick()
+
+        assertEquals(listOf(RecipeViewArgs("r-2", courseDish.date, courseDish.id, CourseType.DESSERT)), opened)
+    }
+
+    @Test
+    fun `REQ-MEAL-083 offline week shows the courses without recipe link`() {
+        showPlan(planState(snapshot(courseDish to "Anna"), isOffline = true))
+
+        compose.onNodeWithText("Nachspeise: Apfelringe").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Rezept zu Apfelringe ansehen").assertDoesNotExist()
     }
 }

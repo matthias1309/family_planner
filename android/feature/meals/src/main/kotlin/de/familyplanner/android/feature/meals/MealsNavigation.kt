@@ -21,7 +21,9 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.ui.dish.DishEditArgs
+import de.familyplanner.android.feature.meals.ui.dish.DishEditEvent
 import de.familyplanner.android.feature.meals.ui.dish.DishEditRoute
 import de.familyplanner.android.feature.meals.ui.plan.WeekPlanRoute
 import de.familyplanner.android.feature.meals.ui.profile.ProfileEditRoute
@@ -67,6 +69,8 @@ data class RecipeViewRoute(
     val recipeId: String,
     val dishDate: String? = null,
     val dishId: String? = null,
+    /** [CourseType]-Name, wenn die Ansicht zur Vor- oder Nachspeise gehört. */
+    val course: String? = null,
 )
 
 /** [recipeId] `null` = neues Rezept; [importText] geteilter Text/Link für den Import (ADR-0012). */
@@ -80,6 +84,11 @@ data class RecipeEditRoute(
 fun NavHostController.openRecipeImport(text: String) = navigate(RecipeEditRoute(importText = text))
 
 internal const val PICKED_RECIPE_KEY = "pickedRecipeId"
+
+/** Für welchen Teil des Gerichts ein Rezept gewählt wird; `null` = Hauptgericht. */
+internal const val PICK_COURSE_KEY = "pickCourse"
+
+private fun courseOf(name: String?): CourseType? = CourseType.entries.firstOrNull { it.name == name }
 
 /** [weekStart] ISO-Datum (Montag); `null` = Planwoche. */
 @Serializable
@@ -148,7 +157,11 @@ fun NavGraphBuilder.mealsGraph(navController: NavHostController) {
     composable<WeekPlanRoute> {
         WeekPlanRoute(
             onOpenEditor = { args -> navController.navigate(DishEditRoute(args.date.toString(), args.dishId, args.cookId)) },
-            onOpenRecipe = { args -> navController.navigate(RecipeViewRoute(args.recipeId, args.dishDate?.toString(), args.dishId)) },
+            onOpenRecipe = { args ->
+                navController.navigate(
+                    RecipeViewRoute(args.recipeId, args.dishDate?.toString(), args.dishId, args.course?.name),
+                )
+            },
             onBack = { navController.popBackStack() },
             onOpenShopping = { week -> navController.navigate(ShoppingListRoute(week.toString())) },
         )
@@ -162,9 +175,14 @@ fun NavGraphBuilder.mealsGraph(navController: NavHostController) {
         val picked by entry.savedStateHandle.getStateFlow<String?>(PICKED_RECIPE_KEY, null).collectAsStateWithLifecycle()
         DishEditRoute(
             args = DishEditArgs(LocalDate.parse(route.date), route.dishId, route.cookId),
-            pickedRecipeId = picked,
+            pickedRecipe =
+                picked?.let { DishEditEvent.RecipePicked(it, courseOf(entry.savedStateHandle[PICK_COURSE_KEY])) },
             onRecipeConsumed = { entry.savedStateHandle[PICKED_RECIPE_KEY] = null },
-            onPickRecipe = { navController.navigate(RecipeListRoute(pick = true)) },
+            onPickRecipe = { course ->
+                // Das Ziel übersteht so auch eine Rotation, während die Rezeptliste offen ist.
+                entry.savedStateHandle[PICK_COURSE_KEY] = course?.name
+                navController.navigate(RecipeListRoute(pick = true))
+            },
             onDone = { navController.popBackStack() },
         )
     }
@@ -214,7 +232,8 @@ private fun NavGraphBuilder.recipeGraph(navController: NavHostController) {
     composable<RecipeViewRoute> { entry ->
         val route = entry.toRoute<RecipeViewRoute>()
         RecipeViewRoute(
-            args = RecipeViewArgs(route.recipeId, route.dishDate?.let(LocalDate::parse), route.dishId),
+            args =
+                RecipeViewArgs(route.recipeId, route.dishDate?.let(LocalDate::parse), route.dishId, courseOf(route.course)),
             onEdit = { navController.navigate(RecipeEditRoute(it)) },
             onDone = { navController.popBackStack() },
         )

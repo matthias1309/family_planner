@@ -355,7 +355,7 @@ class RecipeScreensTest {
         state: DishEditUiState,
         onEvent: (DishEditEvent) -> Unit = {},
         onPickRecipe: () -> Unit = {},
-    ) = show { DishEditScreen(state, onEvent, onPickRecipe, {}) }
+    ) = show { DishEditScreen(state, onEvent, { onPickRecipe() }, {}) }
 
     @Test
     fun `REQ-MEAL-062 editor offers Aus Rezept wählen`() {

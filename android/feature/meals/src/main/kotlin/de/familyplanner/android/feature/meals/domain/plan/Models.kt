@@ -27,6 +27,8 @@ data class Dish(
     val cookedAt: Instant? = null,
     /** Bild des Rezepts [recipeId] (vom Server verknüpft, nie ins Gericht kopiert). */
     val recipeImageId: String? = null,
+    /** Vor- und Nachspeise in der Reihenfolge des Essens (ADR-0025). */
+    val courses: List<DishCourse> = emptyList(),
 )
 
 data class PlanDay(
@@ -68,6 +70,7 @@ data class DishDraft(
     val name: String,
     val ingredients: List<Ingredient>,
     val recipe: RecipeRef? = null,
+    val courses: List<CourseDraft> = emptyList(),
 )
 
 /** Formularwerte des Gericht-Editors (roh, ungeprüft). */
@@ -77,6 +80,7 @@ data class DishInput(
     val name: String,
     val ingredientsText: String,
     val recipe: RecipeRef? = null,
+    val courses: List<CourseInput> = emptyList(),
 )
 
 /** Tag zur Anzeige: Gericht mit aufgelöstem Namen von Koch/Köchin („?“, wenn unbekannt). */
