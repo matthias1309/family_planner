@@ -164,12 +164,15 @@ fun Application.module(
 
     // Catch-up delivery for events logged before the last shutdown (ADR-0016), then badges for existing data.
     // A failing delivery must not skip the badge catch-up.
+    // Resolved here: the catch-up can outlive the Koin scope when the application stops while it runs.
+    val dispatcher = get<DomainEventDispatcher>()
+    val badges = get<BadgeService>()
     monitor.subscribe(ApplicationStarted) {
         launch {
             try {
-                get<DomainEventDispatcher>().dispatchPending()
+                dispatcher.dispatchPending()
             } finally {
-                get<BadgeService>().evaluateAll()
+                badges.evaluateAll()
             }
         }
     }
