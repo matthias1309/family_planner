@@ -28,6 +28,7 @@ import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.core.ui.components.SubmitButton
 import de.familyplanner.android.core.ui.formatDate
 import de.familyplanner.android.feature.meals.R
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.EditorMode
 import de.familyplanner.android.feature.meals.domain.plan.PlanLimits
 import de.familyplanner.android.feature.meals.ui.WeekDays
@@ -41,9 +42,9 @@ private const val INGREDIENT_MIN_LINES = 4
 @Composable
 fun DishEditRoute(
     args: DishEditArgs,
-    pickedRecipeId: String?,
+    pickedRecipe: DishEditEvent.RecipePicked?,
     onRecipeConsumed: () -> Unit,
-    onPickRecipe: () -> Unit,
+    onPickRecipe: (CourseType?) -> Unit,
     onDone: () -> Unit,
 ) {
     val viewModel = koinViewModel<DishEditViewModel> { parametersOf(args) }
@@ -51,9 +52,9 @@ fun DishEditRoute(
     DishEditScreen(state = state, onEvent = viewModel::onEvent, onPickRecipe = onPickRecipe, onBack = onDone)
     LaunchedEffect(state.isDone) { if (state.isDone) onDone() }
     // Das Ergebnis wird einmal verbraucht, sonst übernähme eine Rotation das Rezept erneut und überschriebe Eingaben.
-    LaunchedEffect(pickedRecipeId) {
-        pickedRecipeId?.let {
-            viewModel.onEvent(DishEditEvent.RecipePicked(it))
+    LaunchedEffect(pickedRecipe) {
+        pickedRecipe?.let {
+            viewModel.onEvent(it)
             onRecipeConsumed()
         }
     }
@@ -84,7 +85,7 @@ private fun saveLabelOf(state: DishEditUiState): String =
 fun DishEditScreen(
     state: DishEditUiState,
     onEvent: (DishEditEvent) -> Unit,
-    onPickRecipe: () -> Unit,
+    onPickRecipe: (CourseType?) -> Unit,
     onBack: () -> Unit,
 ) {
     Column(
@@ -107,7 +108,7 @@ fun DishEditScreen(
 private fun EditorBody(
     state: DishEditUiState,
     onEvent: (DishEditEvent) -> Unit,
-    onPickRecipe: () -> Unit,
+    onPickRecipe: (CourseType?) -> Unit,
 ) {
     when (state.mode) {
         EditorMode.PARENT_REVIEW -> ReviewSection(state, onEvent)
@@ -121,8 +122,9 @@ private fun EditorBody(
     CookedSection(state, onEvent)
     DayChips(state, onEvent)
     CookSection(state, onEvent)
-    RecipeSection(state, onEvent, onPickRecipe)
+    RecipeSection(state, onEvent, onPickRecipe = { onPickRecipe(null) })
     DishFields(state, onEvent)
+    CourseSections(state, onEvent, onPickRecipe)
     if (!state.showRejectDialog) ErrorText(state.error)
     SubmitButton(
         text = saveLabelOf(state),

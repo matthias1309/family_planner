@@ -76,8 +76,12 @@ class FakeRecipeRepository : RecipeRepository {
         return listResult
     }
 
+    /** Hält die Antwort für ein Rezept zurück (Tippen während des Ladens). */
+    var recipeGate: CompletableDeferred<Unit>? = null
+
     override suspend fun recipe(recipeId: String): ApiResult<Recipe> {
         requested += recipeId
+        recipeGate?.await()
         return recipeResult(recipeId)
     }
 

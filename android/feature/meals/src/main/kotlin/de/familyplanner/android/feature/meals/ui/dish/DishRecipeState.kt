@@ -30,7 +30,7 @@ internal fun DishEditUiState.withServings(value: Int): DishEditUiState {
 /** Rezeptbezug entfernt: Name und Zutaten bleiben als Text stehen. */
 internal fun DishEditUiState.withoutRecipe(): DishEditUiState = copy(recipeId = null, servings = null, recipe = null)
 
-private fun ingredientsFor(
+internal fun ingredientsFor(
     recipe: Recipe,
     servings: Int,
 ): String = ingredientsToText(scaleIngredients(recipe.ingredients, recipe.servings, servings))

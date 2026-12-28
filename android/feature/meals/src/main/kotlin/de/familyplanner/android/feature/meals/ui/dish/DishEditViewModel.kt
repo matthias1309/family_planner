@@ -9,6 +9,7 @@ import de.familyplanner.android.core.data.session.SessionStore
 import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.feature.meals.domain.attendance.mondayOf
 import de.familyplanner.android.feature.meals.domain.plan.CookCandidate
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.Dish
 import de.familyplanner.android.feature.meals.domain.plan.DishEditorData
 import de.familyplanner.android.feature.meals.domain.plan.DishInput
@@ -66,6 +67,8 @@ data class DishEditUiState(
     /** Eltern dürfen das Kochen dieses Kindergerichts bestätigen (REQ-MEAL-034). */
     val canConfirmCooking: Boolean = false,
     val showCookedConfirm: Boolean = false,
+    /** Vor- und Nachspeise; ein fehlender Eintrag heißt: keine. */
+    val courses: Map<CourseType, CourseForm> = emptyMap(),
 ) {
     val canUseRecipe: Boolean get() = !isLoading && loadError == null && !fieldsLocked && !isBusy && !isRecipeLoading
     val recipeRef: RecipeRef? get() = recipeId?.let { id -> servings?.let { RecipeRef(id, it) } }
@@ -134,6 +137,12 @@ sealed interface DishEditEvent {
 
     data class RecipePicked(
         val recipeId: String,
+        /** `null` = Hauptgericht. */
+        val course: CourseType? = null,
+    ) : DishEditEvent
+
+    data class Course(
+        val event: CourseEvent,
     ) : DishEditEvent
 
     data class ServingsChanged(
@@ -153,7 +162,7 @@ class DishEditViewModel(
     private val dishId = args.dishId
 
     /** Auswahl, die ankam, bevor der Editor fertig geladen war; wird nach dem Laden übernommen. */
-    private var pendingRecipeId: String? = null
+    private var pendingPick: DishEditEvent.RecipePicked? = null
     private val _state =
         MutableStateFlow(DishEditUiState(dishId = dishId, weekStart = mondayOf(args.date), date = args.date))
     val state: StateFlow<DishEditUiState> = _state.asStateFlow()
@@ -180,23 +189,27 @@ class DishEditViewModel(
 
     private fun onRecipe(event: DishEditEvent) {
         when (event) {
-            is DishEditEvent.RecipePicked -> pickRecipe(event.recipeId)
+            is DishEditEvent.RecipePicked -> pickRecipe(event)
+            is DishEditEvent.Course -> edit { it.withCourseEvent(event.event) }
             is DishEditEvent.ServingsChanged -> edit { if (it.canUseRecipe) it.withServings(event.value) else it }
             DishEditEvent.ClearRecipe -> edit { if (it.canUseRecipe) it.withoutRecipe() else it }
             else -> onReview(event)
         }
     }
 
-    private fun pickRecipe(recipeId: String) {
+    private fun pickRecipe(pick: DishEditEvent.RecipePicked) {
         if (_state.value.isLoading) {
-            pendingRecipeId = recipeId
+            pendingPick = pick
             return
         }
         if (!_state.value.canUseRecipe) return
         _state.update { it.copy(isRecipeLoading = true, error = null) }
         viewModelScope.launch {
-            when (val result = dishes.recipe(recipeId)) {
-                is ApiResult.Success -> _state.update { it.withPickedRecipe(result.data) }
+            when (val result = dishes.recipe(pick.recipeId)) {
+                is ApiResult.Success ->
+                    _state.update { state ->
+                        pick.course?.let { state.withPickedCourseRecipe(it, result.data) } ?: state.withPickedRecipe(result.data)
+                    }
                 is ApiResult.Failure -> _state.update { it.copy(isRecipeLoading = false, error = result.error) }
             }
         }
@@ -208,6 +221,17 @@ class DishEditViewModel(
             val result = dishes.recipe(recipeId)
             if (result is ApiResult.Success) {
                 _state.update { if (it.recipeId == recipeId && it.recipe == null) it.copy(recipe = result.data) else it }
+            }
+        }
+    }
+
+    /** Wie [loadLinkedRecipe], je Gang mit Rezeptbezug. */
+    private fun loadLinkedCourseRecipes() {
+        _state.value.courses.forEach { (type, form) ->
+            val recipeId = form.recipeId ?: return@forEach
+            viewModelScope.launch {
+                val result = dishes.recipe(recipeId)
+                if (result is ApiResult.Success) _state.update { it.withLinkedCourseRecipe(type, result.data) }
             }
         }
     }
@@ -264,10 +288,12 @@ class DishEditViewModel(
                     _state.update { it.withLoaded(result.data) }
                     _state.value
                         .takeIf { it.loadError == null }
-                        ?.recipeId
-                        ?.let(::loadLinkedRecipe)
-                    pendingRecipeId?.let { pickRecipe(it) }
-                    pendingRecipeId = null
+                        ?.let { loaded ->
+                            loaded.recipeId?.let(::loadLinkedRecipe)
+                            loadLinkedCourseRecipes()
+                        }
+                    pendingPick?.let { pickRecipe(it) }
+                    pendingPick = null
                 }
                 is ApiResult.Failure -> _state.update { it.copy(isLoading = false, loadError = result.error) }
             }
@@ -294,6 +320,7 @@ class DishEditViewModel(
                 presentByDate = data.presentByDate,
                 recipeId = existing?.recipeId,
                 servings = existing?.servings,
+                courses = existing?.courses.orEmpty().toForms(),
             )
         val cookId =
             if (isParent) {
@@ -328,7 +355,15 @@ class DishEditViewModel(
         if (!current.canSave || cookId == null) return
         _state.update { it.copy(isBusy = true, error = null) }
         viewModelScope.launch {
-            val input = DishInput(current.date, cookId, current.name, current.ingredientsText, current.recipeRef)
+            val input =
+                DishInput(
+                    current.date,
+                    cookId,
+                    current.name,
+                    current.ingredientsText,
+                    current.recipeRef,
+                    current.courseInputs(),
+                )
             val result = dishes.save(dishId, input, current.ingredientsRequired)
             when (result) {
                 is ApiResult.Success -> _state.update { it.copy(isBusy = false, isDone = true) }

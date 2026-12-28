@@ -6,12 +6,18 @@ import de.familyplanner.android.core.data.network.ServerConfig
 import de.familyplanner.android.core.data.network.createJson
 import de.familyplanner.android.core.data.network.createRetrofit
 import de.familyplanner.android.feature.meals.data.plan.RemoteMealPlanRepository
+import de.familyplanner.android.feature.meals.domain.plan.CourseDraft
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
+import de.familyplanner.android.feature.meals.domain.plan.Dish
+import de.familyplanner.android.feature.meals.domain.plan.DishCourse
 import de.familyplanner.android.feature.meals.domain.plan.DishDraft
 import de.familyplanner.android.feature.meals.domain.plan.DishStatus
 import de.familyplanner.android.feature.meals.domain.recipe.Ingredient
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRef
 import de.familyplanner.api.client.MealsApi
 import de.familyplanner.api.client.MembersApi
+import de.familyplanner.api.model.DishCourseType
+import de.familyplanner.api.model.SaveDishCourse
 import de.familyplanner.api.model.SaveDishRequest
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.decodeFromString
@@ -24,6 +30,7 @@ import org.junit.Test
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import de.familyplanner.api.model.Ingredient as ApiIngredient
 
 class RemoteMealPlanRepositoryTest {
@@ -218,6 +225,76 @@ class RemoteMealPlanRepositoryTest {
             assertEquals(listOf("Anna", "Ben"), members.map { it.name })
         }
 
+    private val courses =
+        ""","courses":[{"type":"DESSERT","name":"Apfelringe","ingredients":[{"name":"Äpfel","quantity":4}],""" +
+            """"recipeId":"r-2","servings":3,"recipeImageId":"img-2"},""" +
+            """{"type":"STARTER","name":"Salat","ingredients":[]}]}"""
+
+    private suspend fun firstDish(dish: String): Dish? {
+        enqueue(200, singleDayWeek(dish))
+        return (repository.week(LocalDate.of(2026, 10, 12)) as ApiResult.Success)
+            .data.days
+            .first()
+            .dish
+    }
+
+    @Test
+    fun `REQ-MEAL-083 dish maps courses in meal order with display texts`() =
+        runTest {
+            val dish = firstDish(dishJson.dropLast(1) + courses)
+
+            assertEquals(
+                listOf(
+                    DishCourse(CourseType.STARTER, "Salat"),
+                    DishCourse(CourseType.DESSERT, "Apfelringe", listOf("4 Äpfel"), "r-2", 3, "img-2"),
+                ),
+                dish?.courses,
+            )
+        }
+
+    @Test
+    fun `REQ-MEAL-083 answer without courses maps to an empty list`() =
+        runTest {
+            assertEquals(emptyList(), firstDish(dishJson)?.courses)
+        }
+
+    @Test
+    fun `REQ-MEAL-083 unknown course type is a server error`() =
+        runTest {
+            enqueue(200, singleDayWeek(dishJson.dropLast(1) + courses.replace("STARTER", "SOUP")))
+
+            assertEquals(ApiResult.Failure(AppError.Server), repository.week(LocalDate.of(2026, 10, 12)))
+        }
+
+    @Test
+    fun `REQ-MEAL-081 create sends courses with structured ingredients and recipe`() =
+        runTest {
+            enqueue(201, ok(dishJson))
+            val dessert =
+                CourseDraft(CourseType.DESSERT, "Apfelringe", listOf(Ingredient("Äpfel", 4.0)), RecipeRef("r-2", 3))
+
+            repository.createDish(draft.copy(courses = listOf(dessert)))
+
+            val body = json.decodeFromString<SaveDishRequest>(server.takeRequest().body!!.utf8())
+            assertEquals(
+                listOf(
+                    SaveDishCourse(DishCourseType.DESSERT, "Apfelringe", listOf(ApiIngredient("Äpfel", 4.0)), "r-2", 3),
+                ),
+                body.courses,
+            )
+        }
+
+    @Test
+    fun `REQ-MEAL-081 no courses are sent as an empty list so the server removes them`() =
+        runTest {
+            enqueue(200, ok(dishJson))
+
+            repository.updateDish("d-1", draft)
+
+            val body = server.takeRequest().body!!.utf8()
+            assertTrue(body.contains(""""courses":[]"""), body)
+        }
+
     @Test
     fun `REQ-MEAL-062 create sends structured ingredients and empty lines`() =
         runTest {
@@ -237,6 +314,7 @@ class RemoteMealPlanRepositoryTest {
                     "Curry",
                     emptyList(),
                     listOf(ApiIngredient("Reis"), ApiIngredient("Erbsen", 2.0, "Dose(n)")),
+                    courses = emptyList(),
                 ),
                 body,
             )

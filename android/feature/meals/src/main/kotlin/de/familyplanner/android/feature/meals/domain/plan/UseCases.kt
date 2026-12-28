@@ -126,7 +126,16 @@ class SaveDishUseCase(
         ingredientsRequired: Boolean = false,
     ): ApiResult<Dish> {
         validateDish(input.name, input.ingredientsText, ingredientsRequired)?.let { return it }
-        val draft = DishDraft(input.date, input.cookId, input.name.trim(), ingredientsFromText(input.ingredientsText), input.recipe)
+        validateCourses(input.courses)?.let { return it }
+        val draft =
+            DishDraft(
+                input.date,
+                input.cookId,
+                input.name.trim(),
+                ingredientsFromText(input.ingredientsText),
+                input.recipe,
+                input.courses.map { it.toDraft() },
+            )
         val result = if (dishId == null) repository.createDish(draft) else repository.updateDish(dishId, draft)
         if (result is ApiResult.Success) reminders.requestNow()
         return result

@@ -334,6 +334,27 @@ private fun DishSummary(
                 modifier = Modifier.semantics { contentDescription = description },
             ) { Text(stringResource(R.string.plan_recipe)) }
         }
+        CourseLines(dish, showRecipeLink, onOpenRecipe)
+    }
+}
+
+/** Vor- und Nachspeise unter dem Hauptgericht (REQ-MEAL-083), mit eigenem Rezept-Link. */
+@Composable
+private fun CourseLines(
+    dish: Dish,
+    showRecipeLink: Boolean,
+    onOpenRecipe: (RecipeViewArgs) -> Unit,
+) {
+    dish.courses.forEach { course ->
+        Text(stringResource(R.string.course_line, course.type.label, course.name), style = MaterialTheme.typography.bodyMedium)
+        val recipeId = course.recipeId
+        if (recipeId != null && showRecipeLink) {
+            val description = stringResource(R.string.plan_recipe_description, course.name)
+            TextButton(
+                onClick = { onOpenRecipe(RecipeViewArgs(recipeId, dish.date, dish.id, course.type)) },
+                modifier = Modifier.semantics { contentDescription = description },
+            ) { Text(stringResource(R.string.plan_recipe)) }
+        }
     }
 }
 

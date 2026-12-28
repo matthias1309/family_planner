@@ -5,8 +5,10 @@ import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.testing.InMemorySessionStore
 import de.familyplanner.android.core.testing.MainDispatcherRule
 import de.familyplanner.android.feature.meals.domain.cooking.ReviewDishUseCase
+import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.DeleteDishUseCase
 import de.familyplanner.android.feature.meals.domain.plan.Dish
+import de.familyplanner.android.feature.meals.domain.plan.DishCourse
 import de.familyplanner.android.feature.meals.domain.plan.DishUseCases
 import de.familyplanner.android.feature.meals.domain.plan.LoadDishEditorUseCase
 import de.familyplanner.android.feature.meals.domain.plan.SaveDishUseCase
@@ -372,6 +374,48 @@ class RecipeViewModelsTest {
         assertEquals("500 g Vollkornspaghetti\nSalz\n2 Stange(n) Lauch", state.ingredientsText)
         assertEquals("Nudeln kochen.\nLauch schneiden.", state.stepsText)
         assertEquals(carbonara.sourceUrl, state.sourceUrl)
+        assertEquals(4, state.servings)
+    }
+
+    private val dessertDish =
+        Dish(
+            "d-9",
+            thisWeek.plusDays(1),
+            "p-1",
+            "Suppe",
+            listOf("625 g Kartoffeln"),
+            recipeId = "r-1",
+            servings = 5,
+            courses = listOf(DishCourse(CourseType.DESSERT, "Carbonara", listOf("250 g Nudeln"), "r-1", 2)),
+        )
+
+    private fun dessertView(dish: Dish): RecipeViewModel {
+        plan.weekResult = { ApiResult.Success(weekPlanOf(it, dish)) }
+        return viewViewModel(RecipeViewArgs("r-1", dish.date, "d-9", CourseType.DESSERT))
+    }
+
+    @Test
+    fun `REQ-MEAL-084 cooking view shows the measures of the dessert`() {
+        val state = dessertView(dessertDish).state.value
+
+        assertEquals(listOf("250 g Nudeln"), state.dishIngredients)
+        assertEquals(2, state.servings)
+    }
+
+    @Test
+    fun `REQ-MEAL-084 dessert measures do not depend on the recipe of the main dish`() {
+        val state = dessertView(dessertDish.copy(recipeId = null, servings = null)).state.value
+
+        assertEquals(listOf("250 g Nudeln"), state.dishIngredients)
+    }
+
+    @Test
+    fun `REQ-MEAL-084 dessert with another recipe shows the recipe measures`() {
+        val other = dessertDish.courses.map { it.copy(recipeId = "r-2") }
+
+        val state = dessertView(dessertDish.copy(courses = other)).state.value
+
+        assertNull(state.dishIngredients)
         assertEquals(4, state.servings)
     }
 
