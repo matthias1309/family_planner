@@ -39,6 +39,7 @@ data class Dish(
     val late: Boolean = false,
     val recipe: RecipeRef? = null,
     val cookedAt: Instant? = null,
+    val courses: List<DishCourse> = emptyList(),
 )
 
 /** A day of the plan; [dish] is null while the day is still open; [dayValid] is false if the cooking child is absent. */

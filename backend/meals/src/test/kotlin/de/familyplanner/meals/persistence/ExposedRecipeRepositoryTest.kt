@@ -7,7 +7,9 @@ import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.Role
 import de.familyplanner.core.persistence.DatabaseFactory
 import de.familyplanner.meals.fakes.lines
+import de.familyplanner.meals.plan.CourseType
 import de.familyplanner.meals.plan.Dish
+import de.familyplanner.meals.plan.DishCourse
 import de.familyplanner.meals.plan.DishId
 import de.familyplanner.meals.plan.Ingredient
 import de.familyplanner.meals.plan.RecipeRef
@@ -113,5 +115,23 @@ class ExposedRecipeRepositoryTest {
             assertNull(repository.findById(RecipeId("r1")))
             assertNull(kept?.recipe)
             assertEquals(ingredients, kept?.ingredients)
+        }
+
+    @Test
+    fun `REQ-MEAL-084 deleting the recipe keeps course name and ingredients`() =
+        runTest {
+            // Arrange
+            repository.createIfNameFree(recipe("r1"), now)
+            val dishRepository = ExposedMealPlanRepository(db)
+            val course = DishCourse(CourseType.DESSERT, "Apfelringe", lines("Apfel"), RecipeRef(RecipeId("r1"), 3))
+            val date = LocalDate.parse("2026-10-20")
+            val dish = Dish(DishId("d1"), date, parentId, "Suppe", lines("Lauch"), courses = listOf(course))
+            dishRepository.createIfDayFree(dish, now)
+
+            // Act
+            repository.delete(RecipeId("r1"))
+
+            // Assert
+            assertEquals(listOf(course.copy(recipe = null)), dishRepository.findById(DishId("d1"))?.courses)
         }
 }

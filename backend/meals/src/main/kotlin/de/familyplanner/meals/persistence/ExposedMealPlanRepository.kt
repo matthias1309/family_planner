@@ -8,6 +8,7 @@ import de.familyplanner.meals.attendance.PlanWeek
 import de.familyplanner.meals.plan.Cancellation
 import de.familyplanner.meals.plan.CookOutcome
 import de.familyplanner.meals.plan.Dish
+import de.familyplanner.meals.plan.DishCourse
 import de.familyplanner.meals.plan.DishId
 import de.familyplanner.meals.plan.DishStatus
 import de.familyplanner.meals.plan.Ingredient
@@ -51,9 +52,14 @@ class ExposedMealPlanRepository(
                     .where { (MealDishesTable.mealDate greaterEq from.toString()) and (MealDishesTable.mealDate lessEq to.toString()) }
                     .orderBy(MealDishesTable.mealDate)
                     .toList()
-            val ingredients = ingredientsOf(rows.map { it[MealDishesTable.id] })
+            val ids = rows.map { it[MealDishesTable.id] }
+            val ingredients = ingredientsOf(ids)
             val images = recipeImageIds(rows.mapNotNull { it[MealDishesTable.recipeId] })
-            rows.map { it.toDish(ingredients[it[MealDishesTable.id]].orEmpty(), images) }
+            val courses = coursesOf(ids)
+            rows.map {
+                val id = it[MealDishesTable.id]
+                it.toDish(ingredients[id].orEmpty(), images, courses[id].orEmpty())
+            }
         }
 
     override suspend fun findById(id: DishId): Dish? =
@@ -64,7 +70,8 @@ class ExposedMealPlanRepository(
                 .firstOrNull()
                 ?.let {
                     val images = recipeImageIds(listOfNotNull(it[MealDishesTable.recipeId]))
-                    it.toDish(ingredientsOf(listOf(id.value))[id.value].orEmpty(), images)
+                    val ids = listOf(id.value)
+                    it.toDish(ingredientsOf(ids)[id.value].orEmpty(), images, coursesOf(ids)[id.value].orEmpty())
                 }
         }
 
@@ -91,6 +98,7 @@ class ExposedMealPlanRepository(
                 it[updatedAt] = at.toEpochMilli()
             }
             insertIngredients(dish)
+            insertCourses(dish)
             SaveOutcome.SAVED
         }
 
@@ -122,11 +130,14 @@ class ExposedMealPlanRepository(
             }
             MealDishIngredientsTable.deleteWhere { MealDishIngredientsTable.dishId eq dish.id.value }
             insertIngredients(dish)
+            deleteCourses(listOf(dish.id.value))
+            insertCourses(dish)
             SaveOutcome.SAVED
         }
 
     override suspend fun delete(id: DishId): Boolean =
         dbQuery(db) {
+            deleteCourses(listOf(id.value))
             MealDishIngredientsTable.deleteWhere { MealDishIngredientsTable.dishId eq id.value }
             MealDishesTable.deleteWhere { MealDishesTable.id eq id.value } > 0
         }
@@ -205,6 +216,7 @@ class ExposedMealPlanRepository(
             val dishIds =
                 cookDishesIn(cancellation.memberId, cancellation.week)
                     .map { it[MealDishesTable.id] }
+            deleteCourses(dishIds)
             MealDishIngredientsTable.deleteWhere { MealDishIngredientsTable.dishId inList dishIds }
             MealDishesTable.deleteWhere { MealDishesTable.id inList dishIds }
             Unit
@@ -289,6 +301,7 @@ internal fun ResultRow.toIngredient() =
 internal fun ResultRow.toDish(
     ingredients: List<Ingredient>,
     recipeImages: Map<String, RecipeImageId>,
+    courses: List<DishCourse>,
 ) = Dish(
     id = DishId(this[MealDishesTable.id]),
     date = LocalDate.parse(this[MealDishesTable.mealDate]),
@@ -300,6 +313,7 @@ internal fun ResultRow.toDish(
     late = this[MealDishesTable.late],
     recipe = toRecipeRef(recipeImages),
     cookedAt = this[MealDishesTable.cookedAt]?.let(Instant::ofEpochMilli),
+    courses = courses,
 )
 
 /** Both columns are set together; after the recipe is deleted `recipe_id` is null and the reference is gone. */

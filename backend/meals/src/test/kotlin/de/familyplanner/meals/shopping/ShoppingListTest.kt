@@ -2,7 +2,9 @@ package de.familyplanner.meals.shopping
 
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.meals.attendance.PlanWeek
+import de.familyplanner.meals.plan.CourseType
 import de.familyplanner.meals.plan.Dish
+import de.familyplanner.meals.plan.DishCourse
 import de.familyplanner.meals.plan.DishId
 import de.familyplanner.meals.plan.DishStatus
 import de.familyplanner.meals.plan.Ingredient
@@ -240,4 +242,57 @@ class ShoppingListTest {
     }
 
     private fun dishesWithSeparators() = listOf(dish("a", tuesday, Ingredient("a|g", 1.0), Ingredient("a", 1.0, "g|")))
+
+    private fun dessert(vararg ingredients: Ingredient) = DishCourse(CourseType.DESSERT, "Apfelringe", ingredients.toList())
+
+    @Test
+    fun `REQ-MEAL-085 dessert ingredients are merged with other dishes`() {
+        // Arrange
+        val dishes =
+            listOf(
+                dish("a", tuesday, Ingredient("Apfel", 2.0)),
+                dish("b", wednesday).copy(courses = listOf(dessert(Ingredient("Apfel", 3.0)))),
+            )
+
+        // Act
+        val entry = listFor(dishes).entries.single()
+
+        // Assert
+        assertEquals(5.0, entry.quantity)
+        assertEquals(listOf("Gericht a", "Apfelringe"), entry.sources.map { it.dishName })
+    }
+
+    @Test
+    fun `REQ-MEAL-085 same ingredient in dish and dessert has two sources`() {
+        // Arrange
+        val dishes = listOf(dish("a", tuesday, Ingredient("Zucker")).copy(courses = listOf(dessert(Ingredient("Zucker")))))
+
+        // Act
+        val entry = listFor(dishes).entries.single()
+
+        // Assert
+        assertEquals(listOf("Gericht a", "Apfelringe"), entry.sources.map { it.dishName })
+        assertEquals(listOf(DishId("a"), DishId("a")), entry.sources.map { it.dishId })
+    }
+
+    @Test
+    fun `REQ-MEAL-085 starter and dessert are separate sources`() {
+        // Arrange
+        val starter = DishCourse(CourseType.STARTER, "Salat", listOf(Ingredient("Zitrone", 1.0)))
+        val dishes = listOf(dish("a", tuesday).copy(courses = listOf(starter, dessert(Ingredient("Zitrone", 1.0)))))
+
+        // Act
+        val entry = listFor(dishes).entries.single()
+
+        // Assert
+        assertEquals(2.0, entry.quantity)
+        assertEquals(listOf("Salat", "Apfelringe"), entry.sources.map { it.dishName })
+    }
+
+    @Test
+    fun `REQ-MEAL-085 submitted dish keeps its dessert off the list`() {
+        val submitted = dish("a", tuesday, status = DishStatus.SUBMITTED).copy(courses = listOf(dessert(Ingredient("Apfel"))))
+
+        assertTrue(listFor(listOf(submitted)).entries.isEmpty())
+    }
 }

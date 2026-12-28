@@ -17,13 +17,14 @@ import java.util.UUID
 const val DISH_NAME_MAX = 60
 
 /** What a caller wants to store; validated and completed by [MealPlanService]. */
-private data class DishInput(
-    val id: DishId,
+data class DishInput(
     val date: LocalDate,
     val cookId: MemberId,
     val name: String,
     val ingredients: List<Ingredient>,
-    val recipe: RecipeRef?,
+    val recipe: RecipeRef? = null,
+    /** Null keeps the stored courses (older apps do not know them), a list replaces them (ADR-0025). */
+    val courses: List<DishCourse>? = null,
 )
 
 /** A validated dish plus, for child cooks, the plan week in which they may have only one dish. */
@@ -49,14 +50,10 @@ class MealPlanService(
 
     suspend fun create(
         actor: Actor,
-        date: LocalDate,
-        cookId: MemberId,
-        name: String,
-        ingredients: List<Ingredient>,
-        recipe: RecipeRef? = null,
+        input: DishInput,
     ): Dish {
-        requireMayWriteFor(actor, cookId)
-        val draft = draft(actor, null, DishInput(DishId(newId()), date, cookId, name, ingredients, recipe))
+        requireMayWriteFor(actor, input.cookId)
+        val draft = draft(actor, null, DishId(newId()), input)
         requireSaved(plan.createIfDayFree(draft.dish, clock.instant(), draft.cookWeek))
         log.info("Dish created: {} {}", draft.dish.id.value, draft.dish.status)
         return draft.dish
@@ -65,23 +62,12 @@ class MealPlanService(
     suspend fun update(
         actor: Actor,
         id: DishId,
-        date: LocalDate,
-        cookId: MemberId,
-        name: String,
-        ingredients: List<Ingredient>,
-        recipe: RecipeRef? = null,
+        input: DishInput,
     ): Dish {
         val existing = plan.findById(id) ?: throw AppException.NotFound(DISH_NOT_FOUND)
         requireMayWriteFor(actor, existing.cookId)
-        requireMayWriteFor(actor, cookId)
-        val keepStructure = recipe == null && isUnchangedDisplayLines(existing.ingredients, ingredients)
-        val input =
-            if (keepStructure) {
-                DishInput(id, date, cookId, name, existing.ingredients, existing.recipe)
-            } else {
-                DishInput(id, date, cookId, name, ingredients, recipe)
-            }
-        val draft = draft(actor, existing, input)
+        requireMayWriteFor(actor, input.cookId)
+        val draft = draft(actor, existing, id, input.completedFrom(existing))
         requireSaved(plan.updateIfDayFree(draft.dish, clock.instant(), draft.cookWeek))
         log.info("Dish updated: {} {}", draft.dish.id.value, draft.dish.status)
         return draft.dish
@@ -103,13 +89,16 @@ class MealPlanService(
     private suspend fun draft(
         actor: Actor,
         existing: Dish?,
+        id: DishId,
         input: DishInput,
     ): Draft {
         val name = validatedName(input.name, "Name", DISH_NAME_MAX)
         val ingredients = validatedIngredients(input.ingredients)
+        val checkedCourses = validatedCourses(input.courses.orEmpty())
         val recipe = validatedRecipeRef(input.recipe)
+        val courses = checkedCourses.map { it.copy(recipe = validatedRecipeRef(it.recipe)) }
         val cook = members.findById(input.cookId) ?: throw AppException.NotFound("Mitglied nicht gefunden")
-        val dish = Dish(input.id, input.date, input.cookId, name, ingredients, recipe = recipe)
+        val dish = Dish(id, input.date, input.cookId, name, ingredients, recipe = recipe, courses = courses)
         if (cook.role == Role.PARENT) return Draft(dish, null)
         return childDraft(actor, existing, dish)
     }
@@ -132,6 +121,16 @@ class MealPlanService(
             }
         return Draft(checked, week)
     }
+
+    /** Recipes are looked up afterwards, so that bad input fails with 400 before any 404. */
+    private fun validatedCourses(courses: List<DishCourse>): List<DishCourse> =
+        requireDistinctCourses(courses).map { course ->
+            course.recipe?.let { validatedServings(it.servings) }
+            course.copy(
+                name = validatedName(course.name, "Name", DISH_NAME_MAX),
+                ingredients = validatedIngredients(course.ingredients),
+            )
+        }
 
     /** Servings are checked before the repository is asked, so out-of-range values fail with 400 rather than 404. */
     private suspend fun validatedRecipeRef(ref: RecipeRef?): RecipeRef? {
@@ -156,4 +155,11 @@ class MealPlanService(
     private companion object {
         const val DISH_NOT_FOUND = "Gericht nicht gefunden"
     }
+}
+
+/** Fills in what an older app cannot send: unchanged display lines keep their structure, missing courses stay. */
+private fun DishInput.completedFrom(existing: Dish): DishInput {
+    val withCourses = copy(courses = courses ?: existing.courses)
+    val keepStructure = recipe == null && isUnchangedDisplayLines(existing.ingredients, ingredients)
+    return if (keepStructure) withCourses.copy(ingredients = existing.ingredients, recipe = existing.recipe) else withCourses
 }

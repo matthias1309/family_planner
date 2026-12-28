@@ -32,6 +32,27 @@ object MealDishIngredientsTable : Table("meal_dish_ingredients") {
     override val primaryKey = PrimaryKey(dishId, position)
 }
 
+object MealDishCoursesTable : Table("meal_dish_courses") {
+    val dishId = varchar("dish_id", ID_LENGTH)
+    val course = varchar("course", COURSE_LENGTH)
+    val name = varchar("name", NAME_LENGTH)
+    val recipeId = varchar("recipe_id", ID_LENGTH).nullable()
+    val servings = integer("servings").nullable()
+
+    override val primaryKey = PrimaryKey(dishId, course)
+}
+
+object MealDishCourseIngredientsTable : Table("meal_dish_course_ingredients") {
+    val dishId = varchar("dish_id", ID_LENGTH)
+    val course = varchar("course", COURSE_LENGTH)
+    val position = integer("position")
+    val name = varchar("name", INGREDIENT_LENGTH)
+    val quantity = double("quantity").nullable()
+    val unit = varchar("unit", UNIT_LENGTH).nullable()
+
+    override val primaryKey = PrimaryKey(dishId, course, position)
+}
+
 object MealCookingCancellationsTable : Table("meal_cooking_cancellations") {
     val memberId = varchar("member_id", ID_LENGTH)
     val weekStart = varchar("week_start", DATE_LENGTH)
@@ -48,3 +69,4 @@ private const val DATE_LENGTH = 10
 private const val NAME_LENGTH = 60
 private const val INGREDIENT_LENGTH = 80
 private const val UNIT_LENGTH = 20
+private const val COURSE_LENGTH = 7

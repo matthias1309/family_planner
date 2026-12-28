@@ -1,6 +1,7 @@
 package de.familyplanner.meals.shopping
 
 import de.familyplanner.meals.attendance.PlanWeek
+import de.familyplanner.meals.plan.CourseType
 import de.familyplanner.meals.plan.Dish
 import de.familyplanner.meals.plan.DishId
 import de.familyplanner.meals.plan.DishStatus
@@ -99,16 +100,27 @@ private class Accumulator(
     val name: String,
     val unit: String?,
     var sum: BigDecimal?,
-    val sources: LinkedHashMap<DishId, EntrySource> = LinkedHashMap(),
+    val sources: LinkedHashMap<Pair<DishId, CourseType?>, EntrySource> = LinkedHashMap(),
 )
+
+/** One contribution to the list: the dish itself ([course] null) or one of its courses. */
+private data class Part(
+    val course: CourseType?,
+    val ingredients: List<Ingredient>,
+    val source: EntrySource,
+)
+
+private fun Dish.parts(): List<Part> =
+    listOf(Part(null, ingredients, EntrySource(id, name, date))) +
+        courses.map { Part(it.type, it.ingredients, EntrySource(id, it.name, date)) }
 
 private fun mergedIngredients(dishes: List<Dish>): List<ShoppingEntry> {
     val merged = LinkedHashMap<String, Accumulator>()
-    for (dish in dishes) {
-        for (ingredient in dish.ingredients) {
+    for (part in dishes.flatMap { it.parts() }) {
+        for (ingredient in part.ingredients) {
             val acc = merged.getOrPut(entryKey(ingredient)) { Accumulator(entryKey(ingredient), ingredient.name, ingredient.unit, null) }
             ingredient.quantity?.let { acc.sum = (acc.sum ?: BigDecimal.ZERO) + BigDecimal.valueOf(it) }
-            acc.sources.putIfAbsent(dish.id, EntrySource(dish.id, dish.name, dish.date))
+            acc.sources.putIfAbsent(part.source.dishId to part.course, part.source)
         }
     }
     return merged.values.map {

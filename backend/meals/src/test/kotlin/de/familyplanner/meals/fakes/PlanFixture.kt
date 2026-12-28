@@ -10,12 +10,17 @@ import de.familyplanner.meals.attendance.AttendanceProfile
 import de.familyplanner.meals.attendance.AttendanceService
 import de.familyplanner.meals.attendance.DeadlineSettingsService
 import de.familyplanner.meals.plan.Actor
+import de.familyplanner.meals.plan.Dish
+import de.familyplanner.meals.plan.DishId
+import de.familyplanner.meals.plan.DishInput
 import de.familyplanner.meals.plan.Ingredient
 import de.familyplanner.meals.plan.MealPlanService
+import de.familyplanner.meals.plan.RecipeRef
 import de.familyplanner.meals.recipe.RecipeNoteService
 import de.familyplanner.meals.recipe.RecipeService
 import de.familyplanner.meals.shopping.ShoppingListService
 import java.time.Instant
+import java.time.LocalDate
 
 /** Wires the in-memory fakes that the meal plan services share in unit tests. */
 class PlanFixture(
@@ -52,3 +57,23 @@ class PlanFixture(
 
 /** Name-only ingredients, as produced from free-text lines. */
 fun lines(vararg names: String): List<Ingredient> = names.map { Ingredient(it) }
+
+/** Shorthand for tests that do not care about courses. */
+suspend fun MealPlanService.create(
+    actor: Actor,
+    date: LocalDate,
+    cookId: MemberId,
+    name: String,
+    ingredients: List<Ingredient>,
+    recipe: RecipeRef? = null,
+): Dish = create(actor, DishInput(date, cookId, name, ingredients, recipe))
+
+suspend fun MealPlanService.update(
+    actor: Actor,
+    id: DishId,
+    date: LocalDate,
+    cookId: MemberId,
+    name: String,
+    ingredients: List<Ingredient>,
+    recipe: RecipeRef? = null,
+): Dish = update(actor, id, DishInput(date, cookId, name, ingredients, recipe))
