@@ -22,7 +22,7 @@ Alle 7 Tasks aus dem Plan.
 | `./gradlew ktlintCheck detekt lintDebug testDebugUnitTest koverVerifyDebug assembleDebug` | Pass | mit `ANDROID_HOME` für den Aufruf |
 | Neue Tests | Pass | 35 |
 | `"courses":[]` im rohen Request-Body | Pass | `RemoteMealPlanRepositoryTest` |
-| Manuelle Abnahme auf Testhandys (ADR-0015) | **offen** | Checkliste in `android/README.md`, „Phase 11b“ |
+| Manuelle Abnahme auf Testhandys (ADR-0015) | Pass | 2026-12-29 durch den Anwender; Checkliste in `android/README.md`, „Phase 11b“ |
 
 ## Code-Review
 `/ecc:code-review` (lokal) über den ganzen Produktions-Diff unter `android/`, in derselben Session, die den Code
