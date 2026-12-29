@@ -235,19 +235,21 @@ FP_TEST_INSTANCE=true ./gradlew assembleRelease
 Der Schalter kann auch als `fp.testInstance=true` in `local.properties` stehen. Kopplung: „Familie einrichten“ mit dem Token aus
 `.env.test` der Testinstanz (siehe [deploy/README.md](../deploy/README.md)).
 
-## Abnahme-Checkliste Phase 11b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 11a deployt)
+## Abnahme-Checkliste Phase 11b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 11a deployt; abgenommen 2026-12-29)
+
+Abgenommen am 2026-12-29 durch den Anwender.
 
 Vor- und Nachspeise (REQ-MEAL-081–085). Nach der Abnahme alle Familienhandys aktualisieren: Ältere Versionen zeigen
 Vor- und Nachspeise nicht an.
 
-- [ ] Eltern: „Kartoffelsuppe“ mit Nachspeise „Apfelringe“ und Zutat „4 Äpfel“ speichern → Wochenplan zeigt beides
-- [ ] Einkaufsliste nennt „4 Äpfel“ mit Herkunft „Apfelringe (Di)“
-- [ ] Nachspeise aus Rezept wählen → Hauptgericht bleibt; „Rezept ›“ zeigt die Mengen der Nachspeise
-- [ ] Nachspeise entfernen und speichern → überall weg, Hauptgericht unverändert
-- [ ] Kind reicht Gericht mit Vorspeise ein → Eltern sehen sie beim Prüfen, eine Freigabe gilt für alles
-- [ ] Kind ändert danach die Vorspeise → wartet erneut auf Freigabe
-- [ ] „Heute“ zeigt Vor- und Nachspeise; WLAN aus: Wochenplan zeigt sie weiter
-- [ ] Tastatur verdeckt die unteren Felder im Editor nicht
+- [x] Eltern: „Kartoffelsuppe“ mit Nachspeise „Apfelringe“ und Zutat „4 Äpfel“ speichern → Wochenplan zeigt beides
+- [x] Einkaufsliste nennt „4 Äpfel“ mit Herkunft „Apfelringe (Di)“
+- [x] Nachspeise aus Rezept wählen → Hauptgericht bleibt; „Rezept ›“ zeigt die Mengen der Nachspeise
+- [x] Nachspeise entfernen und speichern → überall weg, Hauptgericht unverändert
+- [x] Kind reicht Gericht mit Vorspeise ein → Eltern sehen sie beim Prüfen, eine Freigabe gilt für alles
+- [x] Kind ändert danach die Vorspeise → wartet erneut auf Freigabe
+- [x] „Heute“ zeigt Vor- und Nachspeise; WLAN aus: Wochenplan zeigt sie weiter
+- [x] Tastatur verdeckt die unteren Felder im Editor nicht
 
 ## Abnahme-Checkliste TASK Phase 1 (manuell, Testhandys gegen die Testinstanz; abgenommen 2026-10-24)
 
