@@ -1,11 +1,15 @@
 package de.familyplanner.meals.web
 
 import de.familyplanner.meals.plan.Ingredient
+import de.familyplanner.meals.recipe.MainIngredient
+import de.familyplanner.meals.recipe.MealType
 import de.familyplanner.meals.recipe.Recipe
 import de.familyplanner.meals.recipe.RecipeNote
 import de.familyplanner.meals.recipe.RecipeSummary
 import de.familyplanner.api.model.Ingredient as ApiIngredient
 import de.familyplanner.api.model.Recipe as ApiRecipe
+import de.familyplanner.api.model.RecipeMainIngredient as ApiRecipeMainIngredient
+import de.familyplanner.api.model.RecipeMealType as ApiRecipeMealType
 import de.familyplanner.api.model.RecipeNote as ApiRecipeNote
 import de.familyplanner.api.model.RecipeNotes as ApiRecipeNotes
 import de.familyplanner.api.model.RecipeSummary as ApiRecipeSummary
@@ -18,6 +22,14 @@ fun RecipeNote.toApi() = ApiRecipeNote(memberId = author.value, text = text, upd
 
 fun List<RecipeNote>.toApiNotes() = ApiRecipeNotes(notes = map { it.toApi() })
 
+private fun List<MealType>.toApiMealTypes() = map { ApiRecipeMealType.valueOf(it.name) }
+
+private fun List<MainIngredient>.toApiMainIngredients() = map { ApiRecipeMainIngredient.valueOf(it.name) }
+
+fun List<ApiRecipeMealType>.toMealTypes() = map { MealType.valueOf(it.name) }
+
+fun List<ApiRecipeMainIngredient>.toMainIngredients() = map { MainIngredient.valueOf(it.name) }
+
 fun Recipe.toApi(notes: List<RecipeNote>) =
     ApiRecipe(
         id = id.value,
@@ -29,6 +41,19 @@ fun Recipe.toApi(notes: List<RecipeNote>) =
         sourceUrl = sourceUrl,
         notes = notes.map { it.toApi() },
         imageId = imageId?.value,
+        mealTypes = categories.mealTypes.toApiMealTypes(),
+        mainIngredients = categories.mainIngredients.toApiMainIngredients(),
     )
 
-fun RecipeSummary.toApi() = ApiRecipeSummary(id = id.value, name = name, servings = servings, imageId = imageId?.value)
+fun RecipeSummary.toApi() =
+    ApiRecipeSummary(
+        id = id.value,
+        name = name,
+        servings = servings,
+        imageId = imageId?.value,
+        mealTypes = categories.mealTypes.toApiMealTypes(),
+        mainIngredients = categories.mainIngredients.toApiMainIngredients(),
+        categorized = categories.confirmed,
+        ingredientNames = ingredientNames,
+        lastPlannedOn = lastPlannedOn?.toString(),
+    )

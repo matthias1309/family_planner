@@ -1,17 +1,45 @@
 package de.familyplanner.meals.fakes
 
 import de.familyplanner.meals.recipe.Recipe
+import de.familyplanner.meals.recipe.RecipeCategories
 import de.familyplanner.meals.recipe.RecipeId
 import de.familyplanner.meals.recipe.RecipeRepository
 import de.familyplanner.meals.recipe.RecipeSaveOutcome
 import de.familyplanner.meals.recipe.RecipeSummary
 import de.familyplanner.meals.recipe.nameKey
 import java.time.Instant
+import java.time.LocalDate
 
 class InMemoryRecipeRepository : RecipeRepository {
     private val recipes = mutableMapOf<RecipeId, Recipe>()
 
-    override suspend fun findAllSummaries(): List<RecipeSummary> = recipes.values.map { RecipeSummary(it.id, it.name, it.servings) }
+    /** The day passed to the last list call. */
+    var requestedToday: LocalDate? = null
+        private set
+
+    /** Knows no meal plan, so `lastPlannedOn` stays null. */
+    override suspend fun findAllSummaries(today: LocalDate): List<RecipeSummary> {
+        requestedToday = today
+        return recipes.values.map { recipe ->
+            RecipeSummary(
+                recipe.id,
+                recipe.name,
+                recipe.servings,
+                categories = recipe.categories,
+                ingredientNames = recipe.ingredients.map { it.name },
+            )
+        }
+    }
+
+    override suspend fun saveCategories(
+        id: RecipeId,
+        categories: RecipeCategories,
+        at: Instant,
+    ): Boolean {
+        val existing = recipes[id] ?: return false
+        recipes[id] = existing.copy(categories = categories)
+        return true
+    }
 
     override suspend fun findById(id: RecipeId): Recipe? = recipes[id]
 

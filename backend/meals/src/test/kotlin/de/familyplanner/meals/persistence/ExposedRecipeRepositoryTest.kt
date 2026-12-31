@@ -11,13 +11,19 @@ import de.familyplanner.meals.plan.CourseType
 import de.familyplanner.meals.plan.Dish
 import de.familyplanner.meals.plan.DishCourse
 import de.familyplanner.meals.plan.DishId
+import de.familyplanner.meals.plan.DishStatus
 import de.familyplanner.meals.plan.Ingredient
 import de.familyplanner.meals.plan.RecipeRef
+import de.familyplanner.meals.recipe.MainIngredient
+import de.familyplanner.meals.recipe.MealType
 import de.familyplanner.meals.recipe.Recipe
+import de.familyplanner.meals.recipe.RecipeCategories
 import de.familyplanner.meals.recipe.RecipeId
 import de.familyplanner.meals.recipe.RecipeSaveOutcome
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.time.Instant
@@ -37,6 +43,8 @@ class ExposedRecipeRepositoryTest {
     private lateinit var db: Database
     private lateinit var repository: ExposedRecipeRepository
     private var parentId = MemberId("unset")
+    private val today = LocalDate.parse("2026-10-14")
+    private val categories = RecipeCategories(listOf(MealType.STARTER, MealType.MAIN), listOf(MainIngredient.PASTA), confirmed = true)
 
     @BeforeTest
     fun setUp() =
@@ -66,7 +74,7 @@ class ExposedRecipeRepositoryTest {
             assertEquals(RecipeSaveOutcome.SAVED, outcome)
             assertEquals(recipe, repository.findById(RecipeId("r1")))
             assertTrue(repository.exists(RecipeId("r1")))
-            assertEquals(listOf("Carbonara"), repository.findAllSummaries().map { it.name })
+            assertEquals(listOf("Carbonara"), repository.findAllSummaries(today).map { it.name })
         }
 
     @Test
@@ -133,5 +141,123 @@ class ExposedRecipeRepositoryTest {
 
             // Assert
             assertEquals(listOf(course.copy(recipe = null)), dishRepository.findById(DishId("d1"))?.courses)
+        }
+
+    private suspend fun summary(id: String) = repository.findAllSummaries(today).single { it.id == RecipeId(id) }
+
+    private suspend fun plan(
+        dishId: String,
+        date: String,
+        mainRecipe: String? = null,
+        courseRecipe: String? = null,
+        status: DishStatus = DishStatus.APPROVED,
+    ) {
+        val courses =
+            listOfNotNull(courseRecipe).map {
+                DishCourse(CourseType.DESSERT, "Nachtisch", lines("Apfel"), RecipeRef(RecipeId(it), 4))
+            }
+        val dish =
+            Dish(
+                DishId(dishId),
+                LocalDate.parse(date),
+                parentId,
+                "Gericht",
+                lines("Nudeln"),
+                status = status,
+                recipe = mainRecipe?.let { RecipeRef(RecipeId(it), 4) },
+                courses = courses,
+            )
+        ExposedMealPlanRepository(db).createIfDayFree(dish, now)
+    }
+
+    @Test
+    fun `REQ-MEAL-086 categories roundtrip and are replaced on update`() =
+        runTest {
+            // Arrange
+            val recipe = recipe("r1").copy(categories = categories)
+            repository.createIfNameFree(recipe, now)
+
+            // Act
+            val stored = repository.findById(RecipeId("r1"))
+            val listed = summary("r1")
+            val replacement = RecipeCategories(listOf(MealType.DESSERT), emptyList(), confirmed = true)
+            repository.updateIfNameFree(recipe.copy(categories = replacement), now)
+
+            // Assert
+            assertEquals(recipe, stored)
+            assertEquals(categories, listed.categories)
+            assertEquals(listOf("Spaghetti", "Salz", "Lauch"), listed.ingredientNames)
+            assertEquals(replacement, repository.findById(RecipeId("r1"))?.categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 saving categories replaces them and confirms`() =
+        runTest {
+            repository.createIfNameFree(recipe("r1"), now)
+            val unconfirmed = summary("r1").categories
+
+            val saved = repository.saveCategories(RecipeId("r1"), categories, now)
+            val unknown = repository.saveCategories(RecipeId("nope"), categories, now)
+
+            assertFalse(unconfirmed.confirmed)
+            assertTrue(saved)
+            assertFalse(unknown)
+            assertEquals(categories, repository.findById(RecipeId("r1"))?.categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 deleting a recipe removes its categories`() =
+        runTest {
+            repository.createIfNameFree(recipe("r1").copy(categories = categories), now)
+
+            repository.delete(RecipeId("r1"))
+
+            val left =
+                transaction(db) {
+                    MealRecipeMealTypesTable.selectAll().count() + MealRecipeMainIngredientsTable.selectAll().count()
+                }
+            assertEquals(0L, left)
+        }
+
+    @Test
+    fun `REQ-MEAL-090 empty recipe list is empty`() =
+        runTest {
+            assertEquals(emptyList(), repository.findAllSummaries(today))
+        }
+
+    @Test
+    fun `REQ-MEAL-090 last day counts approved dishes and courses up to today`() =
+        runTest {
+            // Arrange
+            listOf("r1", "r2", "r3").forEach { repository.createIfNameFree(recipe(it, it), now) }
+            plan("d1", "2026-10-01", mainRecipe = "r1")
+            plan("d2", "2026-10-05", courseRecipe = "r1")
+            plan("d3", "2026-10-08", mainRecipe = "r2", courseRecipe = "r2")
+
+            // Act + Assert
+            assertEquals(LocalDate.parse("2026-10-05"), summary("r1").lastPlannedOn)
+            assertEquals(LocalDate.parse("2026-10-08"), summary("r2").lastPlannedOn)
+            assertNull(summary("r3").lastPlannedOn)
+        }
+
+    @Test
+    fun `REQ-MEAL-090 future, submitted and rejected dishes do not count`() =
+        runTest {
+            repository.createIfNameFree(recipe("r1"), now)
+            plan("d1", "2026-10-15", mainRecipe = "r1")
+            plan("d2", "2026-10-16", courseRecipe = "r1")
+            plan("d3", "2026-10-12", mainRecipe = "r1", status = DishStatus.SUBMITTED)
+            plan("d4", "2026-10-13", courseRecipe = "r1", status = DishStatus.REJECTED)
+
+            assertNull(summary("r1").lastPlannedOn)
+        }
+
+    @Test
+    fun `REQ-MEAL-090 dish of today counts`() =
+        runTest {
+            repository.createIfNameFree(recipe("r1"), now)
+            plan("d1", "2026-10-14", mainRecipe = "r1")
+
+            assertEquals(today, summary("r1").lastPlannedOn)
         }
 }

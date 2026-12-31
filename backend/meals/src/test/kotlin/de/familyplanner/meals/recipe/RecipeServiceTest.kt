@@ -6,9 +6,13 @@ import de.familyplanner.meals.fakes.PlanFixture
 import de.familyplanner.meals.fakes.lines
 import de.familyplanner.meals.plan.Ingredient
 import kotlinx.coroutines.test.runTest
+import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class RecipeServiceTest {
     private val service = PlanFixture().recipes
@@ -73,6 +77,100 @@ class RecipeServiceTest {
             assertFailsWith<AppException.NotFound> { service.get(unknown) }
             assertFailsWith<AppException.NotFound> { service.update(unknown, input()) }
             assertFailsWith<AppException.NotFound> { service.delete(unknown) }
+        }
+
+    private fun categorizedInput(
+        mealTypes: List<MealType>? = null,
+        mainIngredients: List<MainIngredient>? = null,
+    ) = input().copy(mealTypes = mealTypes, mainIngredients = mainIngredients)
+
+    @Test
+    fun `REQ-MEAL-086 new recipe without categories is an unconfirmed main dish`() =
+        runTest {
+            val recipe = service.create(parent, input())
+
+            assertEquals(RecipeCategories(listOf(MealType.MAIN), emptyList(), confirmed = false), recipe.categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 soup can be starter and main dish`() =
+        runTest {
+            val recipe = service.create(parent, categorizedInput(listOf(MealType.MAIN, MealType.STARTER)))
+
+            assertEquals(listOf(MealType.STARTER, MealType.MAIN), recipe.categories.mealTypes)
+            assertTrue(recipe.categories.confirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 update without categories keeps them`() =
+        runTest {
+            // Arrange
+            val input = categorizedInput(listOf(MealType.DESSERT), listOf(MainIngredient.DOUGH))
+            val recipe = service.create(parent, input)
+
+            // Act
+            service.update(recipe.id, input())
+
+            // Assert
+            assertEquals(recipe.categories, service.get(recipe.id).categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 update without meal types does not confirm`() =
+        runTest {
+            val recipe = service.create(parent, input())
+
+            val updated = service.update(recipe.id, categorizedInput(mainIngredients = listOf(MainIngredient.RICE)))
+
+            assertEquals(listOf(MainIngredient.RICE), updated.categories.mainIngredients)
+            assertFalse(updated.categories.confirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 empty list clears main ingredients`() =
+        runTest {
+            val recipe = service.create(parent, categorizedInput(mainIngredients = listOf(MainIngredient.RICE)))
+
+            val updated = service.update(recipe.id, categorizedInput(mainIngredients = emptyList()))
+
+            assertEquals(emptyList(), updated.categories.mainIngredients)
+        }
+
+    @Test
+    fun `REQ-MEAL-092 saving categories keeps ingredients and steps`() =
+        runTest {
+            // Arrange
+            val recipe = service.create(parent, input())
+
+            // Act
+            service.saveCategories(recipe.id, listOf(MealType.DESSERT), listOf(MainIngredient.DOUGH))
+
+            // Assert
+            val saved = service.get(recipe.id)
+            assertEquals(RecipeCategories(listOf(MealType.DESSERT), listOf(MainIngredient.DOUGH), confirmed = true), saved.categories)
+            assertEquals(recipe, saved.copy(categories = recipe.categories))
+        }
+
+    @Test
+    fun `REQ-MEAL-092 invalid categories are rejected before the recipe is looked up`() =
+        runTest {
+            assertFailsWith<AppException.Validation> { service.saveCategories(RecipeId("nope"), emptyList(), emptyList()) }
+        }
+
+    @Test
+    fun `REQ-MEAL-092 unknown recipe is not found`() =
+        runTest {
+            assertFailsWith<AppException.NotFound> { service.saveCategories(RecipeId("nope"), listOf(MealType.MAIN), emptyList()) }
+        }
+
+    @Test
+    fun `REQ-MEAL-090 today is the day in Berlin`() =
+        runTest {
+            val fixture = PlanFixture(start = Instant.parse("2026-10-14T22:30:00Z"))
+
+            fixture.recipes.list(null)
+
+            assertEquals(LocalDate.parse("2026-10-15"), fixture.recipeRepository.requestedToday)
         }
 
     @Test

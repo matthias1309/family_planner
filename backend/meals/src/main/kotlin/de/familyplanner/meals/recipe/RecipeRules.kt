@@ -29,7 +29,10 @@ fun validatedSourceUrl(value: String?): String? = validatedHttpUrl(value, SOURCE
 
 fun nameKey(name: String): String = name.lowercase(Locale.ROOT)
 
-/** Recipes whose name contains [query] (case-insensitive; null or blank = all), sorted by name, then id. */
+/**
+ * Recipes whose name or an ingredient contains [query] (case-insensitive; null or blank = all);
+ * name matches first, then by name and id.
+ */
 fun matchingRecipes(
     all: List<RecipeSummary>,
     query: String?,
@@ -37,9 +40,11 @@ fun matchingRecipes(
     val needle = query?.trim().orEmpty()
     if (needle.length > RECIPE_QUERY_MAX) throw AppException.Validation("Suchbegriff darf höchstens $RECIPE_QUERY_MAX Zeichen lang sein")
     val key = nameKey(needle)
-    return all
-        .filter { nameKey(it.name).contains(key) }
-        .sortedWith(compareBy({ nameKey(it.name) }, { it.id.value }))
+    val (byName, others) =
+        all
+            .sortedWith(compareBy({ nameKey(it.name) }, { it.id.value }))
+            .partition { nameKey(it.name).contains(key) }
+    return byName + others.filter { recipe -> recipe.ingredientNames.any { nameKey(it).contains(key) } }
 }
 
 private const val INVALID_SOURCE_URL = "Ungültige Quell-URL"
