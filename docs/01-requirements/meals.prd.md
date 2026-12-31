@@ -82,6 +82,9 @@ Wir wissen, dass wir richtig liegen, wenn wir **4 Wochen in Folge** die Picnic-B
 - [x] Vor- und Nachspeise (Anwender, 2026-12-28): **Teil des Tagesgerichts** (gleicher Koch, gemeinsame Freigabe und
   Kochbestätigung), eintragbar durch **Eltern und das kochende Kind**, mit **Name, Zutaten und Rezept** wie das
   Hauptgericht (ADR-0025). Annahme: höchstens **eine Vorspeise und eine Nachspeise** je Tag.
+- [x] Rezepte filtern (Anwender, 2026-12-31): drei Gruppen — **Mahlzeit** (Pflicht, mehrere möglich), **Hauptzutat**
+  (freiwillig, höchstens zwei) und **Ernährungsform** (freiwillig, mehrere möglich, spätere Phase 13); feste Werte statt
+  freier Schlagworte.
 
 ---
 
@@ -574,6 +577,107 @@ Als Elternteil möchte ich die Zutaten von Vor- und Nachspeise auf der Einkaufsl
 - Given ein Eintrag stammt aus der Nachspeise, Then nennt seine Herkunft die Nachspeise („Apfelringe (Di)“), nicht das
   Hauptgericht.
 
+#### Rezepte ordnen und filtern
+
+Feste Werte, keine freien Schlagworte:
+
+| Gruppe | Werte | Regel |
+|---|---|---|
+| Mahlzeit | Vorspeise, Hauptspeise, Nachspeise | Pflicht, mehrere möglich |
+| Hauptzutat | Fleisch, Fisch, Nudeln, Reis, Kartoffeln, Gemüse, Hülsenfrüchte, Teig/Brot | freiwillig, höchstens zwei |
+| Ernährungsform (Phase 13) | vegetarisch, vegan, laktosefrei, glutenfrei | freiwillig, mehrere möglich |
+
+##### REQ-MEAL-086 Mahlzeit und Hauptzutat am Rezept
+Als Elternteil möchte ich an einem Rezept Mahlzeit und Hauptzutat festlegen, damit alle es leichter finden.
+
+**Abnahmekriterien**
+- Given der Rezept-Editor, When ich eine Suppe als „Vorspeise“ und „Hauptspeise“ markiere und speichere, Then gehört das
+  Rezept zu beiden Mahlzeiten.
+- Given ein neues oder importiertes Rezept, When der Editor öffnet, Then ist „Hauptspeise“ vorausgewählt; ohne Mahlzeit
+  lässt sich das Rezept nicht speichern.
+- Given zwei gewählte Hauptzutaten, Then kann ich keine dritte wählen; keine Hauptzutat ist erlaubt (z. B. Nachspeisen).
+- Given ich bin ein Kind, When ich ein Rezept öffne, Then sehe ich die Zuordnung, kann sie aber nicht ändern (Server
+  lehnt mit 403 ab).
+- Given eine ältere App-Version ändert ein Rezept, Then bleibt die Zuordnung erhalten; legt sie eines an, gilt
+  „Hauptspeise“ ohne Hauptzutat.
+
+##### REQ-MEAL-087 Hauptzutat vorschlagen
+Als Elternteil möchte ich einen Vorschlag für die Hauptzutat bekommen, damit ich weniger tippen muss.
+
+**Abnahmekriterien**
+- Given ein Rezept ohne Hauptzutat mit der Zutat „Spaghetti“, When ich es bearbeite oder zuordne, Then schlägt die App
+  „Nudeln“ vor.
+- Given ein Vorschlag, When ich ihn nicht bestätige, Then wird er nicht gespeichert.
+- Given keine Zutat wird erkannt, Then gibt es keinen Vorschlag, und ich wähle selbst oder lasse das Feld leer.
+
+##### REQ-MEAL-088 Rezepte filtern
+Als Familienmitglied möchte ich die Rezeptliste nach Mahlzeit und Hauptzutat filtern, damit ich schnell etwas Passendes
+finde.
+
+**Abnahmekriterien**
+- Given die Rezeptliste, Then stehen die drei Mahlzeiten als Chips über der Liste und die Hauptzutaten hinter „Filter“;
+  am Knopf ist erkennbar, wie viele Filter darin aktiv sind.
+- Given „Hauptspeise“ und „Nudeln“ sind gewählt, Then sehe ich nur Rezepte, auf die beides zutrifft.
+- Given „Nudeln“ und „Reis“ sind gewählt, Then sehe ich Rezepte mit mindestens einer der beiden Hauptzutaten.
+- Given aktive Filter und ein Suchbegriff, Then gelten beide zusammen.
+- Given kein Rezept passt, Then sagt die App das und bietet „Filter zurücksetzen“ an.
+
+##### REQ-MEAL-089 Passende Mahlzeit beim Planen
+Als Elternteil oder kochendes Kind möchte ich beim Auswählen gleich die passenden Rezepte sehen.
+
+**Abnahmekriterien**
+- Given ich wähle ein Rezept für die Nachspeise, When die Rezeptauswahl öffnet, Then ist „Nachspeise“ vorausgewählt;
+  entsprechend „Vorspeise“ und „Hauptspeise“ für die anderen Teile.
+- Given die Vorauswahl, When ich sie abwähle, Then sehe ich alle Rezepte und kann jedes davon übernehmen.
+
+##### REQ-MEAL-090 „Lange nicht gehabt“
+Als Familienmitglied möchte ich Rezepte danach sortieren, wann es sie zuletzt gab, damit wir abwechslungsreicher essen.
+
+**Abnahmekriterien**
+- Given die Rezeptliste, When ich „Lange nicht gehabt“ wähle, Then stehen noch nie geplante Rezepte zuerst, danach die
+  mit dem am längsten zurückliegenden Tag; bei Gleichstand nach Name. Standard bleibt die Sortierung nach Name.
+- Given ein Rezept gab es zuletzt vor 5 Wochen, Then steht in seiner Zeile „zuletzt vor 5 Wochen“; ohne früheren Tag
+  „noch nicht im Plan“.
+- Given ein freigegebenes Gericht aus diesem Rezept an einem Tag bis einschließlich heute, auch als Vor- oder Nachspeise,
+  Then zählt dieser Tag; künftige, abgelehnte und wartende Gerichte zählen nicht. Eine Kochbestätigung ist nicht nötig.
+
+##### REQ-MEAL-091 Suche in Zutaten
+Als Familienmitglied möchte ich Rezepte auch über ihre Zutaten finden.
+
+**Abnahmekriterien**
+- Given ein Rezept „Carbonara“ mit der Zutat „Lauch“, When ich „lauch“ suche, Then erscheint es in der Liste.
+- Given Treffer im Namen und in den Zutaten, When nach Name sortiert ist, Then stehen die Namenstreffer zuerst.
+
+##### REQ-MEAL-092 Bestehende Rezepte zuordnen
+Als Elternteil möchte ich die vorhandenen Rezepte zügig nacheinander zuordnen.
+
+**Abnahmekriterien**
+- Given die Umstellung, Then sind bestehende Rezepte „Hauptspeise“, außer sie wurden bisher nur als Vor- oder Nachspeise
+  geplant; dann gilt diese Mahlzeit.
+- Given Rezepte, deren Zuordnung noch kein Elternteil gespeichert hat, When ich „Rezepte zuordnen“ öffne, Then gehe ich
+  sie nacheinander durch, mit Vorschlag (REQ-MEAL-087), und kann bestätigen, ändern oder überspringen.
+- Given ich bestätige ein Rezept ohne Hauptzutat (z. B. eine Nachspeise), Then erscheint es dort nicht erneut.
+- Given ich breche ab, Then bleibt das bereits Zugeordnete gespeichert.
+- Given ich bin ein Kind, Then sehe ich „Rezepte zuordnen“ nicht.
+
+##### REQ-MEAL-093 Ernährungsform am Rezept (Phase 13)
+Als Elternteil möchte ich festhalten, ob ein Rezept vegetarisch, vegan, laktosefrei oder glutenfrei ist.
+
+**Abnahmekriterien**
+- Given der Rezept-Editor, When ich „vegan“ wähle, Then sind auch „vegetarisch“ und „laktosefrei“ gesetzt.
+- Given ein Rezept mit Hauptzutat Fleisch oder Fisch, Then lassen sich „vegetarisch“ und „vegan“ nicht speichern.
+- Given ein Rezept ohne Angabe zu Laktose oder Gluten, Then steht dort „nicht geprüft“ und nie „enthält …“.
+- Given „laktosefrei“ und „glutenfrei“, Then schlägt die App sie nie aus den Zutaten vor.
+- Given Rechte und ältere App-Versionen, Then gelten die Regeln aus REQ-MEAL-086.
+
+##### REQ-MEAL-094 Nach Ernährungsform filtern (Phase 13)
+Als Familienmitglied möchte ich nach Ernährungsform filtern, z. B. wenn Besuch kommt.
+
+**Abnahmekriterien**
+- Given „vegetarisch“ und „glutenfrei“ sind gewählt, Then sehe ich nur Rezepte, auf die beides zutrifft.
+- Given der Filter „laktosefrei“ oder „glutenfrei“ ist aktiv, Then weist die Liste darauf hin, dass nicht geprüfte
+  Rezepte ausgeblendet sind.
+
 #### Einkaufsliste
 
 ##### REQ-MEAL-040 Einkaufsliste erzeugen
@@ -665,6 +769,10 @@ freigeben oder ablehnen kann.
 | Should | Rezept-Notizen: lesen, eigenen Beitrag schreiben/löschen, Eltern-Moderation (REQ-MEAL-064–069) | Erfahrungen der Familie („weniger Salz“) am Rezept festhalten, ohne das Rezept zu ändern |
 | Should | Rezeptbilder in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen für bestehende Rezepte (REQ-MEAL-070–080, ADR-0020) | Schnelleres, ansprechenderes Auswählen, vor allem für die Kinder |
 | Should | Vor- und Nachspeise als Teil des Tagesgerichts, mit Rezept und Einkaufsliste (REQ-MEAL-081–085, ADR-0025) | Der Plan zeigt das ganze Essen; Zutaten des Nachtischs werden nicht vergessen |
+| Should | Rezepte ordnen: Mahlzeit und Hauptzutat, Filter, „Lange nicht gehabt“, Suche in Zutaten, Zuordnen bestehender Rezepte (REQ-MEAL-086–092) | Die wachsende Sammlung bleibt übersichtlich, vor allem beim Planen |
+| Could | Ernährungsform am Rezept und als Filter (REQ-MEAL-093/094) | Nützlich bei Besuch und Unverträglichkeiten; erst nach Mahlzeit und Hauptzutat |
+| Later | Low Carb und „wenig Zucker“ als Filter | Erst mit Nährwerten verlässlich bestimmbar |
+| Won't | Freie Schlagworte, Ordner, „Clean Eating“ | Führen zu Dopplungen bzw. sind nicht klar abgrenzbar |
 | Must | Erinnerungen (REQ-MEAL-050–053) | Ersetzt das Hinterherlaufen (Kinder) und das Nachfragen nach Freigaben (Eltern) |
 | Later | Vorschläge der Kinder für Elterngerichte | Mitsprache — nach MVP |
 | Later | Einheiten-Umrechnung auf der Einkaufsliste (g/kg, ml/l) | Erst wenn Mischungen in der Praxis stören |
@@ -758,6 +866,8 @@ stehen muss.
 | 9 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | in-progress | with 8 | 6, 7 | kein Plan (kein Code); Start Woche ab 2026-12-07, Protokoll: `docs/04-verification/meals-pilot.md` |
 | 10 | Rezeptbilder | Ein Bild je Rezept in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen (REQ-MEAL-070–080, ADR-0020) — aufgeteilt in 10a Backend/API, 10b App und 10c Nachholen | complete | with 9 | 5 | 10a umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-backend-report.md`). 10b umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-app-report.md`). 10c umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-nachholen-report.md`). Geräte-Abnahme 10b und 10c 2026-12-12 durch den Anwender. Pläne angelegt (2026-12-07), Umsetzung in dieser Reihenfolge: 10a: `.claude/PRPs/plans/completed/rezeptbilder-backend.plan.md`; 10b (nach 10a): `.claude/PRPs/plans/completed/rezeptbilder-app.plan.md`; 10c (nach 10b): `.claude/PRPs/plans/completed/rezeptbilder-nachholen.plan.md` |
 | 11 | Vor- und Nachspeise | Vor-/Nachspeise als Teil des Tagesgerichts: eintragen, gemeinsam freigeben, anzeigen, aus Rezept, Einkaufsliste (REQ-MEAL-081–085, ADR-0025) — aufgeteilt in 11a Backend/API und 11b App | complete | with 9 | 5, 6 | Pläne angelegt (2026-12-28), Umsetzung in dieser Reihenfolge: 11a umgesetzt (2026-12-28): [Bericht](../../.claude/PRPs/reports/vor-nachspeise-backend-report.md), [Plan](../../.claude/PRPs/plans/completed/vor-nachspeise-backend.plan.md); 11b umgesetzt (2026-12-28), Geräte-Abnahme 2026-12-29 bestanden: [Bericht](../../.claude/PRPs/reports/vor-nachspeise-app-report.md), [Plan](../../.claude/PRPs/plans/completed/vor-nachspeise-app.plan.md) |
+| 12 | Rezepte ordnen & filtern | Mahlzeit und Hauptzutat, Filter, Vorauswahl beim Planen, „Lange nicht gehabt“, Suche in Zutaten, bestehende Rezepte zuordnen (REQ-MEAL-086–092) — aufgeteilt in 12a Backend/API, 12b App (Editor, Liste, Auswahl) und 12c Zuordnen | pending | with 9 | 5, 11 | - |
+| 13 | Ernährungsform | vegetarisch, vegan, laktosefrei, glutenfrei am Rezept und als Filter (REQ-MEAL-093/094) | pending | with 9 | 12 | - |
 
 ### Phase Details
 
@@ -833,6 +943,19 @@ stehen muss.
   den Mengen des jeweiligen Teils.
 - **Success signal**: „Kartoffelsuppe, danach Apfelringe“ steht im Plan, und die Äpfel stehen auf der Einkaufsliste.
 
+**Phase 12: Rezepte ordnen & filtern**
+- **Goal**: In der wachsenden Sammlung schnell ein passendes Rezept finden, vor allem beim Planen.
+- **Scope**: 12a — OpenAPI zuerst (Mahlzeit, Hauptzutat und letzter Tag additiv am Rezept bzw. in der Liste, Suche in
+  Zutaten), Flyway-Migration mit Startwerten für bestehende Rezepte, Integrationstests der Rechte. 12b — Editor mit
+  Vorschlag, Chips und „Filter“, Sortierung, Vorauswahl in der Rezeptauswahl. 12c — „Rezepte zuordnen“.
+- **Success signal**: Bei „+ Nachspeise“ erscheinen nur Nachspeisen, und „Hauptspeise + Nudeln“ zeigt die Nudelgerichte.
+
+**Phase 13: Ernährungsform**
+- **Goal**: Rezepte für Vegetarier, Veganer und bei Unverträglichkeiten finden.
+- **Scope**: Ernährungsform additiv in API, Datenbank, Editor und Filter; Anzeige „nicht geprüft“.
+- **Success signal**: „vegetarisch“ zeigt nur so markierte Rezepte; Ungeprüftes wird nie als unverträglich oder
+  verträglich dargestellt.
+
 ### Parallelism Notes
 
 Phase 2 (reine Domänenlogik Anwesenheit/Fristen) und Phase 3 (Plananzeige/Elterngerichte) berühren getrennte Teile
@@ -844,6 +967,8 @@ Phase 8 (Rezept-Notizen) baut nur auf den Rezepten aus Phase 5 auf und kann wäh
 Phase 10 (Rezeptbilder) läuft während des Pilots. 10b und 10c brauchen den API-Vertrag aus 10a. 10c nutzt den
 Bild-Leser, Download und Upload aus 10b und folgt ihr deshalb; beide ändern die Rezeptliste.
 Phase 11 (Vor- und Nachspeise) läuft während des Pilots. 11b braucht den API-Vertrag aus 11a.
+Phase 12 (Rezepte ordnen & filtern) kann während des Pilots laufen. 12b braucht den API-Vertrag aus 12a; 12c nutzt den
+Vorschlag aus 12b. Phase 13 folgt auf 12, weil sie dieselben Stellen in Editor und Filter erweitert.
 
 ---
 
@@ -890,6 +1015,13 @@ Phase 11 (Vor- und Nachspeise) läuft während des Pilots. 11b braucht den API-V
 | Vor-/Nachspeise: Rechte (2026-12-28) | Eltern und das kochende Kind für das eigene Gericht | Nur Eltern | Wie beim Hauptgericht; die Eltern geben alles zusammen frei |
 | Vor-/Nachspeise: Inhalt (2026-12-28) | Name, Zutaten (optional) und Rezept | Nur ein Name | Zutaten landen automatisch auf der Einkaufsliste |
 | Vor-/Nachspeise: Anzahl (2026-12-28, Annahme) | Höchstens eine Vorspeise und eine Nachspeise | Beliebig viele Gänge | Deckt den Wunsch ab, hält Editor und Plan übersichtlich |
+| Filter: Gruppen (2026-12-31) | Mahlzeit, Hauptzutat, Ernährungsform mit festen Werten | Freie Schlagworte; Ordner | Drei verschiedene Fragen, frei kombinierbar; keine Dopplungen wie „Pasta“/„Nudeln“ |
+| Filter: Anzahl (2026-12-31) | Mahlzeit Pflicht und mehrfach, Hauptzutat höchstens zwei, Ernährungsform mehrfach | Je Gruppe genau ein Wert | Suppe ist Vor- oder Hauptspeise; Hähnchen mit Reis hat zwei Hauptzutaten |
+| Filter: Reihenfolge (2026-12-31) | Mahlzeit und Hauptzutat zuerst (Phase 12), Ernährungsform später (Phase 13) | Alles auf einmal | Bestehende Rezepte anfangs nur nach zwei Gruppen zuordnen |
+| Filter: Unverträglichkeiten (2026-12-31) | Ohne Angabe heißt „nicht geprüft“; keine automatischen Vorschläge für laktose-/glutenfrei | Aus Zutaten ableiten | Ein falscher Vorschlag kann gesundheitlich schaden |
+| Filter: Verknüpfung (2026-12-31, Annahme) | Zwischen Gruppen UND; innerhalb von Mahlzeit und Hauptzutat ODER, innerhalb der Ernährungsform UND | Überall UND | „Nudeln oder Reis“ ist sinnvoll, bei der Ernährungsform müssen alle zutreffen |
+| Filter: Bezeichnung (2026-12-31, Annahme) | „Nachspeise“ statt „Dessert“ | „Dessert“ | Gleiches Wort wie im Gericht-Editor und Wochenplan (Phase 11) |
+| Filter: „zuletzt“ (2026-12-31, Annahme) | Letzter vergangener Tag mit freigegebenem Gericht | Nur bestätigt gekochte Gerichte | Eine Kochbestätigung gibt es nur für Kindergerichte |
 | Pilotstart (2026-12-06) | Gezählt ab der Woche ab Mo 2026-12-07; Feiertagswochen zählen mit und werden vermerkt | Rückwirkend ab erster Nutzung; Feiertage ausklammern | Die App war schon im Alltag in Gebrauch, aber ohne Messung; eine klare Startlinie macht das Ergebnis belastbar |
 
 ---
@@ -923,6 +1055,7 @@ Phase 11 (Vor- und Nachspeise) läuft während des Pilots. 11b braucht den API-V
 - ~~Rezeptsammlung; Gericht und Zutaten aus hinterlegten Rezepten übernehmen; strukturierte Zutaten.~~ → Phase 5.
 - Einheiten-Umrechnung auf der Einkaufsliste; Rezepte offline lesen.
 - Notiz-Hinweis in der Rezeptauswahl (Symbol mit Anzahl der Beiträge).
+- Low Carb und „wenig Zucker“ als Filter, sobald es Nährwerte je Rezept gibt.
 - Rezeptbilder automatisch im Hintergrund nachholen.
 - Automatische Qualitätsprüfung (z. B. „enthält Gemüse“).
 - Picnic-Übergabe der Einkaufsliste über Home Assistant.
@@ -931,5 +1064,5 @@ Phase 11 (Vor- und Nachspeise) läuft während des Pilots. 11b braucht den API-V
 
 ---
 
-*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart); 2026-12-07 (Rezeptbilder, Phase 10, ADR-0020); 2026-12-28 (Vor- und Nachspeise, Phase 11, ADR-0025)*
+*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart); 2026-12-07 (Rezeptbilder, Phase 10, ADR-0020); 2026-12-28 (Vor- und Nachspeise, Phase 11, ADR-0025); 2026-12-31 (Rezepte ordnen & filtern, Phasen 12 und 13)*
 *Status: DRAFT - needs validation*
