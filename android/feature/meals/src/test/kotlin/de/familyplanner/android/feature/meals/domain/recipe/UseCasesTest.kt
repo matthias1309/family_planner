@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -205,7 +206,10 @@ class UseCasesTest {
 
             save("r-1", input(name = "Lauch-Carbonara"))
 
-            assertEquals(listOf(quesadilla, RecipeSummary("r-1", "Lauch-Carbonara", 4)), cache.read())
+            assertEquals(
+                listOf(quesadilla, RecipeSummary("r-1", "Lauch-Carbonara", 4, ingredientNames = listOf("Reis", "Salz"))),
+                cache.read(),
+            )
         }
 
     @Test
@@ -215,7 +219,40 @@ class UseCasesTest {
 
             save(null, input())
 
-            assertEquals(listOf(quesadilla, carbonaraSummary, RecipeSummary("r-new", "Curry", 4)), cache.read())
+            assertEquals(
+                listOf(quesadilla, carbonaraSummary, RecipeSummary("r-new", "Curry", 4, ingredientNames = listOf("Reis", "Salz"))),
+                cache.read(),
+            )
+        }
+
+    @Test
+    fun `REQ-MEAL-090 saving a recipe keeps its last day in the cached list`() =
+        runTest {
+            val day = LocalDate.parse("2026-12-01")
+            repository.listResult = ApiResult.Success(listOf(carbonaraSummary.copy(lastPlannedOn = day, categorized = false)))
+            loadIntoCache()
+            val categories = RecipeCategories(setOf(MealType.DESSERT), setOf(MainIngredient.PASTA))
+
+            save("r-1", input().copy(categories = categories))
+
+            val kept = cache.read()?.single()
+            assertEquals(day, kept?.lastPlannedOn)
+            assertEquals(categories, kept?.categories)
+            assertEquals(true, kept?.categorized)
+            assertEquals(
+                categories,
+                repository.updated
+                    .single()
+                    .second.categories,
+            )
+        }
+
+    @Test
+    fun `REQ-MEAL-086 recipe without a meal type is rejected`() =
+        runTest {
+            save(null, input().copy(categories = RecipeCategories(mealTypes = emptySet())))
+
+            assertTrue(repository.created.isEmpty())
         }
 
     @Test

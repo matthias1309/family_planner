@@ -18,15 +18,6 @@ class LoadRecipesUseCase(
     }
 }
 
-/** Name enthält [query] ohne Groß-/Kleinschreibung; leer → alle (wie die Server-Suche, REQ-MEAL-060). Reihenfolge bleibt. */
-fun filterRecipes(
-    recipes: List<RecipeSummary>,
-    query: String,
-): List<RecipeSummary> {
-    val needle = query.trim()
-    return if (needle.isEmpty()) recipes else recipes.filter { it.name.contains(needle, ignoreCase = true) }
-}
-
 class LoadRecipeUseCase(
     private val repository: RecipeRepository,
 ) {
@@ -42,6 +33,7 @@ class SaveRecipeUseCase(
         input: RecipeInput,
     ): ApiResult<Recipe> {
         validateRecipe(input.name, input.servings, input.ingredientsText, input.stepsText, input.sourceUrl)?.let { return it }
+        validateCategories(input.categories)?.let { return it }
         val draft =
             RecipeDraft(
                 name = input.name.trim(),
@@ -49,15 +41,29 @@ class SaveRecipeUseCase(
                 ingredients = ingredientsFromText(input.ingredientsText),
                 steps = stepLines(input.stepsText),
                 sourceUrl = input.sourceUrl.trim().ifEmpty { null },
+                categories = input.categories,
             )
         val result = if (recipeId == null) repository.create(draft) else repository.update(recipeId, draft)
         if (result is ApiResult.Success) {
             val saved = result.data
-            cache.update { it.upsert(RecipeSummary(saved.id, saved.name, saved.servings, saved.imageId)) }
+            cache.update { list -> list.upsert(saved.toSummary(list.firstOrNull { it.id == saved.id })) }
         }
         return result
     }
 }
+
+/** Den letzten Tag kennt nur die Liste; er bleibt aus dem gemerkten Eintrag [known] erhalten. */
+private fun Recipe.toSummary(known: RecipeSummary?) =
+    RecipeSummary(
+        id = id,
+        name = name,
+        servings = servings,
+        imageId = imageId,
+        categories = categories,
+        categorized = true,
+        ingredientNames = ingredients.map { it.name },
+        lastPlannedOn = known?.lastPlannedOn,
+    )
 
 class DeleteRecipeUseCase(
     private val repository: RecipeRepository,

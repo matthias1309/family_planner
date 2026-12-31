@@ -92,4 +92,10 @@ class ValidationTest {
         assertNull(validateNote("  " + "a".repeat(500) + "  "))
         assertEquals("Die Notiz darf höchstens 500 Zeichen haben.", message(validateNote("a".repeat(501))))
     }
+
+    @Test
+    fun `REQ-MEAL-086 at least one meal type is required`() {
+        assertEquals("Bitte mindestens eine Mahlzeit wählen.", message(validateCategories(RecipeCategories(emptySet()))))
+        assertNull(validateCategories(RecipeCategories()))
+    }
 }

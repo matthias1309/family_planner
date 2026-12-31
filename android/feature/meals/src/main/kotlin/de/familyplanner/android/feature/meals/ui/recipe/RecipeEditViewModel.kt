@@ -8,7 +8,10 @@ import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.SessionStore
 import de.familyplanner.android.feature.meals.domain.plan.PlanLimits
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
+import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
+import de.familyplanner.android.feature.meals.domain.recipe.MealType
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeImportError
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeImportResult
@@ -16,7 +19,9 @@ import de.familyplanner.android.feature.meals.domain.recipe.RecipeInput
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeLimits
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
 import de.familyplanner.android.feature.meals.domain.recipe.extractRecipeUrl
+import de.familyplanner.android.feature.meals.domain.recipe.ingredientsFromText
 import de.familyplanner.android.feature.meals.domain.recipe.ingredientsToText
+import de.familyplanner.android.feature.meals.domain.recipe.suggestMainIngredients
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +50,17 @@ data class RecipeEditUiState(
     val imageError: Boolean = false,
     /** Rezept gespeichert, Bild nicht (REQ-MEAL-075). */
     val imageWarning: Boolean = false,
+    val categories: RecipeCategories = RecipeCategories(),
 ) {
+    /** Nur ein Hinweis; übernommen wird er erst auf Tippen (REQ-MEAL-087). */
+    val suggestion: Set<MainIngredient>
+        get() =
+            if (categories.mainIngredients.isNotEmpty()) {
+                emptySet()
+            } else {
+                suggestMainIngredients(ingredientsFromText(ingredientsText).map { it.name })
+            }
+
     val hasImage: Boolean get() = imageChoice is ImageChoice.New || (imageChoice == ImageChoice.Keep && imageId != null)
     val isNew: Boolean get() = recipeId == null
     val canSave: Boolean get() =
@@ -57,7 +72,8 @@ data class RecipeEditUiState(
             // Das Rezept ist schon gespeichert: nicht ein zweites Mal anlegen.
             !imageWarning &&
             name.isNotBlank() &&
-            ingredientsText.isNotBlank()
+            ingredientsText.isNotBlank() &&
+            categories.mealTypes.isNotEmpty()
     val canImport: Boolean
         get() = isNew && !isLoading && loadError == null && !isBusy && !isImporting && sourceUrl.isNotBlank()
 }
@@ -100,6 +116,18 @@ sealed interface RecipeEditEvent {
     data object ImageWarningAcknowledged : RecipeEditEvent
 }
 
+sealed interface RecipeCategoryEvent : RecipeEditEvent {
+    data class MealTypeToggled(
+        val type: MealType,
+    ) : RecipeCategoryEvent
+
+    data class MainIngredientToggled(
+        val ingredient: MainIngredient,
+    ) : RecipeCategoryEvent
+
+    data object SuggestionAccepted : RecipeCategoryEvent
+}
+
 class RecipeEditViewModel(
     private val args: RecipeEditArgs,
     sessions: SessionStore,
@@ -131,13 +159,33 @@ class RecipeEditViewModel(
             is RecipeEditEvent.StepsChanged -> edit { it.copy(stepsText = event.value) }
             is RecipeEditEvent.SourceUrlChanged -> edit { it.copy(sourceUrl = event.value, importError = null) }
             RecipeEditEvent.Save -> save()
-            RecipeEditEvent.Import -> if (_state.value.canImport) startImport(_state.value.sourceUrl)
+            RecipeEditEvent.Import -> importFromLink()
             RecipeEditEvent.Retry -> load()
             is RecipeEditEvent.PhotoPicked -> pickPhoto(event.uri)
             RecipeEditEvent.RemoveImage -> removeImage()
             RecipeEditEvent.CameraUnavailable -> _state.update { it.copy(imageError = true) }
             RecipeEditEvent.ImageWarningAcknowledged -> _state.update { it.copy(imageWarning = false, isDone = true) }
+            is RecipeCategoryEvent -> changeCategories(event)
         }
+    }
+
+    /** Ein zweites Tippen auf „Übernehmen“ findet keinen Vorschlag mehr und darf die Wahl nicht leeren. */
+    private fun changeCategories(event: RecipeCategoryEvent) =
+        edit {
+            val categories =
+                when (event) {
+                    is RecipeCategoryEvent.MealTypeToggled -> it.categories.toggled(event.type)
+                    is RecipeCategoryEvent.MainIngredientToggled -> it.categories.toggled(event.ingredient)
+                    RecipeCategoryEvent.SuggestionAccepted ->
+                        it.categories.copy(
+                            mainIngredients = it.suggestion.ifEmpty { it.categories.mainIngredients },
+                        )
+                }
+            it.copy(categories = categories)
+        }
+
+    private fun importFromLink() {
+        if (_state.value.canImport) startImport(_state.value.sourceUrl)
     }
 
     private fun edit(change: (RecipeEditUiState) -> RecipeEditUiState) = _state.update { change(it).copy(error = null) }
@@ -167,6 +215,7 @@ class RecipeEditViewModel(
             stepsText = recipe.steps.joinToString("\n"),
             sourceUrl = recipe.sourceUrl.orEmpty(),
             imageId = recipe.imageId,
+            categories = recipe.categories,
         )
 
     private fun startImport(text: String) {
@@ -238,7 +287,15 @@ class RecipeEditViewModel(
         if (!current.canSave) return
         _state.update { it.copy(isBusy = true, error = null) }
         viewModelScope.launch {
-            val input = RecipeInput(current.name, current.servings, current.ingredientsText, current.stepsText, current.sourceUrl)
+            val input =
+                RecipeInput(
+                    name = current.name,
+                    servings = current.servings,
+                    ingredientsText = current.ingredientsText,
+                    stepsText = current.stepsText,
+                    sourceUrl = current.sourceUrl,
+                    categories = current.categories,
+                )
             when (val result = recipes.save(args.recipeId, input)) {
                 is ApiResult.Success -> {
                     val imageSaved = applyImage(result.data.id, current.imageChoice)

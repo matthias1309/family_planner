@@ -354,3 +354,16 @@ Voraussetzung: Die Testinstanz läuft mit OpenAPI 0.14.0 (Phase 2a).
 - [x] Freier Termin „Oma kommt“ ganztägig; das Kind sieht ihn und kann ihn nicht ändern; Tippen auf einen Freizeit-Termin öffnet die Idee
 - [x] WLAN aus → Kalender zeigt „Offline – Stand vom …“ mit Namen; „Heute“ zeigt „Als Nächstes“ weiter
 - [x] Monatsübersicht auf dem kleinsten Familienhandy lesbar; zwölf Monate blätterbar
+
+## Abnahme-Checkliste Phase 12b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 12a deployt)
+
+Rezepte ordnen & filtern (REQ-MEAL-086–091).
+
+- [ ] Rezept bearbeiten: Mahlzeit und Hauptzutat setzen, speichern → das Kind sieht sie in der Rezeptansicht
+- [ ] Bei „Spaghetti“ erscheint der Vorschlag und wird erst nach „Übernehmen“ gespeichert
+- [ ] „Hauptspeise“ + „Nudeln“ zeigt nur passende Rezepte; ohne Treffer hilft „Filter zurücksetzen“
+- [ ] Im Gericht „+ Nachspeise“ → „Aus Rezept wählen“ zeigt nur Nachspeisen, nach Abwählen alle
+- [ ] „Lange nicht gehabt“: Reihenfolge und Zeitangaben stimmen
+- [ ] Suche nach einer Zutat findet das Rezept
+- [ ] REWE-Import funktioniert weiter, „Hauptspeise“ ist vorausgewählt
+- [ ] Große Schrift: Die Chips brechen um

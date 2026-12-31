@@ -28,6 +28,9 @@ internal fun validateRecipe(
         else -> validateDish(name, ingredientsText) ?: validateSteps(stepsText) ?: validateSourceUrl(sourceUrl.trim())
     }
 
+internal fun validateCategories(categories: RecipeCategories): ApiResult.Failure? =
+    if (categories.mealTypes.isEmpty()) validationFailure("Bitte mindestens eine Mahlzeit wählen.") else null
+
 private fun validateSteps(text: String): ApiResult.Failure? {
     val steps = stepLines(text)
     return when {

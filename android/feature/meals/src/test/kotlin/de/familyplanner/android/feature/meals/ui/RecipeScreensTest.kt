@@ -1,10 +1,12 @@
 package de.familyplanner.android.feature.meals.ui
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -13,12 +15,17 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.meals.domain.plan.Dish
 import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
+import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
+import de.familyplanner.android.feature.meals.domain.recipe.MealType
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeFilter
 import de.familyplanner.android.feature.meals.fakes.carbonara
 import de.familyplanner.android.feature.meals.fakes.carbonaraSummary
 import de.familyplanner.android.feature.meals.fakes.noteOfAnna
@@ -32,6 +39,7 @@ import de.familyplanner.android.feature.meals.ui.dish.DishEditScreen
 import de.familyplanner.android.feature.meals.ui.dish.DishEditUiState
 import de.familyplanner.android.feature.meals.ui.plan.WeekPlanScreen
 import de.familyplanner.android.feature.meals.ui.plan.WeekPlanUiState
+import de.familyplanner.android.feature.meals.ui.recipe.RecipeCategoryEvent
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditEvent
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditScreen
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditUiState
@@ -75,23 +83,31 @@ class RecipeScreensTest {
         onBackfill: () -> Unit = {},
     ) = show { RecipeListScreen(state, onEvent, onOpen, onCreate, onBackfill, {}) }
 
+    /** Die Liste baut nur sichtbare Einträge auf. */
+    private fun scrollListTo(text: String): SemanticsNodeInteraction {
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+        return compose.onNodeWithText(text)
+    }
+
     @Test
     fun `REQ-MEAL-078 parent sees backfill button, child and picker do not`() {
         var clicks = 0
         showList(listState(isParent = true), onBackfill = { clicks++ })
-        compose.onNodeWithText("Bilder nachholen").performScrollTo().performClick()
+        scrollListTo("Bilder nachholen").performClick()
         assertEquals(1, clicks)
     }
 
     @Test
     fun `REQ-MEAL-078 backfill button is hidden for children`() {
         showList(listState(isParent = false))
+        scrollListTo("Zurück")
         compose.onNodeWithText("Bilder nachholen").assertDoesNotExist()
     }
 
     @Test
     fun `REQ-MEAL-078 backfill button is hidden while picking`() {
         showList(listState(isParent = true, pick = true))
+        scrollListTo("Zurück")
         compose.onNodeWithText("Bilder nachholen").assertDoesNotExist()
     }
 
@@ -141,7 +157,7 @@ class RecipeScreensTest {
         var created = false
         showList(listState(isParent = true), onCreate = { created = true })
 
-        compose.onNodeWithText("Neues Rezept").performScrollTo().performClick()
+        scrollListTo("Neues Rezept").performClick()
 
         assertTrue(created)
     }
@@ -150,6 +166,7 @@ class RecipeScreensTest {
     fun `REQ-MEAL-060 child sees no new recipe button`() {
         showList(listState(isParent = false))
 
+        scrollListTo("Zurück")
         compose.onNodeWithText("Neues Rezept").assertDoesNotExist()
     }
 
@@ -159,6 +176,7 @@ class RecipeScreensTest {
         showList(listState(isParent = true, pick = true), onOpen = { opened += it })
 
         compose.onNodeWithText("Rezept wählen").assertIsDisplayed()
+        scrollListTo("Zurück")
         compose.onNodeWithText("Neues Rezept").assertDoesNotExist()
         compose.onNodeWithText("Spaghetti mit Lauch-Carbonara").performClick()
 
@@ -546,5 +564,113 @@ class RecipeScreensTest {
         compose.onNodeWithText("Notizen").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Weniger Salz nehmen").assertExists()
         compose.onNodeWithText("Notiz schreiben").assertExists()
+    }
+
+    // ---- Filter und Kategorien ----
+
+    @Test
+    fun `REQ-MEAL-088 meal type, sort and filter chips report events`() {
+        val events = mutableListOf<RecipeListEvent>()
+        showList(listState(), onEvent = { events += it })
+
+        compose.onNodeWithText("Nachspeise").performClick()
+        compose.onNodeWithText("Filter").performClick()
+        compose.onNodeWithText("Lange nicht gehabt").performClick()
+        compose.onNodeWithText("Hauptzutat").assertDoesNotExist()
+
+        assertEquals(
+            listOf(
+                RecipeListEvent.MealTypeToggled(MealType.DESSERT),
+                RecipeListEvent.FilterToggled,
+                RecipeListEvent.SortToggled,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `REQ-MEAL-088 open filter shows the main ingredients and their count`() {
+        val events = mutableListOf<RecipeListEvent>()
+        val filter = RecipeFilter(mainIngredients = setOf(MainIngredient.PASTA))
+        showList(listState().copy(showFilter = true, filter = filter), onEvent = { events += it })
+
+        compose.onNodeWithText("Filter (1)").assertIsDisplayed()
+        compose.onNodeWithText("Hauptzutat").assertIsDisplayed()
+        compose.onNodeWithText("Fisch").performClick()
+
+        assertEquals(listOf<RecipeListEvent>(RecipeListEvent.MainIngredientToggled(MainIngredient.FISH)), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-088 empty result with a filter offers to reset it`() {
+        val events = mutableListOf<RecipeListEvent>()
+        showList(listState().copy(filter = RecipeFilter(setOf(MealType.DESSERT))), onEvent = { events += it })
+
+        compose.onNodeWithText("Kein Rezept passt zu deiner Auswahl.").assertExists()
+        compose.onNodeWithText("Filter zurücksetzen").performClick()
+
+        assertEquals(listOf<RecipeListEvent>(RecipeListEvent.ResetFilter), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-088 empty list stays the plain hint despite a preselected filter`() {
+        showList(RecipeListUiState(filter = RecipeFilter(setOf(MealType.MAIN))))
+
+        compose.onNodeWithText("Noch keine Rezepte.").assertExists()
+        compose.onNodeWithText("Filter zurücksetzen").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-090 rows show when the recipe was last planned`() {
+        showList(listState())
+
+        compose.onAllNodesWithText("noch nie gehabt").assertCountEquals(2)
+    }
+
+    @Test
+    fun `REQ-MEAL-086 child sees categories in the recipe view`() {
+        val categories = RecipeCategories(setOf(MealType.DESSERT, MealType.MAIN), setOf(MainIngredient.PASTA))
+
+        showView(RecipeUiState(recipe = carbonara.copy(categories = categories), isLoading = false))
+
+        compose.onNodeWithText("Hauptspeise · Nachspeise · Nudeln").assertExists()
+        compose.onNodeWithText("Bearbeiten").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-087 editor offers the suggestion and reports acceptance`() {
+        val events = mutableListOf<RecipeEditEvent>()
+        showEdit(RecipeEditUiState(recipeId = "r-1", name = "Curry", ingredientsText = "500 g Spaghetti"), { events += it })
+
+        compose.onNodeWithText("Vorschlag: Nudeln").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Übernehmen").performScrollTo().performClick()
+
+        assertEquals(listOf<RecipeEditEvent>(RecipeCategoryEvent.SuggestionAccepted), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-086 editor reports the category chips`() {
+        val events = mutableListOf<RecipeEditEvent>()
+        showEdit(RecipeEditUiState(recipeId = "r-1"), { events += it })
+
+        compose.onNodeWithText("Vorspeise").performScrollTo().performClick()
+        compose.onNodeWithText("Hülsenfrüchte").performScrollTo().performClick()
+
+        assertEquals(
+            listOf<RecipeEditEvent>(
+                RecipeCategoryEvent.MealTypeToggled(MealType.STARTER),
+                RecipeCategoryEvent.MainIngredientToggled(MainIngredient.LEGUMES),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun `REQ-MEAL-086 two chosen main ingredients disable the others`() {
+        val categories = RecipeCategories(mainIngredients = setOf(MainIngredient.MEAT, MainIngredient.RICE))
+        showEdit(RecipeEditUiState(recipeId = "r-1", categories = categories))
+
+        compose.onNodeWithText("Fisch").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Reis").performScrollTo().assertIsEnabled()
     }
 }

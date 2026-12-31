@@ -54,4 +54,4 @@ LOW, nicht geändert:
 ## Next Steps
 - [ ] Commit, Push, Pull Request (nach Freigabe)
 - [ ] Manueller Test auf der Testinstanz
-- [ ] Phase 12b nach dem Merge: `.claude/PRPs/plans/rezept-filter-app.plan.md`
+- [ ] Phase 12b nach dem Merge: `.claude/PRPs/plans/completed/rezept-filter-app.plan.md`

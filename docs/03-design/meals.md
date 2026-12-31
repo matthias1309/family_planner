@@ -320,7 +320,7 @@ Lesen und Schreiben liegen in `persistence/DishCourseRows.kt`.
 ## Rezepte ordnen & filtern (Phase 12a)
 
 Entscheidung: [ADR-0026](../02-architecture/adr/0026-recipe-categories.md). Server-Anteil von REQ-MEAL-086, -088, -090, -091
-und -092; Oberflächen folgen in 12b und 12c.
+und -092; App-Seite siehe unten (12b), das Zuordnen folgt in 12c.
 
 **Werte** (`recipe/RecipeCategories.kt`): `MealType` = `STARTER`, `MAIN`, `DESSERT`; `MainIngredient` = `MEAT`, `FISH`,
 `PASTA`, `RICE`, `POTATOES`, `VEGETABLES`, `LEGUMES`, `DOUGH`. `Recipe` und `RecipeSummary` tragen `RecipeCategories`
@@ -344,6 +344,31 @@ Lesen und Schreiben liegen in `persistence/RecipeCategoryRows.kt`.
 
 **Tests:** `RecipeCategoriesTest`, `RecipeRulesTest`, `RecipeServiceTest`, `ExposedRecipeRepositoryTest`,
 `MealsMigrationV23Test`, `MealsRecipeCategoriesApiTest`.
+
+### App-Seite (Phase 12b)
+
+REQ-MEAL-086 bis -091. Alles läuft auf der geladenen Liste, ohne zusätzliche Requests.
+
+**Domäne** (`domain/recipe`): `MealType`, `MainIngredient`, `RecipeCategories` (`RecipeCategories.kt`). Fehlen die Felder
+(älterer Server), gilt „Hauptspeise“. Speichern sendet immer beide Listen und bestätigt damit die Zuordnung.
+
+**Editor:** Mahlzeit ist Pflicht, eine dritte Hauptzutat ist gesperrt. Der Import ändert die Wahl nicht.
+
+**Vorschlag** (`MainIngredientSuggestion.kt`, REQ-MEAL-087): Zutatennamen in Wörter teilen, Beiwörter (`…brühe`, `…essig`,
+`…sauce`, `…mehl`, `…öl`, `…mark` u. a.) weglassen, je Zutat die erste passende Gruppe nach Wortanfang oder -ende
+(Hülsenfrüchte, Nudeln, Fisch, Fleisch, Reis, Kartoffeln, Teig/Brot, Gemüse). „Grüne Bohnen“ und „Fleischtomaten“ sind
+Gemüse. Gemüse zählt nur, wenn sonst nichts passt; höchstens zwei. Gespeichert wird erst nach „Übernehmen“.
+
+**Liste** (`RecipeFilter.kt`): innerhalb einer Chip-Gruppe ODER, zwischen den Gruppen UND. Die Suche trifft Name oder Zutat,
+Namenstreffer zuerst. „Lange nicht gehabt“: nie Gehabtes zuerst, dann der älteste Tag, Gleichstand nach Name. Filter und
+Sortierung überstehen das Neuladen, aber nicht das Schließen der Liste. Beim Planen ist die Mahlzeit des Gangs vorausgewählt
+(REQ-MEAL-089).
+
+**Cache:** `lastPlannedOn` liefert nur die Liste; beim Speichern bleibt der Wert des gemerkten Eintrags erhalten.
+
+**Tests:** `RecipeFilterTest`, `MainIngredientSuggestionTest`, `UseCasesTest`, `ValidationTest`,
+`RemoteRecipeRepositoryTest`, `RecipeCategoryViewModelsTest`, `RecipeScreensTest`, `LastPlannedTextTest`,
+`MealsNavigationTest`.
 
 ## App-Seite (Phase 2b)
 
