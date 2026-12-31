@@ -116,6 +116,56 @@ class UseCasesTest {
             assertEquals(listOf("r-1"), repository.deleted)
         }
 
+    // ---- Zuordnung (ADR-0026) ----
+
+    @Test
+    fun `REQ-MEAL-092 saving categories marks the recipe as confirmed in the kept list`() =
+        runTest {
+            repository.listResult = ApiResult.Success(listOf(quesadilla.copy(categorized = false), carbonaraSummary))
+            loadIntoCache()
+            val categories = RecipeCategories(setOf(MealType.MAIN), setOf(MainIngredient.VEGETABLES))
+
+            val result = SaveRecipeCategoriesUseCase(repository, cache)("r-2", categories)
+
+            assertEquals(ApiResult.Success(Unit), result)
+            assertEquals(listOf("r-2" to categories), repository.savedCategories)
+            assertEquals(
+                listOf(quesadilla.copy(categories = categories, categorized = true), carbonaraSummary),
+                LoadRecipesUseCase(repository, cache).cached(),
+            )
+        }
+
+    @Test
+    fun `REQ-MEAL-092 failed saving leaves the kept list`() =
+        runTest {
+            loadIntoCache()
+            repository.categoriesResult = ApiResult.Failure(AppError.Network)
+
+            SaveRecipeCategoriesUseCase(repository, cache)("r-2", RecipeCategories(setOf(MealType.DESSERT)))
+
+            assertEquals(listOf(quesadilla, carbonaraSummary), LoadRecipesUseCase(repository, cache).cached())
+        }
+
+    @Test
+    fun `REQ-MEAL-092 recipe deleted elsewhere leaves the kept list`() =
+        runTest {
+            loadIntoCache()
+            repository.categoriesResult = ApiResult.Failure(AppError.NotFound)
+
+            SaveRecipeCategoriesUseCase(repository, cache)("r-2", RecipeCategories(setOf(MealType.DESSERT)))
+
+            assertEquals(listOf(carbonaraSummary), LoadRecipesUseCase(repository, cache).cached())
+        }
+
+    @Test
+    fun `REQ-MEAL-092 categories without a meal type are rejected without request`() =
+        runTest {
+            val result = SaveRecipeCategoriesUseCase(repository, cache)("r-2", RecipeCategories(emptySet()))
+
+            assertTrue(result is ApiResult.Failure)
+            assertTrue(repository.savedCategories.isEmpty())
+        }
+
     // ---- Zuletzt geladene Liste (ADR-0018) ----
 
     private suspend fun loadIntoCache() = LoadRecipesUseCase(repository, cache)()

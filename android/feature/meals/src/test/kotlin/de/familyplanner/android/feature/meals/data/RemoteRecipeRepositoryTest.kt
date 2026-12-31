@@ -176,6 +176,34 @@ class RemoteRecipeRepositoryTest {
         }
 
     @Test
+    fun `REQ-MEAL-092 save categories puts both lists in enum order`() =
+        runTest {
+            enqueue(204)
+            val categories =
+                RecipeCategories(setOf(MealType.DESSERT, MealType.STARTER), setOf(MainIngredient.RICE, MainIngredient.PASTA))
+
+            assertEquals(ApiResult.Success(Unit), repository.saveCategories("r-1", categories))
+
+            val request = server.takeRequest()
+            assertEquals("PUT", request.method)
+            assertEquals("/api/v1/meals/recipes/r-1/categories", request.url.encodedPath)
+            assertEquals(
+                """{"mealTypes":["STARTER","DESSERT"],"mainIngredients":["PASTA","RICE"]}""",
+                request.body?.utf8(),
+            )
+        }
+
+    @Test
+    fun `REQ-MEAL-092 save categories sends an empty main ingredient list`() =
+        runTest {
+            enqueue(204)
+
+            repository.saveCategories("r-1", RecipeCategories(setOf(MealType.DESSERT)))
+
+            assertEquals("""{"mealTypes":["DESSERT"],"mainIngredients":[]}""", server.takeRequest().body?.utf8())
+        }
+
+    @Test
     fun `REQ-MEAL-060 delete accepts 204`() =
         runTest {
             enqueue(204)

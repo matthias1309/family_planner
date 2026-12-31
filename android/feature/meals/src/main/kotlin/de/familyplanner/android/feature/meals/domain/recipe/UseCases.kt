@@ -77,6 +77,28 @@ class DeleteRecipeUseCase(
         }
 }
 
+/** Speichert die Zuordnung und merkt sie in der Liste vor (REQ-MEAL-092). */
+class SaveRecipeCategoriesUseCase(
+    private val repository: RecipeRepository,
+    private val cache: RecipeListCache,
+) {
+    suspend operator fun invoke(
+        recipeId: String,
+        categories: RecipeCategories,
+    ): ApiResult<Unit> {
+        validateCategories(categories)?.let { return it }
+        return repository.saveCategories(recipeId, categories).also { result ->
+            if (result is ApiResult.Success) {
+                cache.update { list ->
+                    list.map { if (it.id == recipeId) it.copy(categories = categories, categorized = true) else it }
+                }
+            } else if ((result as ApiResult.Failure).error == AppError.NotFound) {
+                cache.update { list -> list.filterNot { it.id == recipeId } }
+            }
+        }
+    }
+}
+
 /** Bündelt die Rezept-Use-Cases (hält die ViewModel-Parameterlisten kurz). */
 class RecipeUseCases(
     val list: LoadRecipesUseCase,
@@ -85,4 +107,5 @@ class RecipeUseCases(
     val delete: DeleteRecipeUseCase,
     val saveNote: SaveRecipeNoteUseCase,
     val deleteNote: DeleteRecipeNoteUseCase,
+    val saveCategories: SaveRecipeCategoriesUseCase,
 )

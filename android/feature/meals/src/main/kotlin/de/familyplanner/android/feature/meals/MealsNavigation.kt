@@ -34,6 +34,7 @@ import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditRoute
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeListArgs
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewArgs
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewRoute
+import de.familyplanner.android.feature.meals.ui.recipes.RecipeCategorizeRoute
 import de.familyplanner.android.feature.meals.ui.recipes.RecipeImageBackfillRoute
 import de.familyplanner.android.feature.meals.ui.recipes.RecipeListRoute
 import de.familyplanner.android.feature.meals.ui.settings.DeadlineSettingsRoute
@@ -65,6 +66,10 @@ data class RecipeListRoute(
 /** Rezeptbilder für bestehende Rezepte nachholen (nur Eltern, REQ-MEAL-078). */
 @Serializable
 data object RecipeImageBackfillRoute
+
+/** Bestehende Rezepte nacheinander zuordnen (nur Eltern, REQ-MEAL-092). */
+@Serializable
+data object RecipeCategorizeRoute
 
 /** [dishDate] ISO-Datum; mit [dishId]: Ansicht zu einem Gericht (REQ-MEAL-063). */
 @Serializable
@@ -231,6 +236,7 @@ private fun NavGraphBuilder.recipeGraph(navController: NavHostController) {
             },
             onCreate = { navController.navigate(RecipeEditRoute()) },
             onBackfill = { navController.navigate(RecipeImageBackfillRoute) },
+            onCategorize = { navController.navigate(RecipeCategorizeRoute) },
             onBack = { navController.popBackStack() },
         )
     }
@@ -239,6 +245,9 @@ private fun NavGraphBuilder.recipeGraph(navController: NavHostController) {
             onOpenRecipe = { navController.navigate(RecipeEditRoute(it)) },
             onDone = { navController.popBackStack() },
         )
+    }
+    composable<RecipeCategorizeRoute> {
+        RecipeCategorizeRoute(onDone = { navController.popBackStack() })
     }
     composable<RecipeViewRoute> { entry ->
         val route = entry.toRoute<RecipeViewRoute>()

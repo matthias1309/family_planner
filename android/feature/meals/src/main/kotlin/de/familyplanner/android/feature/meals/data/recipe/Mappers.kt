@@ -12,6 +12,7 @@ import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeLimits
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
+import de.familyplanner.api.model.SaveRecipeCategoriesRequest
 import de.familyplanner.api.model.SaveRecipeRequest
 import de.familyplanner.api.model.Ingredient as ApiIngredient
 import de.familyplanner.api.model.Recipe as ApiRecipe
@@ -83,6 +84,12 @@ internal fun RecipeDraft.toApi() =
         ingredients = ingredients.map { it.toApi() },
         steps = steps,
         sourceUrl = sourceUrl,
-        mealTypes = categories.mealTypes.sorted().map { ApiRecipeMealType.valueOf(it.name) },
-        mainIngredients = categories.mainIngredients.sorted().map { ApiRecipeMainIngredient.valueOf(it.name) },
+        mealTypes = categories.apiMealTypes(),
+        mainIngredients = categories.apiMainIngredients(),
     )
+
+internal fun RecipeCategories.toApi() = SaveRecipeCategoriesRequest(apiMealTypes(), apiMainIngredients())
+
+private fun RecipeCategories.apiMealTypes() = mealTypes.sorted().map { ApiRecipeMealType.valueOf(it.name) }
+
+private fun RecipeCategories.apiMainIngredients() = mainIngredients.sorted().map { ApiRecipeMainIngredient.valueOf(it.name) }

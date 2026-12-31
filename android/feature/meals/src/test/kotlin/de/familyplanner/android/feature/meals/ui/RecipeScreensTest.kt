@@ -81,12 +81,43 @@ class RecipeScreensTest {
         onOpen: (String) -> Unit = {},
         onCreate: () -> Unit = {},
         onBackfill: () -> Unit = {},
-    ) = show { RecipeListScreen(state, onEvent, onOpen, onCreate, onBackfill, {}) }
+        onCategorize: () -> Unit = {},
+    ) = show { RecipeListScreen(state, onEvent, onOpen, onCreate, onBackfill, onCategorize, {}) }
 
     /** Die Liste baut nur sichtbare Einträge auf. */
     private fun scrollListTo(text: String): SemanticsNodeInteraction {
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
         return compose.onNodeWithText(text)
+    }
+
+    private fun openState(
+        isParent: Boolean,
+        pick: Boolean = false,
+    ) = listState(isParent = isParent, pick = pick)
+        .copy(recipes = listOf(quesadilla.copy(categorized = false), carbonaraSummary))
+
+    @Test
+    fun `REQ-MEAL-092 button shows the count of unconfirmed recipes`() {
+        var clicks = 0
+        showList(openState(isParent = true), onCategorize = { clicks++ })
+
+        scrollListTo("Rezepte zuordnen (1)").performClick()
+
+        assertEquals(1, clicks)
+    }
+
+    @Test
+    fun `REQ-MEAL-092 count is for parents outside the picker only`() {
+        assertEquals(1, openState(isParent = true).uncategorizedCount)
+        assertEquals(0, openState(isParent = false).uncategorizedCount)
+        assertEquals(0, openState(isParent = true, pick = true).uncategorizedCount)
+    }
+
+    @Test
+    fun `REQ-MEAL-092 no button when all recipes are assigned`() {
+        showList(listState(isParent = true))
+
+        compose.onNodeWithText("Rezepte zuordnen", substring = true).assertDoesNotExist()
     }
 
     @Test

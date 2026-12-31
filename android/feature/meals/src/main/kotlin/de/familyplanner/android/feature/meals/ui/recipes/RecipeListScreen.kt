@@ -43,6 +43,7 @@ fun RecipeListRoute(
     onOpen: (recipeId: String) -> Unit,
     onCreate: () -> Unit,
     onBackfill: () -> Unit,
+    onCategorize: () -> Unit,
     onBack: () -> Unit,
 ) {
     val viewModel = koinViewModel<RecipeListViewModel> { parametersOf(args) }
@@ -58,6 +59,7 @@ fun RecipeListRoute(
         onOpen = onOpen,
         onCreate = onCreate,
         onBackfill = onBackfill,
+        onCategorize = onCategorize,
         onBack = onBack,
     )
 }
@@ -70,6 +72,7 @@ fun RecipeListScreen(
     onOpen: (recipeId: String) -> Unit,
     onCreate: () -> Unit,
     onBackfill: () -> Unit,
+    onCategorize: () -> Unit,
     onBack: () -> Unit,
 ) {
     PullToRefreshBox(
@@ -107,6 +110,13 @@ fun RecipeListScreen(
                 item {
                     OutlinedButton(onClick = onBackfill, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.recipes_backfill))
+                    }
+                }
+            }
+            if (state.uncategorizedCount > 0) {
+                item {
+                    OutlinedButton(onClick = onCategorize, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.recipes_categorize, state.uncategorizedCount))
                     }
                 }
             }

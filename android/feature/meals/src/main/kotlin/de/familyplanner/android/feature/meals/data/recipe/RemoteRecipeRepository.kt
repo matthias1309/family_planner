@@ -5,6 +5,7 @@ import de.familyplanner.android.core.data.apiCall
 import de.familyplanner.android.core.data.apiCallNoContent
 import de.familyplanner.android.feature.meals.data.mapAllOrNull
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
@@ -31,6 +32,11 @@ class RemoteRecipeRepository(
     ): ApiResult<Recipe> = apiCall(json, { meals.updateRecipe(recipeId, draft.toApi()) }) { it.data?.toDomain() }
 
     override suspend fun delete(recipeId: String): ApiResult<Unit> = apiCallNoContent(json) { meals.deleteRecipe(recipeId) }
+
+    override suspend fun saveCategories(
+        recipeId: String,
+        categories: RecipeCategories,
+    ): ApiResult<Unit> = apiCallNoContent(json) { meals.saveRecipeCategories(recipeId, categories.toApi()) }
 
     override suspend fun saveMyNote(
         recipeId: String,
