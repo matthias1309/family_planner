@@ -83,6 +83,7 @@ import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipesUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LocalPhotos
 import de.familyplanner.android.feature.meals.domain.recipe.PrepareRecipeImageUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageRepository
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeImageUseCases
@@ -92,6 +93,7 @@ import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSource
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
+import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeCategoriesUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SetRecipeImageUseCase
@@ -191,6 +193,11 @@ class AppNavHostTest {
             ): ApiResult<Recipe> = ApiResult.Failure(AppError.NotFound)
 
             override suspend fun delete(recipeId: String) = ApiResult.Success(Unit)
+
+            override suspend fun saveCategories(
+                recipeId: String,
+                categories: RecipeCategories,
+            ): ApiResult<Unit> = ApiResult.Failure(AppError.NotFound)
 
             override suspend fun saveMyNote(
                 recipeId: String,
@@ -396,6 +403,7 @@ class AppNavHostTest {
                                 DeleteRecipeUseCase(recipeRepository, recipeListCache),
                                 SaveRecipeNoteUseCase(recipeRepository),
                                 DeleteRecipeNoteUseCase(recipeRepository),
+                                SaveRecipeCategoriesUseCase(recipeRepository, recipeListCache),
                             ),
                             ImportRecipeUseCase(recipeSource),
                             noRecipeImages(recipeListCache),

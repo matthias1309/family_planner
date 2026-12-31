@@ -211,6 +211,16 @@
     <string name="recipes_new">Neues Rezept</string>
     <string name="recipes_back">Zurück</string>
     <string name="recipes_backfill">Bilder nachholen</string>
+    <string name="recipes_categorize">Rezepte zuordnen (%1$d)</string>
+    <string name="categorize_title">Rezepte zuordnen</string>
+    <string name="categorize_progress">%1$d von %2$d</string>
+    <string name="categorize_suggestion">Vorschlag</string>
+    <string name="categorize_confirm">Bestätigen</string>
+    <string name="categorize_skip">Überspringen</string>
+    <string name="categorize_back">Zurück</string>
+    <string name="categorize_retry">Erneut versuchen</string>
+    <string name="categorize_done">Fertig</string>
+    <string name="categorize_all_assigned">Alle Rezepte sind zugeordnet.</string>
     <string name="backfill_title">Bilder nachholen</string>
     <string name="backfill_loading">Lade Bild für „%1$s“</string>
     <string name="backfill_progress">%1$d von %2$d</string>
@@ -292,6 +302,10 @@
     <string name="dish_recipe_loading">Rezept wird geladen …</string>
     <string name="plan_recipe">Rezept ›</string>
     <string name="plan_recipe_description">Rezept zu %1$s ansehen</string>
+    <plurals name="categorize_finished">
+        <item quantity="one">Fertig. %d Rezept zugeordnet.</item>
+        <item quantity="other">Fertig. %d Rezepte zugeordnet.</item>
+    </plurals>
     <plurals name="backfill_added">
         <item quantity="one">%1$d Bild ergänzt</item>
         <item quantity="other">%1$d Bilder ergänzt</item>

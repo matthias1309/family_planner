@@ -8,12 +8,14 @@ import de.familyplanner.android.feature.meals.domain.recipe.Ingredient
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.LoadRecipesUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeListCache
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeUseCases
+import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeCategoriesUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeNoteUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.SaveRecipeUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -47,6 +49,11 @@ class FakeRecipeRepository : RecipeRepository {
     var createResult: ApiResult<Recipe>? = null
     var updateResult: ApiResult<Recipe>? = null
     var deleteResult: ApiResult<Unit> = ApiResult.Success(Unit)
+    var categoriesResult: ApiResult<Unit> = ApiResult.Success(Unit)
+    val savedCategories = mutableListOf<Pair<String, RecipeCategories>>()
+
+    /** Hält das Speichern der Zuordnung zurück (Doppelklick-Test). */
+    var categoriesGate: CompletableDeferred<Unit>? = null
 
     /** Antwort der Notiz-Aufrufe (aktuelle Liste des Rezepts). */
     var noteResult: ApiResult<List<RecipeNote>> = ApiResult.Success(emptyList())
@@ -99,6 +106,15 @@ class FakeRecipeRepository : RecipeRepository {
         return updateResult ?: ApiResult.Success(draft.toRecipe(recipeId))
     }
 
+    override suspend fun saveCategories(
+        recipeId: String,
+        categories: RecipeCategories,
+    ): ApiResult<Unit> {
+        savedCategories += recipeId to categories
+        categoriesGate?.await()
+        return categoriesResult
+    }
+
     override suspend fun delete(recipeId: String): ApiResult<Unit> {
         deleted += recipeId
         return deleteResult
@@ -139,4 +155,5 @@ fun recipeUseCases(
     DeleteRecipeUseCase(repository, cache),
     SaveRecipeNoteUseCase(repository),
     DeleteRecipeNoteUseCase(repository),
+    SaveRecipeCategoriesUseCase(repository, cache),
 )

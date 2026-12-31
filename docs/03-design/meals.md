@@ -320,7 +320,7 @@ Lesen und Schreiben liegen in `persistence/DishCourseRows.kt`.
 ## Rezepte ordnen & filtern (Phase 12a)
 
 Entscheidung: [ADR-0026](../02-architecture/adr/0026-recipe-categories.md). Server-Anteil von REQ-MEAL-086, -088, -090, -091
-und -092; App-Seite siehe unten (12b), das Zuordnen folgt in 12c.
+und -092; App-Seite siehe unten (12b Ordnen und Filtern, 12c Zuordnen).
 
 **Werte** (`recipe/RecipeCategories.kt`): `MealType` = `STARTER`, `MAIN`, `DESSERT`; `MainIngredient` = `MEAT`, `FISH`,
 `PASTA`, `RICE`, `POTATOES`, `VEGETABLES`, `LEGUMES`, `DOUGH`. `Recipe` und `RecipeSummary` tragen `RecipeCategories`
@@ -369,6 +369,24 @@ Sortierung überstehen das Neuladen, aber nicht das Schließen der Liste. Beim P
 **Tests:** `RecipeFilterTest`, `MainIngredientSuggestionTest`, `UseCasesTest`, `ValidationTest`,
 `RemoteRecipeRepositoryTest`, `RecipeCategoryViewModelsTest`, `RecipeScreensTest`, `LastPlannedTextTest`,
 `MealsNavigationTest`.
+
+### App-Seite (Phase 12c)
+
+REQ-MEAL-092, dazu -087. Eltern sehen unter der Rezeptliste „Rezepte zuordnen (n)“, solange n Rezepte unbestätigt sind
+(nicht in der Rezeptauswahl). Die Anzahl stammt aus der geladenen Liste.
+
+**Durchlauf** (`ui/recipes/RecipeCategorizeViewModel.kt`, `RecipeCategorizeScreen.kt`): Beim Öffnen wird die Liste frisch
+geladen; die Warteschlange sind die unbestätigten Rezepte nach Name und bleibt während des Durchlaufs gleich. Vorausgewählt
+sind die gespeicherte Mahlzeit und Hauptzutat; ohne Hauptzutat steht der Vorschlag da, als „Vorschlag“ markiert, bis er
+geändert wird. Anders als im Editor ist er vorausgewählt: „Bestätigen“ ist die Bestätigung.
+
+**Speichern** (`SaveRecipeCategoriesUseCase`): `PUT …/recipes/{recipeId}/categories` je Rezept, ändert nur die Zuordnung und
+merkt sie im Listen-Cache vor. Während der Anfrage sind Chips und Knöpfe gesperrt. Nach jedem Weiterblättern (auch „Überspringen“) ist „Bestätigen“ eine halbe Sekunde gesperrt, gegen einen nachgeschobenen zweiten Tipp. „Überspringen“ sendet nichts; das Rezept
+kommt beim nächsten Durchlauf wieder. `404` (anderswo gelöscht) geht ohne Meldung weiter und entfernt das Rezept aus dem Cache, andere Fehler bleiben beim Rezept
+und behalten die Auswahl.
+
+**Tests:** `RecipeCategorizeViewModelTest`, `RecipeCategorizeScreenTest`, `UseCasesTest`, `RemoteRecipeRepositoryTest`,
+`RecipeScreensTest`, `MealsModuleTest`.
 
 ## App-Seite (Phase 2b)
 

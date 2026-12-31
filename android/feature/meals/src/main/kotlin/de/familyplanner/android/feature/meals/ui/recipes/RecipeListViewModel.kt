@@ -43,6 +43,9 @@ data class RecipeListUiState(
     val visible: List<RecipeSummary> get() = visibleRecipes(recipes, query, filter, sort)
     val canCreate: Boolean get() = isParent && !pick
     val canBackfill: Boolean get() = isParent && !pick
+
+    /** Noch nicht zugeordnete Rezepte für den Durchlauf (REQ-MEAL-092); 0 = kein Knopf. */
+    val uncategorizedCount: Int get() = if (isParent && !pick) recipes.count { !it.categorized } else 0
 }
 
 sealed interface RecipeListEvent {

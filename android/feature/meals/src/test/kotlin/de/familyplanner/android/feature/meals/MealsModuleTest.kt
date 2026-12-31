@@ -40,6 +40,7 @@ import de.familyplanner.android.feature.meals.ui.recipe.RecipeEditViewModel
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeListArgs
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewArgs
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeViewModel
+import de.familyplanner.android.feature.meals.ui.recipes.RecipeCategorizeViewModel
 import de.familyplanner.android.feature.meals.ui.recipes.RecipeListViewModel
 import de.familyplanner.android.feature.meals.ui.settings.DeadlineSettingsViewModel
 import de.familyplanner.android.feature.meals.ui.shopping.ShoppingListArgs
@@ -103,6 +104,7 @@ class MealsModuleTest {
         assertNotNull(koin.get<DishEditViewModel> { parametersOf(DishEditArgs(LocalDate.of(2026, 10, 19))) })
         assertNotNull(koin.get<DishEditViewModel> { parametersOf(DishEditArgs(LocalDate.of(2026, 10, 19), "d-1")) })
         assertNotNull(koin.get<RecipeListViewModel> { parametersOf(RecipeListArgs()) })
+        assertNotNull(koin.get<RecipeCategorizeViewModel>())
         assertNotNull(koin.get<RecipeViewModel> { parametersOf(RecipeViewArgs("r-1")) })
         assertNotNull(koin.get<RecipeEditViewModel> { parametersOf(RecipeEditArgs()) })
         assertNotNull(koin.get<RecipeEditViewModel> { parametersOf(RecipeEditArgs(importText = "https://www.rewe.de/rezepte/x/")) })

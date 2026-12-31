@@ -16,6 +16,12 @@ interface RecipeRepository {
 
     suspend fun delete(recipeId: String): ApiResult<Unit>
 
+    /** Ändert nur Mahlzeit und Hauptzutat (ADR-0026). */
+    suspend fun saveCategories(
+        recipeId: String,
+        categories: RecipeCategories,
+    ): ApiResult<Unit>
+
     /** Antwort ist jeweils die aktuelle Notizliste des Rezepts (ADR-0019). */
     suspend fun saveMyNote(
         recipeId: String,

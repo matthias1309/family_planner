@@ -367,3 +367,14 @@ Rezepte ordnen & filtern (REQ-MEAL-086–091).
 - [ ] Suche nach einer Zutat findet das Rezept
 - [ ] REWE-Import funktioniert weiter, „Hauptspeise“ ist vorausgewählt
 - [ ] Große Schrift: Die Chips brechen um
+
+## Abnahme-Checkliste Phase 12c (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 12a deployt)
+
+Bestehende Rezepte zuordnen (REQ-MEAL-092, -087).
+
+- [ ] „Rezepte zuordnen (n)“ ist nur bei Eltern sichtbar, die Zahl stimmt
+- [ ] Drei Rezepte bestätigen, eines überspringen, zurück → Zahl um drei kleiner, das übersprungene kommt wieder
+- [ ] Nachspeise ohne Hauptzutat bestätigen → erscheint nicht erneut
+- [ ] WLAN aus, „Bestätigen“ → Fehlermeldung, Auswahl bleibt; WLAN an → Speichern klappt
+- [ ] Danach zeigt „Hauptspeise“ + „Nudeln“ die zugeordneten Rezepte
+- [ ] Zutaten, Schritte, Bild und Notizen der zugeordneten Rezepte sind unverändert
