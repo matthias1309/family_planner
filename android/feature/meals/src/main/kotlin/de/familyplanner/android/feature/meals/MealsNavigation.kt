@@ -22,6 +22,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import de.familyplanner.android.feature.meals.domain.plan.CourseType
+import de.familyplanner.android.feature.meals.domain.recipe.MealType
 import de.familyplanner.android.feature.meals.ui.dish.DishEditArgs
 import de.familyplanner.android.feature.meals.ui.dish.DishEditEvent
 import de.familyplanner.android.feature.meals.ui.dish.DishEditRoute
@@ -57,6 +58,8 @@ data class DishEditRoute(
 @Serializable
 data class RecipeListRoute(
     val pick: Boolean = false,
+    /** [MealType]-Name als Vorauswahl (REQ-MEAL-089). */
+    val mealType: String? = null,
 )
 
 /** Rezeptbilder für bestehende Rezepte nachholen (nur Eltern, REQ-MEAL-078). */
@@ -89,6 +92,13 @@ internal const val PICKED_RECIPE_KEY = "pickedRecipeId"
 internal const val PICK_COURSE_KEY = "pickCourse"
 
 private fun courseOf(name: String?): CourseType? = CourseType.entries.firstOrNull { it.name == name }
+
+internal fun mealTypeFor(course: CourseType?): MealType =
+    when (course) {
+        null -> MealType.MAIN
+        CourseType.STARTER -> MealType.STARTER
+        CourseType.DESSERT -> MealType.DESSERT
+    }
 
 /** [weekStart] ISO-Datum (Montag); `null` = Planwoche. */
 @Serializable
@@ -181,7 +191,7 @@ fun NavGraphBuilder.mealsGraph(navController: NavHostController) {
             onPickRecipe = { course ->
                 // Das Ziel übersteht so auch eine Rotation, während die Rezeptliste offen ist.
                 entry.savedStateHandle[PICK_COURSE_KEY] = course?.name
-                navController.navigate(RecipeListRoute(pick = true))
+                navController.navigate(RecipeListRoute(pick = true, mealType = mealTypeFor(course).name))
             },
             onDone = { navController.popBackStack() },
         )
@@ -207,9 +217,10 @@ fun NavGraphBuilder.mealsGraph(navController: NavHostController) {
 
 private fun NavGraphBuilder.recipeGraph(navController: NavHostController) {
     composable<RecipeListRoute> { entry ->
-        val pick = entry.toRoute<RecipeListRoute>().pick
+        val route = entry.toRoute<RecipeListRoute>()
+        val pick = route.pick
         RecipeListRoute(
-            args = RecipeListArgs(pick),
+            args = RecipeListArgs(pick, MealType.entries.firstOrNull { it.name == route.mealType }),
             onOpen = { id ->
                 if (pick) {
                     navController.previousBackStackEntry?.savedStateHandle?.set(PICKED_RECIPE_KEY, id)

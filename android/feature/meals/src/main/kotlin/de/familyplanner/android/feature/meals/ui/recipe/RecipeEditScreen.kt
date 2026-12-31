@@ -107,6 +107,7 @@ private fun RecipeFields(
                 !state.isBusy && !state.isImporting,
         )
     }
+    RecipeCategorySection(state, onEvent)
     OutlinedTextField(
         value = state.ingredientsText,
         onValueChange = { onEvent(RecipeEditEvent.IngredientsChanged(it)) },

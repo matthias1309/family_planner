@@ -33,6 +33,7 @@ import de.familyplanner.android.feature.meals.ui.image.RecipeThumbnail
 import de.familyplanner.android.feature.meals.ui.recipe.RecipeListArgs
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import java.time.LocalDate
 
 private val THUMBNAIL_SIZE = 56.dp
 
@@ -93,9 +94,10 @@ fun RecipeListScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+            item { RecipeFilterBar(state, onEvent) }
             item { ErrorText(state.error) }
-            if (showsEmptyHint(state)) item { EmptyHint(state) }
-            items(state.visible, key = { it.id }) { RecipeRow(it) { onOpen(it.id) } }
+            if (showsEmptyHint(state)) item { EmptyHint(state, onEvent) }
+            items(state.visible, key = { it.id }) { RecipeRow(it, state.today) { onOpen(it.id) } }
             if (state.canCreate) {
                 item {
                     Button(onClick = onCreate, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.recipes_new)) }
@@ -116,17 +118,27 @@ fun RecipeListScreen(
 private fun showsEmptyHint(state: RecipeListUiState) = !state.isLoading && state.error == null && state.visible.isEmpty()
 
 @Composable
-private fun EmptyHint(state: RecipeListUiState) {
-    if (state.recipes.isEmpty()) {
-        Text(stringResource(R.string.recipes_empty))
-    } else {
-        Text(stringResource(R.string.recipes_no_match, state.query.trim()))
+private fun EmptyHint(
+    state: RecipeListUiState,
+    onEvent: (RecipeListEvent) -> Unit,
+) {
+    when {
+        state.recipes.isEmpty() -> Text(stringResource(R.string.recipes_empty))
+        state.filter.isActive ->
+            Column {
+                Text(stringResource(R.string.recipes_no_match_filter))
+                TextButton(onClick = { onEvent(RecipeListEvent.ResetFilter) }) {
+                    Text(stringResource(R.string.recipes_reset_filter))
+                }
+            }
+        else -> Text(stringResource(R.string.recipes_no_match, state.query.trim()))
     }
 }
 
 @Composable
 private fun RecipeRow(
     recipe: RecipeSummary,
+    today: LocalDate,
     onClick: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
@@ -137,6 +149,7 @@ private fun RecipeRow(
                 pluralStringResource(R.plurals.recipes_servings, recipe.servings, recipe.servings),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            Text(lastPlannedText(recipe.lastPlannedOn, today), style = MaterialTheme.typography.bodySmall)
         }
         Text("›", style = MaterialTheme.typography.headlineSmall)
     }

@@ -195,6 +195,19 @@
     <string name="recipes_search">Suchen</string>
     <string name="recipes_empty">Noch keine Rezepte.</string>
     <string name="recipes_no_match">Kein Rezept passt zu „%1$s“.</string>
+    <string name="recipes_filter">Filter</string>
+    <string name="recipes_filter_count">Filter (%1$d)</string>
+    <string name="recipes_sort_longest_ago">Lange nicht gehabt</string>
+    <string name="recipes_no_match_filter">Kein Rezept passt zu deiner Auswahl.</string>
+    <string name="recipes_reset_filter">Filter zurücksetzen</string>
+    <string name="recipes_never_planned">noch nie gehabt</string>
+    <string name="recipes_planned_today">heute</string>
+    <string name="recipes_planned_yesterday">zuletzt gestern</string>
+    <string name="recipes_planned_days">zuletzt vor %1$d Tagen</string>
+    <plurals name="recipes_planned_weeks">
+        <item quantity="one">zuletzt vor %d Woche</item>
+        <item quantity="other">zuletzt vor %d Wochen</item>
+    </plurals>
     <string name="recipes_new">Neues Rezept</string>
     <string name="recipes_back">Zurück</string>
     <string name="recipes_backfill">Bilder nachholen</string>
@@ -247,6 +260,11 @@
     <string name="recipe_servings_label">Portionen</string>
     <string name="recipe_servings_less">Weniger Portionen</string>
     <string name="recipe_servings_more">Mehr Portionen</string>
+    <string name="recipe_meal_type_label">Mahlzeit</string>
+    <string name="recipe_main_ingredient_label">Hauptzutat</string>
+    <string name="recipe_main_ingredient_limited_label">Hauptzutat (höchstens zwei)</string>
+    <string name="recipe_suggestion">Vorschlag: %1$s</string>
+    <string name="recipe_suggestion_accept">Übernehmen</string>
     <string name="recipe_ingredients_label">Zutaten (eine pro Zeile, z. B. 500 g Spaghetti)</string>
     <string name="recipe_steps_label">Zubereitung (ein Schritt pro Zeile, optional)</string>
     <string name="recipe_source_label">Quelle (Link, optional)</string>

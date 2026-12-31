@@ -10,15 +10,21 @@ import de.familyplanner.android.core.testing.InMemorySessionStore
 import de.familyplanner.android.core.testing.MainDispatcherRule
 import de.familyplanner.android.feature.meals.data.recipe.PageScriptLoader
 import de.familyplanner.android.feature.meals.domain.plan.PlanCache
+import de.familyplanner.android.feature.meals.domain.recipe.ImageDownloader
+import de.familyplanner.android.feature.meals.domain.recipe.ImageShrinker
 import de.familyplanner.android.feature.meals.domain.recipe.LocalPhotos
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeSource
 import de.familyplanner.android.feature.meals.domain.reminder.Notifier
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderScheduler
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderStore
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderSync
 import de.familyplanner.android.feature.meals.domain.reminder.SyncRemindersUseCase
+import de.familyplanner.android.feature.meals.fakes.FakeImageDownloader
+import de.familyplanner.android.feature.meals.fakes.FakeImageShrinker
 import de.familyplanner.android.feature.meals.fakes.FakeLocalPhotos
 import de.familyplanner.android.feature.meals.fakes.FakeNotifier
 import de.familyplanner.android.feature.meals.fakes.FakePageScriptLoader
+import de.familyplanner.android.feature.meals.fakes.FakeRecipeSource
 import de.familyplanner.android.feature.meals.fakes.FakeReminderScheduler
 import de.familyplanner.android.feature.meals.fakes.FakeReminderStore
 import de.familyplanner.android.feature.meals.fakes.FakeReminderSync
@@ -78,6 +84,10 @@ class MealsModuleTest {
             single<ReminderScheduler> { FakeReminderScheduler() }
             single<Notifier> { FakeNotifier() }
             single<ReminderSync> { FakeReminderSync() }
+            // Kein Netz: Der Import liefe sonst auf Dispatchers.IO über das Testende hinaus.
+            single<RecipeSource> { FakeRecipeSource() }
+            single<ImageDownloader> { FakeImageDownloader() }
+            single<ImageShrinker> { FakeImageShrinker() }
         }
 
     @Test

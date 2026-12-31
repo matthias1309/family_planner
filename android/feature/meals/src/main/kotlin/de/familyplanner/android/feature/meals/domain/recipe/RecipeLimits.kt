@@ -2,6 +2,7 @@ package de.familyplanner.android.feature.meals.domain.recipe
 
 /** Grenzen wie im Backend (`Ingredient.kt`, `RecipeRules.kt`). */
 object RecipeLimits {
+    const val MAIN_INGREDIENTS_MAX = 2
     const val UNIT_MAX = 20
     const val QUANTITY_MIN = 0.001
     const val QUANTITY_MAX = 10_000.0

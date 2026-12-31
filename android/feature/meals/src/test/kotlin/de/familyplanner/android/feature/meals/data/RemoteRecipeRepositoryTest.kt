@@ -7,9 +7,13 @@ import de.familyplanner.android.core.data.network.createJson
 import de.familyplanner.android.core.data.network.createRetrofit
 import de.familyplanner.android.feature.meals.data.recipe.RemoteRecipeRepository
 import de.familyplanner.android.feature.meals.domain.recipe.Ingredient
+import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
+import de.familyplanner.android.feature.meals.domain.recipe.MealType
+import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeNote
 import de.familyplanner.api.client.MealsApi
+import de.familyplanner.api.model.RecipeMealType
 import de.familyplanner.api.model.SaveRecipeNoteRequest
 import de.familyplanner.api.model.SaveRecipeRequest
 import kotlinx.coroutines.test.runTest
@@ -21,8 +25,10 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import de.familyplanner.api.model.Ingredient as ApiIngredient
 
 class RemoteRecipeRepositoryTest {
@@ -126,7 +132,14 @@ class RemoteRecipeRepositoryTest {
             assertEquals("/api/v1/meals/recipes", request.url.encodedPath)
             val body = json.decodeFromString<SaveRecipeRequest>(request.body!!.utf8())
             assertEquals(
-                SaveRecipeRequest("Curry", 4, listOf(ApiIngredient("Reis", 200.0, "g"), ApiIngredient("Salz")), listOf("Kochen.")),
+                SaveRecipeRequest(
+                    name = "Curry",
+                    servings = 4,
+                    ingredients = listOf(ApiIngredient("Reis", 200.0, "g"), ApiIngredient("Salz")),
+                    steps = listOf("Kochen."),
+                    mealTypes = listOf(RecipeMealType.MAIN),
+                    mainIngredients = emptyList(),
+                ),
                 body,
             )
         }
@@ -276,5 +289,58 @@ class RemoteRecipeRepositoryTest {
             enqueue(403, error("FORBIDDEN", "Nur Eltern"))
 
             assertEquals(ApiResult.Failure(AppError.Forbidden), repository.deleteNote("r-1", "c-1"))
+        }
+
+    @Test
+    fun `REQ-MEAL-086 list maps categories, ingredient names and last day`() =
+        runTest {
+            val row =
+                """{"id":"r-1","name":"A","servings":4,"mealTypes":["DESSERT"],"mainIngredients":["PASTA","RICE"],""" +
+                    """"categorized":false,"ingredientNames":["Lauch"],"lastPlannedOn":"2026-12-01"}"""
+            enqueue(200, ok("[$row]"))
+
+            val recipe = (repository.list() as ApiResult.Success).data.single()
+
+            val expected = RecipeCategories(setOf(MealType.DESSERT), setOf(MainIngredient.PASTA, MainIngredient.RICE))
+            assertEquals(expected, recipe.categories)
+            assertEquals(false, recipe.categorized)
+            assertEquals(listOf("Lauch"), recipe.ingredientNames)
+            assertEquals(LocalDate.parse("2026-12-01"), recipe.lastPlannedOn)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 older server without categories gives the defaults`() =
+        runTest {
+            enqueue(200, ok("""[{"id":"r-1","name":"A","servings":4}]"""))
+            enqueue(200, ok(recipeJson()))
+
+            val summary = (repository.list() as ApiResult.Success).data.single()
+            val recipe = (repository.recipe("r-1") as ApiResult.Success).data
+
+            assertEquals(RecipeCategories(), summary.categories)
+            assertEquals(true, summary.categorized)
+            assertNull(summary.lastPlannedOn)
+            assertEquals(RecipeCategories(), recipe.categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-090 unreadable last day is a server error`() =
+        runTest {
+            enqueue(200, ok("""[{"id":"r-1","name":"A","servings":4,"lastPlannedOn":"gestern"}]"""))
+
+            assertEquals(AppError.Server, (repository.list() as ApiResult.Failure).error)
+        }
+
+    @Test
+    fun `REQ-MEAL-086 saving always sends both category lists`() =
+        runTest {
+            enqueue(200, ok(recipeJson()))
+            val categories = RecipeCategories(setOf(MealType.DESSERT, MealType.STARTER))
+
+            repository.update("r-1", draft.copy(categories = categories))
+
+            val body = server.takeRequest().body!!.utf8()
+            assertTrue(body.contains(""""mealTypes":["STARTER","DESSERT"]"""), body)
+            assertTrue(body.contains(""""mainIngredients":[]"""), body)
         }
 }

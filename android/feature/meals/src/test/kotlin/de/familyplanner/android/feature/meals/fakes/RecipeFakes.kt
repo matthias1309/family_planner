@@ -126,7 +126,7 @@ class FakeRecipeRepository : RecipeRepository {
         return noteResult
     }
 
-    private fun RecipeDraft.toRecipe(id: String) = Recipe(id, name, servings, ingredients, steps, sourceUrl, "p-1")
+    private fun RecipeDraft.toRecipe(id: String) = Recipe(id, name, servings, ingredients, steps, sourceUrl, "p-1", categories = categories)
 }
 
 fun recipeUseCases(
