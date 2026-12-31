@@ -634,10 +634,10 @@ Als Elternteil oder kochendes Kind möchte ich beim Auswählen gleich die passen
 Als Familienmitglied möchte ich Rezepte danach sortieren, wann es sie zuletzt gab, damit wir abwechslungsreicher essen.
 
 **Abnahmekriterien**
-- Given die Rezeptliste, When ich „Lange nicht gehabt“ wähle, Then stehen noch nie geplante Rezepte zuerst, danach die
-  mit dem am längsten zurückliegenden Tag; bei Gleichstand nach Name. Standard bleibt die Sortierung nach Name.
+- Given die Rezeptliste, When ich „Lange nicht gehabt“ wähle, Then stehen Rezepte ohne früheren Tag zuerst, danach
+  die mit dem am längsten zurückliegenden Tag; bei Gleichstand nach Name. Standard bleibt die Sortierung nach Name.
 - Given ein Rezept gab es zuletzt vor 5 Wochen, Then steht in seiner Zeile „zuletzt vor 5 Wochen“; ohne früheren Tag
-  „noch nicht im Plan“.
+  „noch nie gehabt“.
 - Given ein freigegebenes Gericht aus diesem Rezept an einem Tag bis einschließlich heute, auch als Vor- oder Nachspeise,
   Then zählt dieser Tag; künftige, abgelehnte und wartende Gerichte zählen nicht. Eine Kochbestätigung ist nicht nötig.
 
@@ -769,7 +769,7 @@ freigeben oder ablehnen kann.
 | Should | Rezept-Notizen: lesen, eigenen Beitrag schreiben/löschen, Eltern-Moderation (REQ-MEAL-064–069) | Erfahrungen der Familie („weniger Salz“) am Rezept festhalten, ohne das Rezept zu ändern |
 | Should | Rezeptbilder in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen für bestehende Rezepte (REQ-MEAL-070–080, ADR-0020) | Schnelleres, ansprechenderes Auswählen, vor allem für die Kinder |
 | Should | Vor- und Nachspeise als Teil des Tagesgerichts, mit Rezept und Einkaufsliste (REQ-MEAL-081–085, ADR-0025) | Der Plan zeigt das ganze Essen; Zutaten des Nachtischs werden nicht vergessen |
-| Should | Rezepte ordnen: Mahlzeit und Hauptzutat, Filter, „Lange nicht gehabt“, Suche in Zutaten, Zuordnen bestehender Rezepte (REQ-MEAL-086–092) | Die wachsende Sammlung bleibt übersichtlich, vor allem beim Planen |
+| Should | Rezepte ordnen: Mahlzeit und Hauptzutat, Filter, „Lange nicht gehabt“, Suche in Zutaten, Zuordnen bestehender Rezepte (REQ-MEAL-086–092, ADR-0026) | Die wachsende Sammlung bleibt übersichtlich, vor allem beim Planen |
 | Could | Ernährungsform am Rezept und als Filter (REQ-MEAL-093/094) | Nützlich bei Besuch und Unverträglichkeiten; erst nach Mahlzeit und Hauptzutat |
 | Later | Low Carb und „wenig Zucker“ als Filter | Erst mit Nährwerten verlässlich bestimmbar |
 | Won't | Freie Schlagworte, Ordner, „Clean Eating“ | Führen zu Dopplungen bzw. sind nicht klar abgrenzbar |
@@ -866,7 +866,7 @@ stehen muss.
 | 9 | Pilot | 4 Wochen Echtbetrieb, Messung der Hypothese | in-progress | with 8 | 6, 7 | kein Plan (kein Code); Start Woche ab 2026-12-07, Protokoll: `docs/04-verification/meals-pilot.md` |
 | 10 | Rezeptbilder | Ein Bild je Rezept in Auswahl, Liste, Rezept-/Kochansicht und Wochenplan; Import übernimmt das Bild; eigene Fotos (Eltern); Nachholen (REQ-MEAL-070–080, ADR-0020) — aufgeteilt in 10a Backend/API, 10b App und 10c Nachholen | complete | with 9 | 5 | 10a umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-backend-report.md`). 10b umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-app-report.md`). 10c umgesetzt (Bericht: `.claude/PRPs/reports/rezeptbilder-nachholen-report.md`). Geräte-Abnahme 10b und 10c 2026-12-12 durch den Anwender. Pläne angelegt (2026-12-07), Umsetzung in dieser Reihenfolge: 10a: `.claude/PRPs/plans/completed/rezeptbilder-backend.plan.md`; 10b (nach 10a): `.claude/PRPs/plans/completed/rezeptbilder-app.plan.md`; 10c (nach 10b): `.claude/PRPs/plans/completed/rezeptbilder-nachholen.plan.md` |
 | 11 | Vor- und Nachspeise | Vor-/Nachspeise als Teil des Tagesgerichts: eintragen, gemeinsam freigeben, anzeigen, aus Rezept, Einkaufsliste (REQ-MEAL-081–085, ADR-0025) — aufgeteilt in 11a Backend/API und 11b App | complete | with 9 | 5, 6 | Pläne angelegt (2026-12-28), Umsetzung in dieser Reihenfolge: 11a umgesetzt (2026-12-28): [Bericht](../../.claude/PRPs/reports/vor-nachspeise-backend-report.md), [Plan](../../.claude/PRPs/plans/completed/vor-nachspeise-backend.plan.md); 11b umgesetzt (2026-12-28), Geräte-Abnahme 2026-12-29 bestanden: [Bericht](../../.claude/PRPs/reports/vor-nachspeise-app-report.md), [Plan](../../.claude/PRPs/plans/completed/vor-nachspeise-app.plan.md) |
-| 12 | Rezepte ordnen & filtern | Mahlzeit und Hauptzutat, Filter, Vorauswahl beim Planen, „Lange nicht gehabt“, Suche in Zutaten, bestehende Rezepte zuordnen (REQ-MEAL-086–092) — aufgeteilt in 12a Backend/API, 12b App (Editor, Liste, Auswahl) und 12c Zuordnen | pending | with 9 | 5, 11 | - |
+| 12 | Rezepte ordnen & filtern | Mahlzeit und Hauptzutat, Filter, Vorauswahl beim Planen, „Lange nicht gehabt“, Suche in Zutaten, bestehende Rezepte zuordnen (REQ-MEAL-086–092, ADR-0026) — aufgeteilt in 12a Backend/API, 12b App (Editor, Liste, Auswahl) und 12c Zuordnen | in-progress | with 9 | 5, 11 | Pläne angelegt (2026-12-31), Umsetzung in dieser Reihenfolge: 12a: [Plan](../../.claude/PRPs/plans/rezept-filter-backend.plan.md); 12b (nach 12a): [Plan](../../.claude/PRPs/plans/rezept-filter-app.plan.md); 12c (nach 12b): [Plan](../../.claude/PRPs/plans/rezept-zuordnen-app.plan.md) |
 | 13 | Ernährungsform | vegetarisch, vegan, laktosefrei, glutenfrei am Rezept und als Filter (REQ-MEAL-093/094) | pending | with 9 | 12 | - |
 
 ### Phase Details
@@ -1064,5 +1064,5 @@ Vorschlag aus 12b. Phase 13 folgt auf 12, weil sie dieselben Stellen in Editor u
 
 ---
 
-*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart); 2026-12-07 (Rezeptbilder, Phase 10, ADR-0020); 2026-12-28 (Vor- und Nachspeise, Phase 11, ADR-0025); 2026-12-31 (Rezepte ordnen & filtern, Phasen 12 und 13)*
+*Generated: 2026-10-11 — Updated: 2026-10-18 (Rezepte vor Einkaufsliste, ADR-0012); 2026-12-05 (Rezept-Notizen, Phase 8, ADR-0019); 2026-12-06 (Pilotstart); 2026-12-07 (Rezeptbilder, Phase 10, ADR-0020); 2026-12-28 (Vor- und Nachspeise, Phase 11, ADR-0025); 2026-12-31 (Rezepte ordnen & filtern, Phasen 12 und 13, ADR-0026)*
 *Status: DRAFT - needs validation*
