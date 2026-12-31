@@ -11,8 +11,23 @@ object MealRecipesTable : Table("meal_recipes") {
     val createdBy = varchar("created_by", ID_LENGTH)
     val createdAt = long("created_at")
     val updatedAt = long("updated_at")
+    val categorizedAt = long("categorized_at").nullable()
 
     override val primaryKey = PrimaryKey(id)
+}
+
+object MealRecipeMealTypesTable : Table("meal_recipe_meal_types") {
+    val recipeId = varchar("recipe_id", ID_LENGTH)
+    val mealType = varchar("meal_type", CATEGORY_LENGTH)
+
+    override val primaryKey = PrimaryKey(recipeId, mealType)
+}
+
+object MealRecipeMainIngredientsTable : Table("meal_recipe_main_ingredients") {
+    val recipeId = varchar("recipe_id", ID_LENGTH)
+    val mainIngredient = varchar("main_ingredient", CATEGORY_LENGTH)
+
+    override val primaryKey = PrimaryKey(recipeId, mainIngredient)
 }
 
 object MealRecipeIngredientsTable : Table("meal_recipe_ingredients") {
@@ -59,3 +74,4 @@ private const val UNIT_LENGTH = 20
 private const val STEP_LENGTH = 1000
 private const val SOURCE_URL_LENGTH = 500
 private const val NOTE_LENGTH = 500
+private const val CATEGORY_LENGTH = 10

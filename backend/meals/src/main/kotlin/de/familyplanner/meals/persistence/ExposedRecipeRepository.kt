@@ -4,6 +4,7 @@ import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.persistence.dbQuery
 import de.familyplanner.meals.plan.Ingredient
 import de.familyplanner.meals.recipe.Recipe
+import de.familyplanner.meals.recipe.RecipeCategories
 import de.familyplanner.meals.recipe.RecipeId
 import de.familyplanner.meals.recipe.RecipeRepository
 import de.familyplanner.meals.recipe.RecipeSaveOutcome
@@ -21,18 +22,45 @@ import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.update
 import java.time.Instant
+import java.time.LocalDate
 
 class ExposedRecipeRepository(
     private val db: Database,
 ) : RecipeRepository {
-    override suspend fun findAllSummaries(): List<RecipeSummary> =
+    /** A fixed number of queries, whatever the number of recipes. */
+    override suspend fun findAllSummaries(today: LocalDate): List<RecipeSummary> =
         dbQuery(db) {
             val rows = MealRecipesTable.selectAll().toList()
-            val images = recipeImageIds(rows.map { it[MealRecipesTable.id] })
+            val ids = rows.map { it[MealRecipesTable.id] }
+            val images = recipeImageIds(ids)
+            val categories = recipeCategoriesOf(rows.associate { it[MealRecipesTable.id] to it.confirmed() })
+            val ingredientNames = ingredientNamesByRecipe()
+            val lastPlanned = lastPlannedDays(today)
             rows.map {
                 val id = it[MealRecipesTable.id]
-                RecipeSummary(RecipeId(id), it[MealRecipesTable.name], it[MealRecipesTable.servings], images[id])
+                RecipeSummary(
+                    id = RecipeId(id),
+                    name = it[MealRecipesTable.name],
+                    servings = it[MealRecipesTable.servings],
+                    imageId = images[id],
+                    categories = categories.getValue(id),
+                    ingredientNames = ingredientNames[id].orEmpty(),
+                    lastPlannedOn = lastPlanned[id],
+                )
             }
+        }
+
+    override suspend fun saveCategories(
+        id: RecipeId,
+        categories: RecipeCategories,
+        at: Instant,
+    ): Boolean =
+        dbQuery(db) {
+            val updated = MealRecipesTable.update({ MealRecipesTable.id eq id.value }) { it[categorizedAt] = at.toEpochMilli() }
+            if (updated == 0) return@dbQuery false
+            deleteCategories(id)
+            insertCategories(id, categories)
+            true
         }
 
     override suspend fun findById(id: RecipeId): Recipe? =
@@ -59,8 +87,10 @@ class ExposedRecipeRepository(
                 it[createdBy] = recipe.createdBy.value
                 it[createdAt] = at.toEpochMilli()
                 it[updatedAt] = at.toEpochMilli()
+                it[categorizedAt] = at.toEpochMilli().takeIf { recipe.categories.confirmed }
             }
             insertContent(recipe)
+            insertCategories(recipe.id, recipe.categories)
             RecipeSaveOutcome.SAVED
         }
 
@@ -78,9 +108,12 @@ class ExposedRecipeRepository(
                 it[servings] = recipe.servings
                 it[sourceUrl] = recipe.sourceUrl
                 it[updatedAt] = at.toEpochMilli()
+                if (recipe.categories.confirmed) it[categorizedAt] = at.toEpochMilli()
             }
             deleteContent(recipe.id)
             insertContent(recipe)
+            deleteCategories(recipe.id)
+            insertCategories(recipe.id, recipe.categories)
             RecipeSaveOutcome.SAVED
         }
 
@@ -91,6 +124,7 @@ class ExposedRecipeRepository(
             MealRecipeNotesTable.deleteWhere { MealRecipeNotesTable.recipeId eq id.value }
             MealRecipeImagesTable.deleteWhere { MealRecipeImagesTable.recipeId eq id.value }
             deleteContent(id)
+            deleteCategories(id)
             MealRecipesTable.deleteWhere { MealRecipesTable.id eq id.value } > 0
         }
 
@@ -149,6 +183,9 @@ class ExposedRecipeRepository(
             sourceUrl = row[MealRecipesTable.sourceUrl],
             createdBy = MemberId(row[MealRecipesTable.createdBy]),
             imageId = recipeImageIds(listOf(id))[id],
+            categories = recipeCategoriesOf(mapOf(id to row.confirmed())).getValue(id),
         )
     }
+
+    private fun ResultRow.confirmed() = this[MealRecipesTable.categorizedAt] != null
 }

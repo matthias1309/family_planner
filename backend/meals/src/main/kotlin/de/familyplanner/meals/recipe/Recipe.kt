@@ -2,6 +2,7 @@ package de.familyplanner.meals.recipe
 
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.meals.plan.Ingredient
+import java.time.LocalDate
 
 @JvmInline
 value class RecipeId(
@@ -17,6 +18,7 @@ data class Recipe(
     val sourceUrl: String?,
     val createdBy: MemberId,
     val imageId: RecipeImageId? = null,
+    val categories: RecipeCategories = RecipeCategories(),
 )
 
 data class RecipeSummary(
@@ -24,6 +26,10 @@ data class RecipeSummary(
     val name: String,
     val servings: Int,
     val imageId: RecipeImageId? = null,
+    val categories: RecipeCategories = RecipeCategories(),
+    val ingredientNames: List<String> = emptyList(),
+    /** Last day up to today with an approved dish from this recipe. */
+    val lastPlannedOn: LocalDate? = null,
 )
 
 /** Result of an atomic recipe write. */

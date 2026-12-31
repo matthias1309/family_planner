@@ -3,7 +3,7 @@
 ## Abgedeckte Anforderungen
 
 REQ-MEAL-010, REQ-MEAL-011, REQ-MEAL-012, REQ-MEAL-013 (Phase 2), REQ-MEAL-001, REQ-MEAL-032 und – auf der App-Seite
-(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) sowie REQ-MEAL-073, -076, -077 und -080 (Server-Anteil: Rezeptbilder, Phase 10a; App: Phase 10b/10c) sowie REQ-MEAL-081, -082, -084, -085 und der Server-Anteil von -083 (Vor- und Nachspeise, Phase 11a; App: Phase 11b) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
+(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) sowie REQ-MEAL-073, -076, -077 und -080 (Server-Anteil: Rezeptbilder, Phase 10a; App: Phase 10b/10c) sowie REQ-MEAL-081, -082, -084, -085 und der Server-Anteil von -083 (Vor- und Nachspeise, Phase 11a; App: Phase 11b) sowie der Server-Anteil von REQ-MEAL-086, -088, -090, -091 und -092 (Rezepte ordnen & filtern, Phase 12a; App: Phase 12b/12c) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
 Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md).
 Fristen ohne Fernzugriff: [ADR-0007](../02-architecture/adr/0007-meal-deadlines-without-remote-access.md).
 Die Eltern-UI in der App (Phase 2b) steht im Abschnitt „App-Seite (Phase 2b)“, Essensplan und Offline-Cache im Abschnitt
@@ -164,7 +164,7 @@ Rezepte nur durch Eltern). Phase 5a ist Backend/API; Oberflächen und Umrechnung
 | Rezept-Zutaten | mindestens 1, sonst 400 |
 | Schritte | roh ≤ 100, getrimmt, leere entfernt, danach ≤ 30, je ≤ 1000 Zeichen; 0 Schritte erlaubt |
 | Quell-URL | getrimmt, leer → `null`; ≤ 500; parsebar, Schema `http`/`https`, Host nicht leer, sonst 400 |
-| Suche | `query` getrimmt, leer → alle, > 60 → 400; Treffer = Name enthält Query (ohne Groß-/Kleinschreibung); sortiert nach Name |
+| Suche | `query` getrimmt, leer → alle, > 60 → 400; Treffer = Name oder eine Zutat enthält Query (ohne Groß-/Kleinschreibung); Namenstreffer zuerst, jeweils sortiert nach Name (seit Phase 12a) |
 | Rezept ändern | ersetzt Inhalt vollständig, `createdBy` bleibt; bestehende Gerichte bleiben unverändert |
 | Rezept löschen | löscht Zutaten/Schritte; `meal_dishes.recipe_id` der Gerichte → `NULL`; Gerichte bleiben; unbekannt → 404 |
 
@@ -316,6 +316,34 @@ Lesen und Schreiben liegen in `persistence/DishCourseRows.kt`.
 
 **Tests:** `CoursesTest`, `DishCourseViewModelTest`, `DishCourseScreensTest`, `RemoteMealPlanRepositoryTest`,
 `DataStorePlanCacheTest`, `RecipeViewModelsTest`, `PlanScreensTest`, `TodayMealTest`.
+
+## Rezepte ordnen & filtern (Phase 12a)
+
+Entscheidung: [ADR-0026](../02-architecture/adr/0026-recipe-categories.md). Server-Anteil von REQ-MEAL-086, -088, -090, -091
+und -092; Oberflächen folgen in 12b und 12c.
+
+**Werte** (`recipe/RecipeCategories.kt`): `MealType` = `STARTER`, `MAIN`, `DESSERT`; `MainIngredient` = `MEAT`, `FISH`,
+`PASTA`, `RICE`, `POTATOES`, `VEGETABLES`, `LEGUMES`, `DOUGH`. `Recipe` und `RecipeSummary` tragen `RecipeCategories`
+(Mahlzeiten, Hauptzutaten, `confirmed`).
+
+**Regeln:**
+- Mindestens eine Mahlzeit, höchstens zwei Hauptzutaten; doppelte Werte entfallen, Ausgabe in Deklarationsreihenfolge.
+- `SaveRecipeRequest.mealTypes`/`mainIngredients` fehlt oder `null`: beim Ändern unverändert, beim Anlegen `MAIN` bzw.
+  keine. `mainIngredients: []` entfernt alle. So löschen ältere Apps nichts.
+- Bestätigt (`categorized`) ist ein Rezept, sobald Mahlzeiten mitgeschickt wurden. Nur Hauptzutaten bestätigen nicht.
+- `PUT /api/v1/meals/recipes/{recipeId}/categories` (nur Eltern) ersetzt beide Listen und bestätigt, ohne Zutaten und
+  Schritte anzufassen. Prüfreihenfolge: 403 → 400 → 404.
+- `lastPlannedOn`: spätester Tag bis heute (Europe/Berlin) mit einem freigegebenen Gericht aus dem Rezept, als Haupt-, Vor-
+  oder Nachspeise. Wird beim Lesen der Liste berechnet, nicht gespeichert.
+- Die Rezeptliste braucht eine feste Zahl Abfragen, unabhängig von der Rezeptzahl.
+
+**DB (V23):** `meal_recipe_meal_types` (PK `recipe_id`, `meal_type`), `meal_recipe_main_ingredients` (PK `recipe_id`,
+`main_ingredient`), `meal_recipes.categorized_at` (`NULL` = nie bestätigt), Indizes auf `recipe_id` von `meal_dishes` und
+`meal_dish_courses`. Startwerte: nur als Gang geplante Rezepte bekommen diese Gänge als Mahlzeit, alle anderen `MAIN`.
+Lesen und Schreiben liegen in `persistence/RecipeCategoryRows.kt`.
+
+**Tests:** `RecipeCategoriesTest`, `RecipeRulesTest`, `RecipeServiceTest`, `ExposedRecipeRepositoryTest`,
+`MealsMigrationV23Test`, `MealsRecipeCategoriesApiTest`.
 
 ## App-Seite (Phase 2b)
 

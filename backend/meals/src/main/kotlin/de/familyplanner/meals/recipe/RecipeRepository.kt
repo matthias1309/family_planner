@@ -1,9 +1,18 @@
 package de.familyplanner.meals.recipe
 
 import java.time.Instant
+import java.time.LocalDate
 
 interface RecipeRepository {
-    suspend fun findAllSummaries(): List<RecipeSummary>
+    /** [today] bounds [RecipeSummary.lastPlannedOn]: later days are only planned, not eaten yet. */
+    suspend fun findAllSummaries(today: LocalDate): List<RecipeSummary>
+
+    /** Atomically replaces the categories and confirms them; false if the recipe is unknown. */
+    suspend fun saveCategories(
+        id: RecipeId,
+        categories: RecipeCategories,
+        at: Instant,
+    ): Boolean
 
     suspend fun findById(id: RecipeId): Recipe?
 

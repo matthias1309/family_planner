@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.16.0
+  version: 0.17.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -485,7 +485,7 @@ paths:
       operationId: listRecipes
       tags: [meals]
       summary: Rezepte auflisten und suchen
-      description: Ohne query alle Rezepte, sonst Name enthält query (ohne Groß-/Kleinschreibung); sortiert nach Name.
+      description: Ohne query alle Rezepte, sonst Name oder eine Zutat enthält query (ohne Groß-/Kleinschreibung); Namenstreffer zuerst, jeweils sortiert nach Name.
       parameters:
         - name: query
           in: query
@@ -570,6 +570,28 @@ paths:
       responses:
         '204':
           description: Rezept gelöscht
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/meals/recipes/{recipeId}/categories:
+    put:
+      operationId: saveRecipeCategories
+      tags: [meals]
+      summary: Mahlzeit und Hauptzutat festlegen (nur Eltern)
+      description: Ändert nur die Zuordnung, nicht Zutaten oder Schritte (ADR-0026).
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SaveRecipeCategoriesRequest' }
+      responses:
+        '204':
+          description: Zuordnung gespeichert
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -2704,6 +2726,25 @@ components:
         quantity: { type: number, format: double, minimum: 0.001, maximum: 10000, nullable: true }
         unit: { type: string, maxLength: 20, nullable: true }
 
+    RecipeMealType:
+      type: string
+      description: STARTER = Vorspeise, MAIN = Hauptspeise, DESSERT = Nachspeise
+      enum: [STARTER, MAIN, DESSERT]
+
+    RecipeMainIngredient:
+      type: string
+      description: >-
+        MEAT = Fleisch, FISH = Fisch, PASTA = Nudeln, RICE = Reis, POTATOES = Kartoffeln, VEGETABLES = Gemüse,
+        LEGUMES = Hülsenfrüchte, DOUGH = Teig/Brot
+      enum: [MEAT, FISH, PASTA, RICE, POTATOES, VEGETABLES, LEGUMES, DOUGH]
+
+    SaveRecipeCategoriesRequest:
+      type: object
+      required: [mealTypes, mainIngredients]
+      properties:
+        mealTypes: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/RecipeMealType' } }
+        mainIngredients: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/RecipeMainIngredient' } }
+
     Recipe:
       type: object
       required: [id, name, servings, ingredients, steps, createdBy, notes]
@@ -2721,6 +2762,15 @@ components:
           description: Additiv seit 0.11.0; POST liefert [], PUT/GET den aktuellen Stand (zuletzt geändert zuerst).
           items: { $ref: '#/components/schemas/RecipeNote' }
         imageId: { type: string, format: uuid, nullable: true, description: 'Additiv seit 0.12.0; wechselt bei jedem Ersetzen (Cache-Schlüssel), null ohne Bild' }
+        mealTypes:
+          type: array
+          description: Additiv seit 0.17.0; mindestens eine, in Essensreihenfolge (ADR-0026)
+          items: { $ref: '#/components/schemas/RecipeMealType' }
+        mainIngredients:
+          type: array
+          maxItems: 2
+          description: Additiv seit 0.17.0
+          items: { $ref: '#/components/schemas/RecipeMainIngredient' }
 
     RecipeImage:
       type: object
@@ -2786,6 +2836,26 @@ components:
         name: { type: string, minLength: 1, maxLength: 60 }
         servings: { type: integer, minimum: 1, maximum: 20 }
         imageId: { type: string, format: uuid, nullable: true, description: 'Additiv seit 0.12.0; wechselt bei jedem Ersetzen (Cache-Schlüssel), null ohne Bild' }
+        mealTypes:
+          type: array
+          description: Additiv seit 0.17.0; mindestens eine, in Essensreihenfolge (ADR-0026)
+          items: { $ref: '#/components/schemas/RecipeMealType' }
+        mainIngredients:
+          type: array
+          maxItems: 2
+          description: Additiv seit 0.17.0
+          items: { $ref: '#/components/schemas/RecipeMainIngredient' }
+        categorized: { type: boolean, description: 'Additiv seit 0.17.0; false, solange kein Elternteil die Zuordnung gespeichert hat' }
+        ingredientNames:
+          type: array
+          maxItems: 30
+          description: Additiv seit 0.17.0; Namen der Zutaten in Rezeptreihenfolge, für Suche und Vorschlag in der App
+          items: { type: string, maxLength: 80 }
+        lastPlannedOn:
+          type: string
+          format: date
+          nullable: true
+          description: Additiv seit 0.17.0; letzter Tag bis heute mit einem freigegebenen Gericht aus diesem Rezept, auch als Vor- oder Nachspeise
 
     SaveRecipeRequest:
       type: object
@@ -2800,6 +2870,19 @@ components:
           maxItems: 100
           items: { type: string, maxLength: 1000 }
         sourceUrl: { type: string, maxLength: 500, nullable: true }
+        mealTypes:
+          type: array
+          nullable: true
+          minItems: 1
+          maxItems: 3
+          description: Additiv seit 0.17.0; fehlt/null = beim Ändern unverändert, beim Anlegen MAIN. Gesetzt = Zuordnung bestätigt.
+          items: { $ref: '#/components/schemas/RecipeMealType' }
+        mainIngredients:
+          type: array
+          nullable: true
+          maxItems: 2
+          description: Additiv seit 0.17.0; fehlt/null = beim Ändern unverändert, beim Anlegen keine; [] entfernt alle.
+          items: { $ref: '#/components/schemas/RecipeMainIngredient' }
 
     PlanDay:
       type: object

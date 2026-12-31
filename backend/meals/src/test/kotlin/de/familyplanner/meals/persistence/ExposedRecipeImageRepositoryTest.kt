@@ -136,7 +136,7 @@ class ExposedRecipeImageRepositoryTest {
             recipes.createIfNameFree(recipe(plain, "Suppe"), now)
             images.save(image("i1"))
 
-            val summaries = recipes.findAllSummaries().associate { it.id to it.imageId }
+            val summaries = recipes.findAllSummaries(LocalDate.parse("2026-10-14")).associate { it.id to it.imageId }
 
             assertEquals(mapOf(recipeId to RecipeImageId("i1"), plain to null), summaries)
             assertEquals(RecipeImageId("i1"), recipes.findById(recipeId)!!.imageId)

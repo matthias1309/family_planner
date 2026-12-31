@@ -53,6 +53,20 @@ class RecipeRulesTest {
     }
 
     @Test
+    fun `REQ-MEAL-091 search finds ingredient, name matches first`() {
+        val all =
+            listOf(
+                summary("1", "Carbonara").copy(ingredientNames = listOf("Spaghetti", "Lauch")),
+                summary("2", "Lauchsuppe"),
+                summary("3", "Pfannkuchen").copy(ingredientNames = listOf("Mehl")),
+                summary("4", "Auflauf").copy(ingredientNames = listOf("LAUCH", "Lauchzwiebel")),
+            )
+
+        assertEquals(listOf("2", "4", "1"), matchingRecipes(all, "lauch").map { it.id.value })
+        assertEquals(listOf("4", "1", "2", "3"), matchingRecipes(all, null).map { it.id.value })
+    }
+
+    @Test
     fun `REQ-MEAL-060 too long query is rejected`() {
         assertFailsWith<AppException.Validation> { matchingRecipes(emptyList(), "x".repeat(61)) }
     }

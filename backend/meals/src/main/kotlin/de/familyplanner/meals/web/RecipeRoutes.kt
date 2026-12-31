@@ -2,6 +2,7 @@ package de.familyplanner.meals.web
 
 import de.familyplanner.api.model.RecipeListResponse
 import de.familyplanner.api.model.RecipeResponse
+import de.familyplanner.api.model.SaveRecipeCategoriesRequest
 import de.familyplanner.api.model.SaveRecipeRequest
 import de.familyplanner.core.auth.AUTH_DEVICE
 import de.familyplanner.core.auth.principalOrThrow
@@ -47,6 +48,13 @@ fun Route.recipeRoutes(
             val recipe = recipes.update(id, call.receive<SaveRecipeRequest>().toInput())
             call.respond(RecipeResponse(success = true, data = recipe.toApi(notes.list(id))))
         }
+        put("/api/v1/meals/recipes/{recipeId}/categories") {
+            call.requireParent()
+            val id = call.recipeId()
+            val request = call.receive<SaveRecipeCategoriesRequest>()
+            recipes.saveCategories(id, request.mealTypes.toMealTypes(), request.mainIngredients.toMainIngredients())
+            call.respond(HttpStatusCode.NoContent)
+        }
         delete("/api/v1/meals/recipes/{recipeId}") {
             call.requireParent()
             recipes.delete(call.recipeId())
@@ -57,4 +65,13 @@ fun Route.recipeRoutes(
 
 internal fun ApplicationCall.recipeId() = RecipeId(uuidParameter("recipeId"))
 
-private fun SaveRecipeRequest.toInput() = RecipeInput(name, servings, ingredients.map { it.toDomain() }, steps, sourceUrl)
+private fun SaveRecipeRequest.toInput() =
+    RecipeInput(
+        name = name,
+        servings = servings,
+        ingredients = ingredients.map { it.toDomain() },
+        steps = steps,
+        sourceUrl = sourceUrl,
+        mealTypes = mealTypes?.toMealTypes(),
+        mainIngredients = mainIngredients?.toMainIngredients(),
+    )
