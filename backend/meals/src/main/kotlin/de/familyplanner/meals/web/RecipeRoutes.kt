@@ -52,7 +52,12 @@ fun Route.recipeRoutes(
             call.requireParent()
             val id = call.recipeId()
             val request = call.receive<SaveRecipeCategoriesRequest>()
-            recipes.saveCategories(id, request.mealTypes.toMealTypes(), request.mainIngredients.toMainIngredients())
+            recipes.saveCategories(
+                id,
+                request.mealTypes.toMealTypes(),
+                request.mainIngredients.toMainIngredients(),
+                request.diets?.toDiets(),
+            )
             call.respond(HttpStatusCode.NoContent)
         }
         delete("/api/v1/meals/recipes/{recipeId}") {
@@ -74,4 +79,5 @@ private fun SaveRecipeRequest.toInput() =
         sourceUrl = sourceUrl,
         mealTypes = mealTypes?.toMealTypes(),
         mainIngredients = mainIngredients?.toMainIngredients(),
+        diets = diets?.toDiets(),
     )

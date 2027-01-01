@@ -33,11 +33,11 @@ class InMemoryRecipeRepository : RecipeRepository {
 
     override suspend fun saveCategories(
         id: RecipeId,
-        categories: RecipeCategories,
         at: Instant,
+        change: (RecipeCategories) -> RecipeCategories,
     ): Boolean {
         val existing = recipes[id] ?: return false
-        recipes[id] = existing.copy(categories = categories)
+        recipes[id] = existing.copy(categories = change(existing.categories))
         return true
     }
 

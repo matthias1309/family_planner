@@ -14,6 +14,7 @@ import de.familyplanner.meals.plan.DishId
 import de.familyplanner.meals.plan.DishStatus
 import de.familyplanner.meals.plan.Ingredient
 import de.familyplanner.meals.plan.RecipeRef
+import de.familyplanner.meals.recipe.Diet
 import de.familyplanner.meals.recipe.MainIngredient
 import de.familyplanner.meals.recipe.MealType
 import de.familyplanner.meals.recipe.Recipe
@@ -196,8 +197,8 @@ class ExposedRecipeRepositoryTest {
             repository.createIfNameFree(recipe("r1"), now)
             val unconfirmed = summary("r1").categories
 
-            val saved = repository.saveCategories(RecipeId("r1"), categories, now)
-            val unknown = repository.saveCategories(RecipeId("nope"), categories, now)
+            val saved = repository.saveCategories(RecipeId("r1"), now) { categories }
+            val unknown = repository.saveCategories(RecipeId("nope"), now) { categories }
 
             assertFalse(unconfirmed.confirmed)
             assertTrue(saved)
@@ -217,6 +218,65 @@ class ExposedRecipeRepositoryTest {
                     MealRecipeMealTypesTable.selectAll().count() + MealRecipeMainIngredientsTable.selectAll().count()
                 }
             assertEquals(0L, left)
+        }
+
+    private val allDiets = RecipeCategories(confirmed = true, diets = Diet.entries.toList(), dietsConfirmed = true)
+
+    @Test
+    fun `REQ-MEAL-093 diets roundtrip and are replaced`() =
+        runTest {
+            // Arrange
+            val recipe = recipe("r1").copy(categories = allDiets)
+            repository.createIfNameFree(recipe, now)
+
+            // Act
+            val stored = repository.findById(RecipeId("r1"))
+            val listed = summary("r1")
+            val replacement = allDiets.copy(diets = listOf(Diet.GLUTEN_FREE))
+            repository.updateIfNameFree(recipe.copy(categories = replacement), now)
+
+            // Assert
+            assertEquals(recipe, stored)
+            assertEquals(allDiets, listed.categories)
+            assertEquals(replacement, repository.findById(RecipeId("r1"))?.categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 saving categories changes what is stored`() =
+        runTest {
+            repository.createIfNameFree(recipe("r1").copy(categories = allDiets), now)
+            var seen: RecipeCategories? = null
+
+            repository.saveCategories(RecipeId("r1"), now) {
+                seen = it
+                it.copy(diets = emptyList())
+            }
+
+            assertEquals(allDiets, seen)
+            assertEquals(allDiets.copy(diets = emptyList()), repository.findById(RecipeId("r1"))?.categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 discarded diets are open again in the database`() =
+        runTest {
+            val recipe = recipe("r1").copy(categories = allDiets)
+            repository.createIfNameFree(recipe, now)
+
+            repository.updateIfNameFree(recipe.copy(categories = RecipeCategories(confirmed = true)), now)
+
+            val categories = summary("r1").categories
+            assertFalse(categories.dietsConfirmed)
+            assertEquals(emptyList(), categories.diets)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 deleting a recipe removes its diets`() =
+        runTest {
+            repository.createIfNameFree(recipe("r1").copy(categories = allDiets), now)
+
+            repository.delete(RecipeId("r1"))
+
+            assertEquals(0L, transaction(db) { MealRecipeDietsTable.selectAll().count() })
         }
 
     @Test

@@ -164,6 +164,55 @@ class RecipeServiceTest {
         }
 
     @Test
+    fun `REQ-MEAL-093 create completes vegan and confirms`() =
+        runTest {
+            val recipe = service.create(parent, input().copy(diets = listOf(Diet.VEGAN)))
+
+            assertEquals(listOf(Diet.VEGETARIAN, Diet.VEGAN, Diet.LACTOSE_FREE), recipe.categories.diets)
+            assertTrue(recipe.categories.dietsConfirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 update without diets keeps them`() =
+        runTest {
+            val recipe = service.create(parent, input().copy(diets = listOf(Diet.GLUTEN_FREE)))
+
+            service.update(recipe.id, input())
+
+            assertEquals(recipe.categories, service.get(recipe.id).categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 saving categories without diets keeps them`() =
+        runTest {
+            val recipe = service.create(parent, input().copy(diets = listOf(Diet.GLUTEN_FREE)))
+
+            service.saveCategories(recipe.id, listOf(MealType.DESSERT), emptyList())
+
+            val categories = service.get(recipe.id).categories
+            assertEquals(listOf(Diet.GLUTEN_FREE), categories.diets)
+            assertTrue(categories.dietsConfirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-095 saving diets confirms them`() =
+        runTest {
+            val recipe = service.create(parent, input())
+
+            service.saveCategories(recipe.id, listOf(MealType.MAIN), emptyList(), emptyList())
+
+            assertTrue(service.get(recipe.id).categories.dietsConfirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 contradicting diets are rejected before the recipe is looked up`() =
+        runTest {
+            assertFailsWith<AppException.Validation> {
+                service.saveCategories(RecipeId("nope"), listOf(MealType.MAIN), listOf(MainIngredient.MEAT), listOf(Diet.VEGAN))
+            }
+        }
+
+    @Test
     fun `REQ-MEAL-090 today is the day in Berlin`() =
         runTest {
             val fixture = PlanFixture(start = Instant.parse("2026-10-14T22:30:00Z"))

@@ -22,6 +22,7 @@ data class RecipeInput(
     /** Null keeps the stored value (older apps do not know the field), see ADR-0026. */
     val mealTypes: List<MealType>? = null,
     val mainIngredients: List<MainIngredient>? = null,
+    val diets: List<Diet>? = null,
 )
 
 class RecipeService(
@@ -57,14 +58,17 @@ class RecipeService(
         return recipe.copy(imageId = existing.imageId)
     }
 
-    /** Parents only (checked by the route); touches neither ingredients nor steps. */
+    /** Parents only (checked by the route); touches neither ingredients nor steps. Null [diets] keeps the stored ones. */
     suspend fun saveCategories(
         id: RecipeId,
         mealTypes: List<MealType>,
         mainIngredients: List<MainIngredient>,
+        diets: List<Diet>? = null,
     ) {
-        val categories = RecipeCategories(validatedMealTypes(mealTypes), validatedMainIngredients(mainIngredients), confirmed = true)
-        if (!recipes.saveCategories(id, categories, clock.instant())) throw AppException.NotFound(RECIPE_NOT_FOUND)
+        val change = CategoryChange(mealTypes, mainIngredients, diets)
+        // Everything that can be invalid is in the request itself: 400 comes before 404.
+        RecipeCategories().changedBy(change)
+        if (!recipes.saveCategories(id, clock.instant()) { it.changedBy(change) }) throw AppException.NotFound(RECIPE_NOT_FOUND)
         log.info("Recipe categories saved: {}", id.value)
     }
 
@@ -85,17 +89,9 @@ class RecipeService(
         if (ingredients.isEmpty()) throw AppException.Validation("Bitte mindestens eine Zutat angeben")
         val steps = validatedSteps(input.steps)
         val sourceUrl = validatedSourceUrl(input.sourceUrl)
-        val categories = input.categoriesOver(stored)
+        val categories = stored.changedBy(CategoryChange(input.mealTypes, input.mainIngredients, input.diets))
         return Recipe(id, name, servings, ingredients, steps, sourceUrl, createdBy, categories = categories)
     }
-
-    /** Only a caller that knows meal types confirms the categories. */
-    private fun RecipeInput.categoriesOver(stored: RecipeCategories) =
-        RecipeCategories(
-            mealTypes = mealTypes?.let(::validatedMealTypes) ?: stored.mealTypes,
-            mainIngredients = mainIngredients?.let(::validatedMainIngredients) ?: stored.mainIngredients,
-            confirmed = mealTypes != null || stored.confirmed,
-        )
 
     private fun requireSaved(outcome: RecipeSaveOutcome) {
         val error =

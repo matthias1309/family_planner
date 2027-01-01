@@ -1,11 +1,13 @@
 package de.familyplanner.meals.persistence
 
 import de.familyplanner.meals.plan.DishStatus
+import de.familyplanner.meals.recipe.Diet
 import de.familyplanner.meals.recipe.MainIngredient
 import de.familyplanner.meals.recipe.MealType
 import de.familyplanner.meals.recipe.RecipeCategories
 import de.familyplanner.meals.recipe.RecipeId
 import org.jetbrains.exposed.v1.core.JoinType
+import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.inList
@@ -18,16 +20,22 @@ import org.jetbrains.exposed.v1.jdbc.select
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import java.time.LocalDate
 
-/** Categories by recipe ID, in declaration order; `confirmed` comes from the recipe row. */
-internal fun recipeCategoriesOf(rows: Map<String, Boolean>): Map<String, RecipeCategories> {
-    val mealTypes = mealTypesOf(rows.keys.toList())
-    val mainIngredients = mainIngredientsOf(rows.keys.toList())
-    return rows.mapValues { (id, confirmed) ->
-        RecipeCategories(
-            mealTypes = mealTypes[id].orEmpty().ifEmpty { listOf(MealType.MAIN) },
-            mainIngredients = mainIngredients[id].orEmpty(),
-            confirmed = confirmed,
-        )
+/** Categories by recipe ID, in declaration order; [rows] are complete rows of [MealRecipesTable]. */
+internal fun recipeCategoriesOf(rows: List<ResultRow>): Map<String, RecipeCategories> {
+    val ids = rows.map { it[MealRecipesTable.id] }
+    val mealTypes = mealTypesOf(ids)
+    val mainIngredients = mainIngredientsOf(ids)
+    val diets = dietsOf(ids)
+    return rows.associate { row ->
+        val id = row[MealRecipesTable.id]
+        id to
+            RecipeCategories(
+                mealTypes = mealTypes[id].orEmpty().ifEmpty { listOf(MealType.MAIN) },
+                mainIngredients = mainIngredients[id].orEmpty(),
+                confirmed = row[MealRecipesTable.categorizedAt] != null,
+                diets = diets[id].orEmpty(),
+                dietsConfirmed = row[MealRecipesTable.dietsConfirmedAt] != null,
+            )
     }
 }
 
@@ -46,6 +54,13 @@ private fun mainIngredientsOf(recipeIds: List<String>): Map<String, List<MainIng
             MainIngredient.valueOf(it[MealRecipeMainIngredientsTable.mainIngredient])
         }.mapValues { (_, values) -> values.sorted() }
 
+private fun dietsOf(recipeIds: List<String>): Map<String, List<Diet>> =
+    MealRecipeDietsTable
+        .selectAll()
+        .where { MealRecipeDietsTable.recipeId inList recipeIds }
+        .groupBy({ it[MealRecipeDietsTable.recipeId] }) { Diet.valueOf(it[MealRecipeDietsTable.diet]) }
+        .mapValues { (_, values) -> values.sorted() }
+
 internal fun JdbcTransaction.insertCategories(
     recipeId: RecipeId,
     categories: RecipeCategories,
@@ -58,11 +73,16 @@ internal fun JdbcTransaction.insertCategories(
         this[MealRecipeMainIngredientsTable.recipeId] = recipeId.value
         this[MealRecipeMainIngredientsTable.mainIngredient] = it.name
     }
+    MealRecipeDietsTable.batchInsert(categories.diets) {
+        this[MealRecipeDietsTable.recipeId] = recipeId.value
+        this[MealRecipeDietsTable.diet] = it.name
+    }
 }
 
 internal fun JdbcTransaction.deleteCategories(recipeId: RecipeId) {
     MealRecipeMealTypesTable.deleteWhere { MealRecipeMealTypesTable.recipeId eq recipeId.value }
     MealRecipeMainIngredientsTable.deleteWhere { MealRecipeMainIngredientsTable.recipeId eq recipeId.value }
+    MealRecipeDietsTable.deleteWhere { MealRecipeDietsTable.recipeId eq recipeId.value }
 }
 
 /** Ingredient names of all recipes in recipe order. */

@@ -3,7 +3,7 @@
 ## Abgedeckte Anforderungen
 
 REQ-MEAL-010, REQ-MEAL-011, REQ-MEAL-012, REQ-MEAL-013 (Phase 2), REQ-MEAL-001, REQ-MEAL-032 und – auf der App-Seite
-(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) sowie REQ-MEAL-073, -076, -077 und -080 (Server-Anteil: Rezeptbilder, Phase 10a; App: Phase 10b/10c) sowie REQ-MEAL-081, -082, -084, -085 und der Server-Anteil von -083 (Vor- und Nachspeise, Phase 11a; App: Phase 11b) sowie der Server-Anteil von REQ-MEAL-086, -088, -090, -091 und -092 (Rezepte ordnen & filtern, Phase 12a; App: Phase 12b/12c) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
+(Phase 3b) – REQ-MEAL-002 (Phase 3) sowie REQ-MEAL-020, -021, -022, -023, -030, -031, -033 (Phase 4, Backend/API) sowie REQ-MEAL-060, -062 und -063 (Server-Anteil: Rezeptsammlung, Rezeptbezug und strukturierte Zutaten am Gericht, Phase 5a; App: Phase 5b) sowie REQ-MEAL-040 und -041 (Server-Anteil: Einkaufsliste, Phase 6a; App: Phase 6b) sowie REQ-MEAL-064 bis -069 (Server-Anteil: Rezept-Notizen, Phase 8a; App: Phase 8b) sowie REQ-MEAL-073, -076, -077 und -080 (Server-Anteil: Rezeptbilder, Phase 10a; App: Phase 10b/10c) sowie REQ-MEAL-081, -082, -084, -085 und der Server-Anteil von -083 (Vor- und Nachspeise, Phase 11a; App: Phase 11b) sowie der Server-Anteil von REQ-MEAL-086, -088, -090, -091 und -092 (Rezepte ordnen & filtern, Phase 12a; App: Phase 12b/12c) sowie der Server-Anteil von REQ-MEAL-093, -094 und -095 (Ernährungsform, Phase 13a; App: Phase 13b) — siehe [meals.prd.md](../01-requirements/meals.prd.md).
 Konventionen für Feature-Module: [ADR-0010](../02-architecture/adr/0010-backend-feature-modules.md).
 Fristen ohne Fernzugriff: [ADR-0007](../02-architecture/adr/0007-meal-deadlines-without-remote-access.md).
 Die Eltern-UI in der App (Phase 2b) steht im Abschnitt „App-Seite (Phase 2b)“, Essensplan und Offline-Cache im Abschnitt
@@ -332,7 +332,8 @@ und -092; App-Seite siehe unten (12b Ordnen und Filtern, 12c Zuordnen).
   keine. `mainIngredients: []` entfernt alle. So löschen ältere Apps nichts.
 - Bestätigt (`categorized`) ist ein Rezept, sobald Mahlzeiten mitgeschickt wurden. Nur Hauptzutaten bestätigen nicht.
 - `PUT /api/v1/meals/recipes/{recipeId}/categories` (nur Eltern) ersetzt beide Listen und bestätigt, ohne Zutaten und
-  Schritte anzufassen. Prüfreihenfolge: 403 → 400 → 404.
+  Schritte anzufassen. Prüfreihenfolge: 403 → 400 → 404. Seit 13a nimmt der Aufruf zusätzlich `diets` an: fehlt es oder ist
+  es `null`, bleibt die Ernährungsform samt Bestätigung erhalten (Abschnitt „Ernährungsform (Phase 13a)“).
 - `lastPlannedOn`: spätester Tag bis heute (Europe/Berlin) mit einem freigegebenen Gericht aus dem Rezept, als Haupt-, Vor-
   oder Nachspeise. Wird beim Lesen der Liste berechnet, nicht gespeichert.
 - Die Rezeptliste braucht eine feste Zahl Abfragen, unabhängig von der Rezeptzahl.
@@ -387,6 +388,31 @@ und behalten die Auswahl.
 
 **Tests:** `RecipeCategorizeViewModelTest`, `RecipeCategorizeScreenTest`, `UseCasesTest`, `RemoteRecipeRepositoryTest`,
 `RecipeScreensTest`, `MealsModuleTest`.
+
+## Ernährungsform (Phase 13a)
+
+Entscheidung: [ADR-0027](../02-architecture/adr/0027-recipe-diets.md). Server-Anteil von REQ-MEAL-093, -094 und -095.
+
+**Werte** (`recipe/RecipeCategories.kt`): `Diet` = `VEGETARIAN`, `VEGAN`, `LACTOSE_FREE`, `GLUTEN_FREE`.
+`RecipeCategories` trägt zusätzlich `diets` und `dietsConfirmed`. Ein fehlender Wert heißt „nicht geprüft“, nie „enthält“.
+
+**Regeln** (`RecipeCategories.changedBy`):
+- `diets` fehlt oder `null`: Werte und Bestätigung bleiben. `[]` entfernt alle und bestätigt.
+- Bestätigt (`dietsConfirmed`) wird nur, wer `diets` mitschickt; `categorized` ist davon unabhängig.
+- „Vegan“ ergänzt „vegetarisch“ und „laktosefrei“; doppelte Werte entfallen, Ausgabe in Deklarationsreihenfolge.
+- Vegetarisch oder vegan mit Fleisch oder Fisch: mit `diets` im Request 400. Ohne `diets` (ältere App setzt Fleisch oder
+  Fisch) werden alle Ernährungsformen samt Bestätigung verworfen.
+
+**Schreiben:** `PUT …/categories` führt Änderung und gespeicherten Stand in der Schreibtransaktion zusammen
+(`RecipeRepository.saveCategories` nimmt eine Funktion). Ungültiges im Request selbst ergibt dort 400 vor 404. Ein
+Widerspruch zur gespeicherten Hauptzutat ist nur bei `PUT …/recipes/{recipeId}` möglich (`diets` ohne `mainIngredients`),
+weil `…/categories` die Hauptzutaten immer ersetzt.
+
+**DB (V24):** `meal_recipe_diets` (PK `recipe_id`, `diet`), `meal_recipes.diets_confirmed_at` (`NULL` = nie bestätigt).
+Vorhandene Rezepte starten unbestätigt. Die Rezeptliste braucht eine Abfrage mehr, weiter unabhängig von der Rezeptzahl.
+
+**Tests:** `RecipeCategoriesTest`, `RecipeServiceTest`, `ExposedRecipeRepositoryTest`, `MealsMigrationV24Test`,
+`MealsRecipeDietsApiTest`.
 
 ## App-Seite (Phase 2b)
 
