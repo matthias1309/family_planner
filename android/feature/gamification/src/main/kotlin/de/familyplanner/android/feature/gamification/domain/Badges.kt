@@ -17,10 +17,7 @@ data class Badge(
     val earned: Boolean,
     val awardedAt: Instant?,
     val progress: BadgeProgress?,
-) {
-    /** Geheim und noch nicht erhalten: Der Server liefert weder Titel noch Bedingung. */
-    val masked: Boolean get() = title == null
-}
+)
 
 data class BadgeOverview(
     val memberId: String,

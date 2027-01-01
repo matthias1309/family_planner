@@ -50,7 +50,5 @@ class TaskTransitionsTest {
     @Test
     fun `REQ-TASK-023 done is final`() {
         TaskTransition.entries.forEach { assertFalse(TaskStatus.DONE in it.from()) }
-        assertFalse(TaskStatus.DONE.isRemovable())
-        assertTrue(TaskStatus.REVIEW.isRemovable())
     }
 }

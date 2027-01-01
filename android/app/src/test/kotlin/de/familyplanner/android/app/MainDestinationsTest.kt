@@ -9,7 +9,6 @@ import de.familyplanner.android.app.TopLevelDestination.TODAY
 import de.familyplanner.android.core.data.session.Role
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class MainDestinationsTest {
@@ -28,6 +27,5 @@ class MainDestinationsTest {
         val destination: androidx.navigation.NavDestination? = null
 
         assertNull(destination.topLevelOf(topLevelDestinations(Role.CHILD)))
-        assertFalse(destination.showsNavigationBar(topLevelDestinations(Role.CHILD)))
     }
 }

@@ -17,6 +17,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 class RemotePointsRepositoryTest {
     private val json = createJson()
@@ -154,7 +155,7 @@ class RemotePointsRepositoryTest {
             assertEquals(12, overview.totalCount)
             assertEquals(true, overview.items[0].earned)
             assertEquals(7, overview.items[1].progress?.current)
-            assertEquals(true, overview.items[2].masked)
+            assertNull(overview.items[2].title)
             assertEquals("Bleib dran", overview.items[2].hint)
             assertEquals("/api/v1/gamification/members/c-1/badges", server.takeRequest().url.encodedPath)
         }

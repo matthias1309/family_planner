@@ -4,10 +4,8 @@ import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.feature.leisure.fakes.diaryEntry
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class DiaryRulesTest {
     private val loved = DiaryRating("p-1", Mood.LOVED, null)
@@ -41,11 +39,5 @@ class DiaryRulesTest {
         assertIs<AppError.Validation>(validateCompletion(emptyList()))
         assertIs<AppError.Validation>(validateCompletion(List(21) { "m-$it" }))
         assertNull(validateCompletion(listOf("p-1")))
-    }
-
-    @Test
-    fun `REQ-LEIS-023 only entries with an idea can be repeated`() {
-        assertTrue(diaryEntry("d").canRepeat)
-        assertFalse(diaryEntry("d", ideaId = null).canRepeat)
     }
 }

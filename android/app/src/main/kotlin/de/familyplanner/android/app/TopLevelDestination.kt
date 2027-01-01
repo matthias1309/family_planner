@@ -64,6 +64,3 @@ fun NavHostController.openMealsAndThen(open: NavHostController.() -> Unit) {
 /** Hauptbereich, zu dem das Ziel gehört; `null` auf Unterseiten (dort zeigt die App keine Leiste). */
 fun NavDestination?.topLevelOf(destinations: List<TopLevelDestination>): TopLevelDestination? =
     destinations.firstOrNull { d -> this?.hierarchy?.any { it.hasRoute(d.route::class) } == true }
-
-/** Sichtbarkeit der Leiste: nur auf den Hauptseiten. */
-fun NavDestination?.showsNavigationBar(destinations: List<TopLevelDestination>): Boolean = topLevelOf(destinations) != null

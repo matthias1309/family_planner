@@ -22,7 +22,6 @@ data class Schedule(
     val endTime: LocalTime?,
 ) {
     val lastDate: LocalDate get() = endDate ?: startDate
-    val isAllDay: Boolean get() = startTime == null
 
     fun touches(day: LocalDate): Boolean = !startDate.isAfter(day) && !lastDate.isBefore(day)
 

@@ -7,8 +7,6 @@ import java.time.LocalDate
 interface AttendanceRepository {
     suspend fun findProfiles(): List<AttendanceProfile>
 
-    suspend fun findProfile(memberId: MemberId): AttendanceProfile?
-
     /** Inserts or replaces the profile of its member. */
     suspend fun saveProfile(
         profile: AttendanceProfile,
