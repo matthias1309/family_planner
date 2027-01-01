@@ -13,7 +13,7 @@ import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeLimits
 
-/** Mahlzeit und Hauptzutat im Editor, mit Vorschlag aus den Zutaten (REQ-MEAL-086, -087). */
+/** Mahlzeit, Hauptzutat und Ernährungsform im Editor, mit Vorschlag aus den Zutaten (REQ-MEAL-086, -087, -093). */
 @Composable
 internal fun RecipeCategorySection(
     state: RecipeEditUiState,
@@ -31,6 +31,14 @@ internal fun RecipeCategorySection(
     )
     val suggestion = state.suggestion
     if (suggestion.isNotEmpty()) SuggestionRow(suggestion, enabled) { onEvent(RecipeCategoryEvent.SuggestionAccepted) }
+    Text(stringResource(R.string.recipe_diet_label), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.recipe_diet_hint), style = MaterialTheme.typography.bodySmall)
+    DietChips(
+        selected = state.categories.diets,
+        onToggle = { onEvent(RecipeCategoryEvent.DietToggled(it)) },
+        enabled = enabled,
+        locked = state.categories.lockedDiets,
+    )
 }
 
 @Composable

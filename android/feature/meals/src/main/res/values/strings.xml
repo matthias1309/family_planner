@@ -348,4 +348,9 @@
     <string name="recipe_image_unreadable">Bild konnte nicht gelesen werden.</string>
     <string name="recipe_image_not_saved">Rezept gespeichert, Bild konnte nicht übernommen werden.</string>
     <string name="recipe_image_ok">OK</string>
+    <string name="recipe_diet_label">Ernährungsform</string>
+    <string name="recipe_diet_hint">Nicht gewählt heißt „nicht geprüft“.</string>
+    <string name="recipe_lactose_unchecked">Laktose: nicht geprüft</string>
+    <string name="recipe_gluten_unchecked">Gluten: nicht geprüft</string>
+    <string name="recipes_unchecked_hidden">Nicht geprüfte Rezepte sind ausgeblendet.</string>
 </resources>

@@ -136,6 +136,28 @@ class UseCasesTest {
         }
 
     @Test
+    fun `REQ-MEAL-095 confirming without diets closes the recipe`() =
+        runTest {
+            repository.listResult = ApiResult.Success(listOf(quesadilla.copy(dietsConfirmed = false), carbonaraSummary))
+            loadIntoCache()
+
+            SaveRecipeCategoriesUseCase(repository, cache)("r-2", RecipeCategories())
+
+            assertEquals(true, cache.read()?.first()?.dietsConfirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-095 saving a recipe confirms its diets in the kept list`() =
+        runTest {
+            repository.listResult = ApiResult.Success(listOf(carbonaraSummary.copy(dietsConfirmed = false)))
+            loadIntoCache()
+
+            save("r-1", input())
+
+            assertEquals(true, cache.read()?.single()?.dietsConfirmed)
+        }
+
+    @Test
     fun `REQ-MEAL-092 failed saving leaves the kept list`() =
         runTest {
             loadIntoCache()

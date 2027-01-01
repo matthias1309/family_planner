@@ -30,6 +30,7 @@ import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeLimits
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeSummary
 import de.familyplanner.android.feature.meals.ui.image.RecipeThumbnail
+import de.familyplanner.android.feature.meals.ui.recipe.DietChips
 import de.familyplanner.android.feature.meals.ui.recipe.MainIngredientChips
 import de.familyplanner.android.feature.meals.ui.recipe.MealTypeChips
 import org.koin.androidx.compose.koinViewModel
@@ -167,5 +168,13 @@ private fun Choice(
         onToggle = { onEvent(RecipeCategorizeEvent.MainIngredientToggled(it)) },
         enabled = !state.isBusy,
         maxSelected = RecipeLimits.MAIN_INGREDIENTS_MAX,
+    )
+    Text(stringResource(R.string.recipe_diet_label), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.recipe_diet_hint), style = MaterialTheme.typography.bodySmall)
+    DietChips(
+        selected = state.categories.diets,
+        onToggle = { onEvent(RecipeCategorizeEvent.DietToggled(it)) },
+        enabled = !state.isBusy,
+        locked = state.categories.lockedDiets,
     )
 }

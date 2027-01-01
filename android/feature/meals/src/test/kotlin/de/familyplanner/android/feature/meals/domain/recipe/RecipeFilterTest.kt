@@ -94,4 +94,36 @@ class RecipeFilterTest {
     fun `REQ-MEAL-091 ingredient hit is found after name hits`() {
         assertEquals(listOf("Lauch-Risotto", "Carbonara"), names(query = " LAUCH "))
     }
+
+    private fun diet(
+        name: String,
+        vararg diets: Diet,
+    ) = recipe(name).copy(categories = RecipeCategories(diets = diets.toSet()))
+
+    @Test
+    fun `REQ-MEAL-094 all chosen diets must match`() {
+        val recipes =
+            listOf(
+                diet("beides", Diet.VEGETARIAN, Diet.GLUTEN_FREE),
+                diet("nur vegetarisch", Diet.VEGETARIAN),
+                diet("nur glutenfrei", Diet.GLUTEN_FREE),
+                diet("ungeprüft"),
+            )
+        val filter = RecipeFilter(diets = setOf(Diet.VEGETARIAN, Diet.GLUTEN_FREE))
+
+        assertEquals(listOf("beides"), names(filter = filter, recipes = recipes))
+    }
+
+    @Test
+    fun `REQ-MEAL-094 a diet alone makes the filter active`() {
+        assertTrue(RecipeFilter(diets = setOf(Diet.VEGAN)).isActive)
+    }
+
+    @Test
+    fun `REQ-MEAL-094 only lactose and gluten hide unchecked recipes`() {
+        assertTrue(RecipeFilter(diets = setOf(Diet.LACTOSE_FREE)).hidesUnchecked)
+        assertTrue(RecipeFilter(diets = setOf(Diet.GLUTEN_FREE)).hidesUnchecked)
+        assertFalse(RecipeFilter(diets = setOf(Diet.VEGETARIAN, Diet.VEGAN)).hidesUnchecked)
+        assertFalse(RecipeFilter().hidesUnchecked)
+    }
 }

@@ -4,6 +4,7 @@ import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.testing.InMemorySessionStore
 import de.familyplanner.android.core.testing.MainDispatcherRule
 import de.familyplanner.android.core.ui.BerlinZone
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
@@ -211,5 +212,72 @@ class RecipeCategoryViewModelsTest {
         viewModel.onEvent(RecipeCategoryEvent.SuggestionAccepted)
 
         assertEquals(setOf(MainIngredient.PASTA), viewModel.state.value.categories.mainIngredients)
+    }
+
+    private fun RecipeEditViewModel.toggle(diet: Diet) = onEvent(RecipeCategoryEvent.DietToggled(diet))
+
+    @Test
+    fun `REQ-MEAL-093 chosen diets are saved`() {
+        val viewModel = filledEditViewModel()
+
+        viewModel.toggle(Diet.GLUTEN_FREE)
+        viewModel.onEvent(RecipeEditEvent.Save)
+
+        assertEquals(
+            setOf(Diet.GLUTEN_FREE),
+            recipes.created
+                .single()
+                .categories.diets,
+        )
+    }
+
+    @Test
+    fun `REQ-MEAL-093 accepting a meat suggestion removes vegetarian`() {
+        val viewModel = filledEditViewModel("500 g Hackfleisch")
+        viewModel.toggle(Diet.VEGETARIAN)
+
+        viewModel.onEvent(RecipeCategoryEvent.SuggestionAccepted)
+
+        assertEquals(setOf(MainIngredient.MEAT), viewModel.state.value.categories.mainIngredients)
+        assertEquals(emptySet(), viewModel.state.value.categories.diets)
+    }
+
+    @Test
+    fun `REQ-MEAL-093 import keeps chosen diets`() {
+        val viewModel = editViewModel()
+        viewModel.toggle(Diet.GLUTEN_FREE)
+        viewModel.onEvent(RecipeEditEvent.SourceUrlChanged("https://www.rewe.de/rezepte/x/"))
+
+        viewModel.onEvent(RecipeEditEvent.Import)
+
+        assertEquals(setOf(Diet.GLUTEN_FREE), viewModel.state.value.categories.diets)
+    }
+
+    @Test
+    fun `REQ-MEAL-094 vegan in the filter selects nothing else`() {
+        val viewModel = filterViewModel()
+
+        viewModel.onEvent(RecipeListEvent.DietToggled(Diet.VEGAN))
+
+        assertEquals(setOf(Diet.VEGAN), viewModel.state.value.filter.diets)
+        assertEquals(emptyList(), viewModel.visibleIds())
+    }
+
+    @Test
+    fun `REQ-MEAL-094 reset clears the diets`() {
+        val viewModel = filterViewModel()
+        viewModel.onEvent(RecipeListEvent.DietToggled(Diet.LACTOSE_FREE))
+
+        viewModel.onEvent(RecipeListEvent.ResetFilter)
+
+        assertFalse(viewModel.state.value.filter.isActive)
+        assertEquals(listOf("r-c", "r-p"), viewModel.visibleIds())
+    }
+
+    @Test
+    fun `REQ-MEAL-095 assigned recipe without confirmed diets is counted`() {
+        recipes.listResult = ApiResult.Success(listOf(crumble, pasta.copy(dietsConfirmed = false)))
+
+        assertEquals(1, listViewModel().state.value.uncategorizedCount)
     }
 }

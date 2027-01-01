@@ -5,6 +5,7 @@ import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Session
 import de.familyplanner.android.core.testing.InMemorySessionStore
 import de.familyplanner.android.core.testing.MainDispatcherRule
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
@@ -292,5 +293,94 @@ class RecipeCategorizeViewModelTest {
 
         mainDispatcher.dispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.state.value.canConfirm)
+    }
+
+    private val reviewed =
+        RecipeSummary(
+            "r-4",
+            "Nudelsalat",
+            4,
+            categories = RecipeCategories(setOf(MealType.DESSERT)),
+            ingredientNames = listOf("Spaghetti"),
+            dietsConfirmed = false,
+        )
+
+    @Test
+    fun `REQ-MEAL-095 assigned recipe without confirmed diets is in the queue`() {
+        repository.listResult = ApiResult.Success(listOf(reviewed, confirmed))
+
+        assertEquals(
+            listOf("r-4"),
+            viewModel()
+                .state.value.queue
+                .map { it.id },
+        )
+    }
+
+    @Test
+    fun `REQ-MEAL-095 assigned recipe gets no main ingredient suggestion`() {
+        repository.listResult = ApiResult.Success(listOf(reviewed))
+
+        val state = viewModel().state.value
+
+        assertEquals(reviewed.categories, state.categories)
+        assertFalse(state.isSuggestion)
+    }
+
+    @Test
+    fun `REQ-MEAL-093 a meat suggestion removes stored vegetarian`() {
+        val mince =
+            spaghetti.copy(
+                ingredientNames = listOf("Hackfleisch"),
+                categories = RecipeCategories(diets = setOf(Diet.VEGETARIAN)),
+            )
+        repository.listResult = ApiResult.Success(listOf(mince))
+
+        val state = viewModel().state.value
+
+        assertEquals(setOf(MainIngredient.MEAT), state.categories.mainIngredients)
+        assertEquals(emptySet(), state.categories.diets)
+    }
+
+    @Test
+    fun `REQ-MEAL-095 confirm saves the chosen diets and keeps the mark`() {
+        val viewModel = viewModel().send(RecipeCategorizeEvent.Skip)
+
+        viewModel.onEvent(RecipeCategorizeEvent.DietToggled(Diet.GLUTEN_FREE))
+        assertTrue(viewModel.state.value.isSuggestion)
+        mainDispatcher.dispatcher.scheduler.advanceUntilIdle()
+        viewModel.onEvent(RecipeCategorizeEvent.Confirm)
+
+        assertEquals(
+            setOf(Diet.GLUTEN_FREE),
+            repository.savedCategories
+                .single()
+                .second.diets,
+        )
+    }
+
+    @Test
+    fun `REQ-MEAL-095 network error keeps the chosen diets`() {
+        repository.categoriesResult = ApiResult.Failure(AppError.Network)
+        val viewModel = viewModel().send(RecipeCategorizeEvent.DietToggled(Diet.VEGAN))
+
+        viewModel.onEvent(RecipeCategorizeEvent.Confirm)
+
+        assertEquals(AppError.Network, viewModel.state.value.error)
+        assertEquals(
+            setOf(Diet.VEGAN, Diet.VEGETARIAN, Diet.LACTOSE_FREE),
+            viewModel.state.value.categories.diets,
+        )
+    }
+
+    @Test
+    fun `REQ-MEAL-095 diets are locked while saving`() {
+        repository.categoriesGate = CompletableDeferred()
+        val viewModel = viewModel()
+
+        viewModel.onEvent(RecipeCategorizeEvent.Confirm)
+        viewModel.onEvent(RecipeCategorizeEvent.DietToggled(Diet.VEGAN))
+
+        assertEquals(emptySet(), viewModel.state.value.categories.diets)
     }
 }
