@@ -1,9 +1,9 @@
 package de.familyplanner.gamification.badges
 
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.MemberRepository
 import de.familyplanner.core.member.Role
-import de.familyplanner.gamification.account.Actor
 import de.familyplanner.gamification.ledger.LedgerRepository
 import de.familyplanner.gamification.requireChild
 import kotlinx.coroutines.CancellationException

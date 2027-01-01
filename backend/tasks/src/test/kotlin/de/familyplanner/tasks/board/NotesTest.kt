@@ -1,6 +1,7 @@
 package de.familyplanner.tasks.board
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.tasks.catalog.CatalogTaskId
 import de.familyplanner.tasks.fakes.TasksFixture
 import kotlinx.coroutines.test.runTest

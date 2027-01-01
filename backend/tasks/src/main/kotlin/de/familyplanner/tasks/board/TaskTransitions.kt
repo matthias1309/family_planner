@@ -1,5 +1,6 @@
 package de.familyplanner.tasks.board
 
+import de.familyplanner.core.member.Actor
 import de.familyplanner.tasks.board.TaskStatus.DONE
 import de.familyplanner.tasks.board.TaskStatus.REVIEW
 import de.familyplanner.tasks.board.TaskStatus.TODO

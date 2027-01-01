@@ -3,13 +3,13 @@ package de.familyplanner.meals.fakes
 import de.familyplanner.core.fakes.InMemoryMemberRepository
 import de.familyplanner.core.fakes.MutableClock
 import de.familyplanner.core.fakes.aMember
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.Role
 import de.familyplanner.meals.attendance.AttendancePattern
 import de.familyplanner.meals.attendance.AttendanceProfile
 import de.familyplanner.meals.attendance.AttendanceService
 import de.familyplanner.meals.attendance.DeadlineSettingsService
-import de.familyplanner.meals.plan.Actor
 import de.familyplanner.meals.plan.Dish
 import de.familyplanner.meals.plan.DishId
 import de.familyplanner.meals.plan.DishInput

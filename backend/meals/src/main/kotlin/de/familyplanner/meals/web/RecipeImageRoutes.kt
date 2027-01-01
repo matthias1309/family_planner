@@ -4,6 +4,7 @@ import de.familyplanner.api.model.RecipeImageResponse
 import de.familyplanner.core.auth.AUTH_DEVICE
 import de.familyplanner.core.auth.principalOrThrow
 import de.familyplanner.core.auth.requireParent
+import de.familyplanner.core.auth.toActor
 import de.familyplanner.core.error.AppException
 import de.familyplanner.meals.recipe.IMAGE_TOO_LARGE
 import de.familyplanner.meals.recipe.NOT_A_JPEG

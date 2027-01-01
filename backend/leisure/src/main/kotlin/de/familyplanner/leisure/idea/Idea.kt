@@ -3,6 +3,7 @@ package de.familyplanner.leisure.idea
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.error.validatedHttpUrl
 import de.familyplanner.core.error.validatedName
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import java.time.Instant
 

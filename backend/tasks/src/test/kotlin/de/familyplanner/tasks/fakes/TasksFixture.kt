@@ -3,8 +3,8 @@ package de.familyplanner.tasks.fakes
 import de.familyplanner.core.fakes.InMemoryMemberRepository
 import de.familyplanner.core.fakes.MutableClock
 import de.familyplanner.core.fakes.aMember
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.Role
-import de.familyplanner.tasks.board.Actor
 import de.familyplanner.tasks.board.BoardService
 import de.familyplanner.tasks.board.NoteService
 import de.familyplanner.tasks.board.PoolService

@@ -1,7 +1,6 @@
 package de.familyplanner.meals.plan
 
 import de.familyplanner.core.member.MemberId
-import de.familyplanner.core.member.Role
 import de.familyplanner.meals.attendance.PlanWeek
 import de.familyplanner.meals.recipe.RecipeId
 import de.familyplanner.meals.recipe.RecipeImageId
@@ -48,14 +47,6 @@ data class PlanDay(
     val dish: Dish?,
     val dayValid: Boolean = true,
 )
-
-/** Who performs a write. */
-data class Actor(
-    val id: MemberId,
-    val role: Role,
-) {
-    val isParent: Boolean get() = role == Role.PARENT
-}
 
 data class Cancellation(
     val memberId: MemberId,

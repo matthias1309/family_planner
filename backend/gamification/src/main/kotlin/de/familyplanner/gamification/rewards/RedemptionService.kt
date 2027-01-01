@@ -2,8 +2,8 @@ package de.familyplanner.gamification.rewards
 
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.error.validatedName
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberRepository
-import de.familyplanner.gamification.account.Actor
 import de.familyplanner.gamification.ledger.ENTRIES_LIMIT_MAX
 import de.familyplanner.gamification.requireChild
 import org.slf4j.LoggerFactory

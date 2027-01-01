@@ -1,16 +1,12 @@
 package de.familyplanner.calendar.web
 
-import de.familyplanner.calendar.entry.Actor
 import de.familyplanner.calendar.entry.CalendarEntry
 import de.familyplanner.calendar.entry.CalendarEntryInput
 import de.familyplanner.calendar.entry.EntryOrigin
-import de.familyplanner.core.auth.DevicePrincipal
 import de.familyplanner.core.time.formatTime
 import de.familyplanner.api.model.CalendarEntry as ApiCalendarEntry
 import de.familyplanner.api.model.CalendarEntryInput as ApiCalendarEntryInput
 import de.familyplanner.api.model.CalendarEntryOrigin as ApiCalendarEntryOrigin
-
-fun DevicePrincipal.toActor() = Actor(memberId, role)
 
 fun ApiCalendarEntryInput.toInput() =
     CalendarEntryInput(

@@ -4,6 +4,7 @@ import de.familyplanner.api.model.RecipeNotesResponse
 import de.familyplanner.api.model.SaveRecipeNoteRequest
 import de.familyplanner.core.auth.AUTH_DEVICE
 import de.familyplanner.core.auth.principalOrThrow
+import de.familyplanner.core.auth.toActor
 import de.familyplanner.core.auth.uuidParameter
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.meals.recipe.RecipeNote

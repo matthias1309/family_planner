@@ -1,7 +1,7 @@
 package de.familyplanner.meals.recipe
 
 import de.familyplanner.core.error.AppException
-import de.familyplanner.meals.plan.Actor
+import de.familyplanner.core.member.Actor
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.UUID

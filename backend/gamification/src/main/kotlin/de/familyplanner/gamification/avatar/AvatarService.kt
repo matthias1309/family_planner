@@ -1,10 +1,10 @@
 package de.familyplanner.gamification.avatar
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.MemberRepository
 import de.familyplanner.core.member.Role
-import de.familyplanner.gamification.account.Actor
 import de.familyplanner.gamification.requireChild
 import org.slf4j.LoggerFactory
 import java.time.Clock

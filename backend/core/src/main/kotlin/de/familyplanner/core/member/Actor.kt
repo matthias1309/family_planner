@@ -1,7 +1,4 @@
-package de.familyplanner.calendar.entry
-
-import de.familyplanner.core.member.MemberId
-import de.familyplanner.core.member.Role
+package de.familyplanner.core.member
 
 /** Who performs a request. */
 data class Actor(

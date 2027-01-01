@@ -1,6 +1,7 @@
 package de.familyplanner.leisure.idea
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.Role
 import java.time.Instant

@@ -2,7 +2,6 @@ package de.familyplanner.tasks.board
 
 import de.familyplanner.core.member.Member
 import de.familyplanner.core.member.MemberId
-import de.familyplanner.core.member.Role
 import de.familyplanner.tasks.catalog.CatalogTaskId
 import java.time.Instant
 
@@ -20,14 +19,6 @@ value class TaskCardId(
 )
 
 enum class TaskStatus { TODO, REVIEW, DONE }
-
-/** Who performs a write. */
-data class Actor(
-    val id: MemberId,
-    val role: Role,
-) {
-    val isParent: Boolean get() = role == Role.PARENT
-}
 
 /** A task assigned to one child; title, emoji and points are copies of the catalog task at assignment time. */
 data class TaskCard(

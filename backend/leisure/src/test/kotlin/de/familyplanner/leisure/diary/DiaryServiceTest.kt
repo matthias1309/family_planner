@@ -1,11 +1,11 @@
 package de.familyplanner.leisure.diary
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.leisure.activity.Activity
 import de.familyplanner.leisure.activity.ActivityId
 import de.familyplanner.leisure.activity.ActivityInput
 import de.familyplanner.leisure.fakes.LeisureFixture
-import de.familyplanner.leisure.idea.Actor
 import de.familyplanner.leisure.idea.Idea
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
