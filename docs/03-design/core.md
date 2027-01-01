@@ -61,6 +61,13 @@ Token) meldet nicht ab. Ist der Keystore-Schlüssel nicht mehr lesbar, gilt das 
 Familie (nur Eltern: Mitglieder anlegen, Kopplungscode erzeugen, Geräte entfernen mit Bestätigung). Kinder sehen keine
 Verwaltung; ein 403 wird als „Nur für Eltern.“ angezeigt.
 
+**Gemeinsame App-Helfer** (nicht je Modul kopieren):
+
+| Modul | Helfer |
+|---|---|
+| `core:data` | `parseInstant`, `parseDate`, `mapAllOrNull` (`Parsing.kt`), `SessionStore.awaitSession()`, `BroadcastReceiver.launchAsync()` |
+| `core:ui` | `PointsStepper`, `CountedField` (`components`), `DateField`, `TimeField`, `pickerMillisToDate`, `dateToPickerMillis` (`schedule`) |
+
 ## App-Navigation (TASK Phase 1)
 
 Entscheidungen: [ADR-0014](../02-architecture/adr/0014-app-main-navigation.md), [ADR-0015](../02-architecture/adr/0015-test-instance.md).

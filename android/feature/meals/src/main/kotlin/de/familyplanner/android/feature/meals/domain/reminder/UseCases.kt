@@ -4,8 +4,8 @@ import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.Session
-import de.familyplanner.android.core.data.session.SessionState
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.core.data.session.awaitSession
 import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.feature.meals.domain.attendance.currentPlanWeek
 import de.familyplanner.android.feature.meals.domain.cooking.CookState
@@ -15,14 +15,10 @@ import de.familyplanner.android.feature.meals.domain.plan.MealPlanRepository
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlan
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
-
-/** Angemeldete Session, nachdem sie aus dem Speicher geladen ist (im Worker/Receiver evtl. noch `Loading`). */
-private suspend fun SessionStore.awaitSession(): Session? = (state.first { it !is SessionState.Loading } as? SessionState.SignedIn)?.session
 
 /** Was der Abgleich vom Server holt; Kinder lesen ihren Status, Eltern die Namen der Mitglieder. */
 private data class Remote(

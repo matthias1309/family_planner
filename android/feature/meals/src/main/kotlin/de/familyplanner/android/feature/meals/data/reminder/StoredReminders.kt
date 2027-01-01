@@ -1,7 +1,7 @@
 package de.familyplanner.android.feature.meals.data.reminder
 
-import de.familyplanner.android.feature.meals.data.mapAllOrNull
-import de.familyplanner.android.feature.meals.data.parseDate
+import de.familyplanner.android.core.data.mapAllOrNull
+import de.familyplanner.android.core.data.parseDate
 import de.familyplanner.android.feature.meals.domain.cooking.CookState
 import de.familyplanner.android.feature.meals.domain.plan.DishStatus
 import de.familyplanner.android.feature.meals.domain.reminder.KnownDish

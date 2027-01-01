@@ -1,5 +1,6 @@
 package de.familyplanner.android.feature.gamification.data
 
+import de.familyplanner.android.core.data.mapAllOrNull
 import de.familyplanner.android.core.ui.avatar.AvatarLook
 import de.familyplanner.android.feature.gamification.domain.avatar.AvatarCatalog
 import de.familyplanner.android.feature.gamification.domain.avatar.AvatarItem

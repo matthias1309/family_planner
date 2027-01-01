@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.familyplanner.android.core.ui.components.CountedField
 import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.core.ui.components.SubmitButton
 import de.familyplanner.android.core.ui.schedule.ScheduleFields
@@ -89,24 +90,4 @@ private fun TextFields(
     CountedField(R.string.calendar_field_note, draft.note, CalendarLimits.NOTE_MAX, state.isEditable, singleLine = false) {
         onEvent(EntryEditEvent.NoteChanged(it))
     }
-}
-
-@Composable
-private fun CountedField(
-    labelRes: Int,
-    value: String,
-    max: Int,
-    enabled: Boolean,
-    singleLine: Boolean = true,
-    onChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        enabled = enabled,
-        label = { Text(stringResource(labelRes)) },
-        supportingText = { Text(stringResource(R.string.calendar_counter, value.length, max)) },
-        singleLine = singleLine,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }

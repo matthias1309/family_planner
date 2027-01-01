@@ -1,5 +1,6 @@
 package de.familyplanner.android.feature.leisure.data
 
+import de.familyplanner.android.core.data.mapAllOrNull
 import de.familyplanner.android.core.ui.schedule.parseSchedule
 import de.familyplanner.android.feature.leisure.domain.diary.DiaryEntry
 import de.familyplanner.android.feature.leisure.domain.diary.DiaryRating

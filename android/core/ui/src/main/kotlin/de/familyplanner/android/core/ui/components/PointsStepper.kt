@@ -1,4 +1,4 @@
-package de.familyplanner.android.feature.gamification.ui.family
+package de.familyplanner.android.core.ui.components
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import de.familyplanner.android.feature.gamification.R
+import de.familyplanner.android.core.ui.R
 
 /** Zahl zwischen [min] und [max]: „–“ n „+“, an den Grenzen deaktiviert. */
 @Composable
@@ -22,8 +22,8 @@ fun PointsStepper(
     enabled: Boolean = true,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val less = stringResource(R.string.game_points_less)
-        val more = stringResource(R.string.game_points_more)
+        val less = stringResource(R.string.core_points_less)
+        val more = stringResource(R.string.core_points_more)
         TextButton(
             onClick = { onChange(value - 1) },
             enabled = enabled && value > min,

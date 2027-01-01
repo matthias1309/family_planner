@@ -1,13 +1,12 @@
 package de.familyplanner.android.feature.auth.data
 
+import de.familyplanner.android.core.data.parseInstant
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.Session
 import de.familyplanner.android.feature.auth.domain.FamilyDevice
 import de.familyplanner.android.feature.auth.domain.FamilyMember
 import de.familyplanner.android.feature.auth.domain.IssuedPairingCode
 import de.familyplanner.android.feature.auth.domain.Me
-import java.time.Instant
-import java.time.format.DateTimeParseException
 import de.familyplanner.api.model.Device as ApiDevice
 import de.familyplanner.api.model.Me as ApiMe
 import de.familyplanner.api.model.Member as ApiMember
@@ -47,12 +46,3 @@ internal fun ApiDevice.toDomain(): FamilyDevice? {
 }
 
 internal fun ApiPairingCode.toDomain(): IssuedPairingCode? = parseInstant(expiresAt)?.let { IssuedPairingCode(code, it) }
-
-private fun parseInstant(value: String): Instant? =
-    try {
-        Instant.parse(value)
-    } catch (
-        @Suppress("SwallowedException") e: DateTimeParseException,
-    ) {
-        null
-    }

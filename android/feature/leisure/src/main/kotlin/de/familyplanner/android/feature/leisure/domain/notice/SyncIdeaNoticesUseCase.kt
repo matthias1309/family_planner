@@ -3,28 +3,18 @@ package de.familyplanner.android.feature.leisure.domain.notice
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Role
-import de.familyplanner.android.core.data.session.Session
-import de.familyplanner.android.core.data.session.SessionState
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.core.data.session.awaitSession
 import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.feature.leisure.domain.IdeaNoticeStore
 import de.familyplanner.android.feature.leisure.domain.IdeaNotifier
 import de.familyplanner.android.feature.leisure.domain.IdeaRepository
 import de.familyplanner.android.feature.leisure.domain.MemberDirectory
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 
 enum class IdeaSyncOutcome { SYNCED, UNREACHABLE, SIGNED_OUT }
-
-/** Angemeldete Session, nachdem sie aus dem Speicher geladen ist (im Worker evtl. noch `Loading`). */
-internal suspend fun SessionStore.awaitSession(): Session? =
-    (
-        state.first {
-            it !is SessionState.Loading
-        } as? SessionState.SignedIn
-    )?.session
 
 /** Gleicht die Ideen mit dem Server ab: Hinweise und Abgleich-Stand (REQ-LEIS-006). */
 class SyncIdeaNoticesUseCase(

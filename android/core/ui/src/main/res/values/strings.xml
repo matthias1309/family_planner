@@ -16,6 +16,9 @@
     <string name="action_cancel">Abbrechen</string>
     <string name="core_avatar_description">Avatar von %1$s</string>
     <string name="core_avatar_credit">Avatare: „Avataaars“ von Pablo Stanley</string>
+    <string name="core_counter">%1$d/%2$d</string>
+    <string name="core_points_less">Weniger Punkte</string>
+    <string name="core_points_more">Mehr Punkte</string>
     <string name="schedule_value">%1$s: %2$s</string>
     <string name="schedule_date">Datum</string>
     <string name="schedule_end_date">Bis</string>

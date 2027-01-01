@@ -1,5 +1,6 @@
 package de.familyplanner.android.feature.tasks.data
 
+import de.familyplanner.android.core.data.mapAllOrNull
 import de.familyplanner.android.feature.tasks.domain.board.BoardSnapshot
 import de.familyplanner.android.feature.tasks.domain.board.CachedBoard
 import de.familyplanner.android.feature.tasks.domain.board.TaskCard

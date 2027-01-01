@@ -31,7 +31,6 @@
     <string name="calendar_field_emoji">Symbol</string>
     <string name="calendar_field_emoji_hint">leer = 📅</string>
     <string name="calendar_field_note">Notiz</string>
-    <string name="calendar_counter">%1$d/%2$d</string>
     <string name="calendar_save">Speichern</string>
 
     <string name="calendar_next_title">Als Nächstes</string>

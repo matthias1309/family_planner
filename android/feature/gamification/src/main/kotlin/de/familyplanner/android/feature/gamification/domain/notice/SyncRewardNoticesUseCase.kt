@@ -3,9 +3,8 @@ package de.familyplanner.android.feature.gamification.domain.notice
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Role
-import de.familyplanner.android.core.data.session.Session
-import de.familyplanner.android.core.data.session.SessionState
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.core.data.session.awaitSession
 import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.feature.gamification.domain.PointsRepository
 import de.familyplanner.android.feature.gamification.domain.Redemption
@@ -14,15 +13,11 @@ import de.familyplanner.android.feature.gamification.domain.RedemptionStatus
 import de.familyplanner.android.feature.gamification.domain.RewardLimits
 import de.familyplanner.android.feature.gamification.domain.RewardNotifier
 import de.familyplanner.android.feature.gamification.domain.RewardRepository
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 
 enum class RewardSyncOutcome { SYNCED, UNREACHABLE, SIGNED_OUT }
-
-/** Angemeldete Session, nachdem sie aus dem Speicher geladen ist (im Worker evtl. noch `Loading`). */
-private suspend fun SessionStore.awaitSession(): Session? = (state.first { it !is SessionState.Loading } as? SessionState.SignedIn)?.session
 
 /** Gleicht die Einlösungen mit dem Server ab: Hinweise und Abgleich-Stand (REQ-GAME-042, REQ-GAME-043). */
 class SyncRewardNoticesUseCase(

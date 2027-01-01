@@ -28,18 +28,12 @@ import androidx.compose.ui.unit.dp
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.core.ui.formatDateRange
+import de.familyplanner.android.core.ui.schedule.pickerMillisToDate
 import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.attendance.AttendanceLimits
 import de.familyplanner.android.feature.meals.domain.attendance.Presence
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import de.familyplanner.android.core.ui.R as UiR
-
-/** Der Material3-Picker liefert Datumswerte als UTC-Mitternacht — mit der Systemzone gäbe es einen Tag Versatz. */
-internal fun pickerMillisToDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
-
-internal fun dateToPickerMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 @OptIn(ExperimentalMaterial3Api::class)
 private object SupportedYears : SelectableDates {

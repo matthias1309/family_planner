@@ -3,26 +3,13 @@ package de.familyplanner.android.feature.meals.data.reminder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import de.familyplanner.android.feature.meals.data.parseDate
+import de.familyplanner.android.core.data.launchAsync
+import de.familyplanner.android.core.data.parseDate
 import de.familyplanner.android.feature.meals.domain.reminder.ReminderSync
 import de.familyplanner.android.feature.meals.domain.reminder.RestoreRemindersUseCase
 import de.familyplanner.android.feature.meals.domain.reminder.ShowDueReminderUseCase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
-
-private fun BroadcastReceiver.launchAsync(block: suspend () -> Unit) {
-    val pending = goAsync()
-    CoroutineScope(Dispatchers.Default).launch {
-        try {
-            block()
-        } finally {
-            pending.finish()
-        }
-    }
-}
 
 /** Ein Erinnerungsalarm ist fällig. */
 class ReminderAlarmReceiver :
