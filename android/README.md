@@ -355,26 +355,30 @@ Voraussetzung: Die Testinstanz läuft mit OpenAPI 0.14.0 (Phase 2a).
 - [x] WLAN aus → Kalender zeigt „Offline – Stand vom …“ mit Namen; „Heute“ zeigt „Als Nächstes“ weiter
 - [x] Monatsübersicht auf dem kleinsten Familienhandy lesbar; zwölf Monate blätterbar
 
-## Abnahme-Checkliste Phase 12b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 12a deployt)
+## Abnahme-Checkliste Phase 12b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 12a deployt; abgenommen 2027-01-01)
+
+Abgenommen am 2027-01-01 durch den Anwender.
 
 Rezepte ordnen & filtern (REQ-MEAL-086–091).
 
-- [ ] Rezept bearbeiten: Mahlzeit und Hauptzutat setzen, speichern → das Kind sieht sie in der Rezeptansicht
-- [ ] Bei „Spaghetti“ erscheint der Vorschlag und wird erst nach „Übernehmen“ gespeichert
-- [ ] „Hauptspeise“ + „Nudeln“ zeigt nur passende Rezepte; ohne Treffer hilft „Filter zurücksetzen“
-- [ ] Im Gericht „+ Nachspeise“ → „Aus Rezept wählen“ zeigt nur Nachspeisen, nach Abwählen alle
-- [ ] „Lange nicht gehabt“: Reihenfolge und Zeitangaben stimmen
-- [ ] Suche nach einer Zutat findet das Rezept
-- [ ] REWE-Import funktioniert weiter, „Hauptspeise“ ist vorausgewählt
-- [ ] Große Schrift: Die Chips brechen um
+- [x] Rezept bearbeiten: Mahlzeit und Hauptzutat setzen, speichern → das Kind sieht sie in der Rezeptansicht
+- [x] Bei „Spaghetti“ erscheint der Vorschlag und wird erst nach „Übernehmen“ gespeichert
+- [x] „Hauptspeise“ + „Nudeln“ zeigt nur passende Rezepte; ohne Treffer hilft „Filter zurücksetzen“
+- [x] Im Gericht „+ Nachspeise“ → „Aus Rezept wählen“ zeigt nur Nachspeisen, nach Abwählen alle
+- [x] „Lange nicht gehabt“: Reihenfolge und Zeitangaben stimmen
+- [x] Suche nach einer Zutat findet das Rezept
+- [x] REWE-Import funktioniert weiter, „Hauptspeise“ ist vorausgewählt
+- [x] Große Schrift: Die Chips brechen um
 
-## Abnahme-Checkliste Phase 12c (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 12a deployt)
+## Abnahme-Checkliste Phase 12c (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 12a deployt; abgenommen 2027-01-01)
+
+Abgenommen am 2027-01-01 durch den Anwender.
 
 Bestehende Rezepte zuordnen (REQ-MEAL-092, -087).
 
-- [ ] „Rezepte zuordnen (n)“ ist nur bei Eltern sichtbar, die Zahl stimmt
-- [ ] Drei Rezepte bestätigen, eines überspringen, zurück → Zahl um drei kleiner, das übersprungene kommt wieder
-- [ ] Nachspeise ohne Hauptzutat bestätigen → erscheint nicht erneut
-- [ ] WLAN aus, „Bestätigen“ → Fehlermeldung, Auswahl bleibt; WLAN an → Speichern klappt
-- [ ] Danach zeigt „Hauptspeise“ + „Nudeln“ die zugeordneten Rezepte
-- [ ] Zutaten, Schritte, Bild und Notizen der zugeordneten Rezepte sind unverändert
+- [x] „Rezepte zuordnen (n)“ ist nur bei Eltern sichtbar, die Zahl stimmt
+- [x] Drei Rezepte bestätigen, eines überspringen, zurück → Zahl um drei kleiner, das übersprungene kommt wieder
+- [x] Nachspeise ohne Hauptzutat bestätigen → erscheint nicht erneut
+- [x] WLAN aus, „Bestätigen“ → Fehlermeldung, Auswahl bleibt; WLAN an → Speichern klappt
+- [x] Danach zeigt „Hauptspeise“ + „Nudeln“ die zugeordneten Rezepte
+- [x] Zutaten, Schritte, Bild und Notizen der zugeordneten Rezepte sind unverändert

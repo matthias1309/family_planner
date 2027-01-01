@@ -30,7 +30,7 @@ Hauptzutat sind vorausgewählt; „Bestätigen“ speichert über `PUT …/recip
 | Coverage | Pass | `koverVerifyDebug` |
 | Build | Pass | `assembleDebug` |
 | Integration | N/A | keine Änderung an `api/` oder `backend/` |
-| Manuelle Abnahme | **offen** | `android/README.md`, Phase 12c, auf den Testhandys |
+| Manuelle Abnahme | Pass | 2027-01-01 durch den Anwender; Checkliste in `android/README.md`, „Phase 12c“ |
 
 ## Code-Review
 `ecc:kotlin-reviewer`: keine kritischen oder hohen Befunde. Behoben (jeweils mit zuerst rotem Test):

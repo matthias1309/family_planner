@@ -21,7 +21,7 @@ Alle 7 Tasks aus dem Plan.
 |---|---|---|
 | `ktlintCheck detekt lintDebug testDebugUnitTest koverVerifyDebug assembleDebug` | bestanden | Lint meldet `PluralsCandidate` als Warnung (siehe unten) |
 | `:feature:meals:testDebugUnitTest` | bestanden | dreimal hintereinander nach der Korrektur an `MealsModuleTest`, danach im CI-Lauf |
-| Manuelle Abnahme auf den Testhandys | **offen** | Checkliste in `android/README.md`; App nicht auf einem Gerät angesehen |
+| Manuelle Abnahme auf den Testhandys | Pass | 2027-01-01 durch den Anwender; Checkliste in `android/README.md`, „Phase 12b“ |
 
 ## Deviations from Plan
 - Zusätzliche Datei `ui/recipe/RecipeCategorySection.kt` (Editor-Abschnitt), damit `RecipeEditScreen` nicht wächst.
@@ -52,5 +52,5 @@ LOW, nicht geändert:
 
 ## Next Steps
 - [x] Commit, Push, Pull Request
-- [ ] Manuelle Abnahme auf den Testhandys
+- [x] Manuelle Abnahme auf den Testhandys
 - [ ] Phase 12c nach dem Merge: `.claude/PRPs/plans/rezept-zuordnen-app.plan.md`
