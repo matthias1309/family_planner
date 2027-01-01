@@ -4,6 +4,7 @@ import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.map
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.core.data.session.awaitSession
 import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.feature.leisure.domain.activity.Activity
 import de.familyplanner.android.feature.leisure.domain.activity.ActivityNoticeStore
@@ -13,7 +14,6 @@ import de.familyplanner.android.feature.leisure.domain.activity.ActivityStatus
 import de.familyplanner.android.feature.leisure.domain.diary.DiaryRepository
 import de.familyplanner.android.feature.leisure.domain.diary.recordsVanished
 import de.familyplanner.android.feature.leisure.domain.notice.IdeaSyncOutcome
-import de.familyplanner.android.feature.leisure.domain.notice.awaitSession
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock

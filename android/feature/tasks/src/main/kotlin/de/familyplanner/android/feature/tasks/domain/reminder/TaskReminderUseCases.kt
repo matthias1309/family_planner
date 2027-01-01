@@ -2,13 +2,13 @@ package de.familyplanner.android.feature.tasks.domain.reminder
 
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.core.data.session.awaitSession
 import de.familyplanner.android.core.ui.BerlinZone
 import de.familyplanner.android.feature.tasks.domain.board.BoardCache
 import de.familyplanner.android.feature.tasks.domain.board.TaskNotifier
 import de.familyplanner.android.feature.tasks.domain.board.TaskReminderScheduler
 import de.familyplanner.android.feature.tasks.domain.board.TaskStatus
 import de.familyplanner.android.feature.tasks.domain.board.taskReminders
-import de.familyplanner.android.feature.tasks.domain.notice.awaitSession
 import java.time.Clock
 import java.time.Instant
 

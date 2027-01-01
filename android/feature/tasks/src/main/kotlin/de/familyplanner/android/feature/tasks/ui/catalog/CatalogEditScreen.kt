@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.familyplanner.android.core.ui.components.ConfirmDialog
 import de.familyplanner.android.core.ui.components.ErrorText
+import de.familyplanner.android.core.ui.components.PointsStepper
 import de.familyplanner.android.core.ui.components.SubmitButton
 import de.familyplanner.android.feature.tasks.R
 import de.familyplanner.android.feature.tasks.domain.board.TaskLimits
@@ -77,7 +78,9 @@ fun CatalogEditScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(stringResource(R.string.tasks_field_points), style = MaterialTheme.typography.titleMedium)
-        PointsStepper(state.points, { onEvent(CatalogEditEvent.PointsChanged(it)) }, enabled = !state.isBusy)
+        PointsStepper(state.points, TaskLimits.POINTS_MIN, TaskLimits.POINTS_MAX, {
+            onEvent(CatalogEditEvent.PointsChanged(it))
+        }, enabled = !state.isBusy)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.tasks_field_child_selectable), modifier = Modifier.weight(1f))
             Switch(

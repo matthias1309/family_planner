@@ -2,6 +2,7 @@ package de.familyplanner.android.core.data.session
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.first
 
 sealed interface SessionState {
     data object Loading : SessionState
@@ -24,6 +25,9 @@ interface SessionStore {
 
     suspend fun clear()
 }
+
+/** Angemeldete Session, nachdem sie aus dem Speicher geladen ist (im Worker/Receiver evtl. noch `Loading`). */
+suspend fun SessionStore.awaitSession(): Session? = (state.first { it !is SessionState.Loading } as? SessionState.SignedIn)?.session
 
 sealed interface SessionEvent {
     /** Server hat das Token abgelehnt (z. B. Gerät entfernt). */

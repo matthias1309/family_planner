@@ -3,6 +3,7 @@ package de.familyplanner.android.feature.gamification.data
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.apiCall
 import de.familyplanner.android.core.data.apiCallNoContent
+import de.familyplanner.android.core.data.mapAllOrNull
 import de.familyplanner.android.feature.gamification.domain.Redemption
 import de.familyplanner.android.feature.gamification.domain.RedemptionStatus
 import de.familyplanner.android.feature.gamification.domain.Reward

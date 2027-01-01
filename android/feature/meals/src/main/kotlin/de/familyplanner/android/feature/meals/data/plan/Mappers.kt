@@ -1,8 +1,8 @@
 package de.familyplanner.android.feature.meals.data.plan
 
-import de.familyplanner.android.feature.meals.data.mapAllOrNull
-import de.familyplanner.android.feature.meals.data.parseDate
-import de.familyplanner.android.feature.meals.data.parseInstant
+import de.familyplanner.android.core.data.mapAllOrNull
+import de.familyplanner.android.core.data.parseDate
+import de.familyplanner.android.core.data.parseInstant
 import de.familyplanner.android.feature.meals.data.recipe.toApi
 import de.familyplanner.android.feature.meals.data.recipe.toDomain
 import de.familyplanner.android.feature.meals.domain.plan.CourseDraft

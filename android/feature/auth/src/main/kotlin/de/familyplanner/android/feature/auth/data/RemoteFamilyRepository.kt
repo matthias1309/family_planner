@@ -3,6 +3,7 @@ package de.familyplanner.android.feature.auth.data
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.apiCall
 import de.familyplanner.android.core.data.apiCallNoContent
+import de.familyplanner.android.core.data.mapAllOrNull
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.feature.auth.domain.FamilyDevice
 import de.familyplanner.android.feature.auth.domain.FamilyMember
@@ -33,11 +34,4 @@ class RemoteFamilyRepository(
         apiCall(json, { devices.listDevices() }) { response -> response.data?.mapAllOrNull { it.toDomain() } }
 
     override suspend fun revokeDevice(deviceId: String): ApiResult<Unit> = apiCallNoContent(json) { devices.revokeDevice(deviceId) }
-}
-
-/** Wandelt alle Elemente um; `null`, sobald eines nicht umgewandelt werden kann (Serverfehler statt halber Liste). */
-private inline fun <T, R : Any> List<T>.mapAllOrNull(transform: (T) -> R?): List<R>? {
-    val result = ArrayList<R>(size)
-    for (item in this) result += transform(item) ?: return null
-    return result
 }

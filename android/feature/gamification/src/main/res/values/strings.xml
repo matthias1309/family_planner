@@ -24,8 +24,6 @@
     <string name="game_cooking_points_hint">Gilt für künftige Bestätigungen.</string>
     <string name="game_cooking_points_dialog_title">Kochpunkte</string>
     <string name="game_save">Speichern</string>
-    <string name="game_points_less">Weniger Punkte</string>
-    <string name="game_points_more">Mehr Punkte</string>
 
     <string name="game_account_title">Punktekonto %1$s</string>
     <string name="game_book_points">Punkte buchen</string>

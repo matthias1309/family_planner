@@ -1,5 +1,6 @@
 package de.familyplanner.android.feature.gamification.data
 
+import de.familyplanner.android.core.data.parseInstant
 import de.familyplanner.android.feature.gamification.domain.BadgeProgress
 import de.familyplanner.android.feature.gamification.domain.Redemption
 import de.familyplanner.android.feature.gamification.domain.RedemptionStatus

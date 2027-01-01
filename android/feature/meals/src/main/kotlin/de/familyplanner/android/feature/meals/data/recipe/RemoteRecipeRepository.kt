@@ -3,7 +3,7 @@ package de.familyplanner.android.feature.meals.data.recipe
 import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.apiCall
 import de.familyplanner.android.core.data.apiCallNoContent
-import de.familyplanner.android.feature.meals.data.mapAllOrNull
+import de.familyplanner.android.core.data.mapAllOrNull
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeDraft

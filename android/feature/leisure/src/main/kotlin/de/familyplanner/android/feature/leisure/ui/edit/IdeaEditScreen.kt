@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.familyplanner.android.core.ui.components.CountedField
 import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.core.ui.components.SubmitButton
 import de.familyplanner.android.feature.leisure.R
@@ -103,28 +103,6 @@ private fun TextFields(
     CountedField(R.string.leisure_field_link, draft.link, LeisureLimits.LINK_MAX, enabled, KeyboardType.Uri) {
         onEvent(IdeaEditEvent.LinkChanged(it))
     }
-}
-
-@Composable
-private fun CountedField(
-    labelRes: Int,
-    value: String,
-    max: Int,
-    enabled: Boolean,
-    keyboardType: KeyboardType = KeyboardType.Text,
-    singleLine: Boolean = true,
-    onChange: (String) -> Unit,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        enabled = enabled,
-        label = { Text(stringResource(labelRes)) },
-        supportingText = { Text(stringResource(R.string.leisure_counter, value.length, max)) },
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        singleLine = singleLine,
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @Composable

@@ -80,8 +80,6 @@
     <string name="tasks_field_points">Punkte</string>
     <string name="tasks_field_child_selectable">Für Kinder frei wählbar</string>
     <string name="tasks_catalog_child_selectable">Frei wählbar</string>
-    <string name="tasks_points_less">Weniger Punkte</string>
-    <string name="tasks_points_more">Mehr Punkte</string>
     <string name="tasks_save">Speichern</string>
     <string name="tasks_archive">Archivieren</string>
     <string name="tasks_archive_title">Aufgabe archivieren?</string>

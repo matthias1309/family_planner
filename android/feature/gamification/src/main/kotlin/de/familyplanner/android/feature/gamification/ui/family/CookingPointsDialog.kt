@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.ui.components.ErrorText
+import de.familyplanner.android.core.ui.components.PointsStepper
 import de.familyplanner.android.feature.gamification.R
 import de.familyplanner.android.feature.gamification.domain.PointsLimits
 

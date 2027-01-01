@@ -1,7 +1,7 @@
 package de.familyplanner.android.feature.meals.data.shopping
 
-import de.familyplanner.android.feature.meals.data.mapAllOrNull
-import de.familyplanner.android.feature.meals.data.parseDate
+import de.familyplanner.android.core.data.mapAllOrNull
+import de.familyplanner.android.core.data.parseDate
 import de.familyplanner.android.feature.meals.domain.shopping.ShoppingEntry
 import de.familyplanner.android.feature.meals.domain.shopping.ShoppingList
 import de.familyplanner.android.feature.meals.domain.shopping.ShoppingSource

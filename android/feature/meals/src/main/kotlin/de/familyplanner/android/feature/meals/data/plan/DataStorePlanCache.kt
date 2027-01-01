@@ -2,7 +2,7 @@ package de.familyplanner.android.feature.meals.data.plan
 
 import android.util.Log
 import androidx.datastore.core.DataStore
-import de.familyplanner.android.feature.meals.data.parseDate
+import de.familyplanner.android.core.data.parseDate
 import de.familyplanner.android.feature.meals.domain.attendance.mondayOf
 import de.familyplanner.android.feature.meals.domain.plan.PlanCache
 import de.familyplanner.android.feature.meals.domain.plan.PlanLimits

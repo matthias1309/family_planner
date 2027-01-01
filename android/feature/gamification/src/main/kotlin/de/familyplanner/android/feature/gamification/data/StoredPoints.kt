@@ -1,5 +1,6 @@
 package de.familyplanner.android.feature.gamification.data
 
+import de.familyplanner.android.core.data.mapAllOrNull
 import de.familyplanner.android.feature.gamification.domain.Badge
 import de.familyplanner.android.feature.gamification.domain.BadgeOverview
 import de.familyplanner.android.feature.gamification.domain.BadgeProgress

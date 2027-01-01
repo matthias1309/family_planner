@@ -1,7 +1,7 @@
 package de.familyplanner.android.feature.meals.data.plan
 
-import de.familyplanner.android.feature.meals.data.mapAllOrNull
-import de.familyplanner.android.feature.meals.data.parseDate
+import de.familyplanner.android.core.data.mapAllOrNull
+import de.familyplanner.android.core.data.parseDate
 import de.familyplanner.android.feature.meals.domain.plan.CourseType
 import de.familyplanner.android.feature.meals.domain.plan.Dish
 import de.familyplanner.android.feature.meals.domain.plan.DishCourse

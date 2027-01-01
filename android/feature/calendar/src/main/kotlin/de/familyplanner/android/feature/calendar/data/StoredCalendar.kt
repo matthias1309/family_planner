@@ -1,5 +1,7 @@
 package de.familyplanner.android.feature.calendar.data
 
+import de.familyplanner.android.core.data.mapAllOrNull
+import de.familyplanner.android.core.data.parseDate
 import de.familyplanner.android.core.ui.schedule.formatClock
 import de.familyplanner.android.core.ui.schedule.parseSchedule
 import de.familyplanner.android.feature.calendar.domain.CalendarEntry
@@ -8,8 +10,6 @@ import de.familyplanner.android.feature.calendar.domain.CalendarWindow
 import de.familyplanner.android.feature.calendar.domain.EntryOrigin
 import kotlinx.serialization.Serializable
 import java.time.Instant
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
 
 internal const val CALENDAR_CACHE_VERSION = 1
 
@@ -91,15 +91,6 @@ private fun StoredCalendar.storedWindow(): CalendarWindow? {
     val to = parseDate(toDate)
     return if (from == null || to == null) null else CalendarWindow(from, to)
 }
-
-private fun parseDate(value: String?): LocalDate? =
-    try {
-        value?.let(LocalDate::parse)
-    } catch (
-        @Suppress("SwallowedException") e: DateTimeParseException,
-    ) {
-        null
-    }
 
 private fun StoredEntry.toDomain(): CalendarEntry? {
     val schedule = parseSchedule(startDate, startTime, endDate, endTime) ?: return null

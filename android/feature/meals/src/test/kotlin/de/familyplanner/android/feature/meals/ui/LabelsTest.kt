@@ -1,7 +1,7 @@
 package de.familyplanner.android.feature.meals.ui
 
-import de.familyplanner.android.feature.meals.ui.profile.dateToPickerMillis
-import de.familyplanner.android.feature.meals.ui.profile.pickerMillisToDate
+import de.familyplanner.android.core.ui.schedule.dateToPickerMillis
+import de.familyplanner.android.core.ui.schedule.pickerMillisToDate
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,9 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,14 +26,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.core.ui.components.SubmitButton
 import de.familyplanner.android.core.ui.formatDate
+import de.familyplanner.android.core.ui.schedule.TimeField
 import de.familyplanner.android.feature.meals.R
 import de.familyplanner.android.feature.meals.domain.attendance.DeadlineSettings
 import de.familyplanner.android.feature.meals.ui.WeekDays
 import de.familyplanner.android.feature.meals.ui.weekdayLong
 import org.koin.androidx.compose.koinViewModel
 import java.time.DayOfWeek
-import java.time.LocalTime
-import de.familyplanner.android.core.ui.R as UiR
 
 @Composable
 fun DeadlineSettingsRoute(onBack: () -> Unit) {
@@ -95,10 +91,14 @@ private fun SettingsForm(
         Text(stringResource(R.string.settings_order_deadline), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.settings_order_explain), style = MaterialTheme.typography.bodySmall)
         DayDropdown(state.orderDay) { onEvent(DeadlineSettingsEvent.OrderDayChanged(it)) }
-        TimeField(stringResource(R.string.settings_order_time), state.orderTime) { onEvent(DeadlineSettingsEvent.OrderTimeChanged(it)) }
+        TimeField(stringResource(R.string.settings_order_time), state.orderTime, {
+            onEvent(DeadlineSettingsEvent.OrderTimeChanged(it))
+        }, enabled = true)
         Text(stringResource(R.string.settings_child_deadline), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.settings_child_explain), style = MaterialTheme.typography.bodySmall)
-        TimeField(stringResource(R.string.settings_child_time), state.childTime) { onEvent(DeadlineSettingsEvent.ChildTimeChanged(it)) }
+        TimeField(stringResource(R.string.settings_child_time), state.childTime, {
+            onEvent(DeadlineSettingsEvent.ChildTimeChanged(it))
+        }, enabled = true)
         Text(stringResource(R.string.settings_hint), style = MaterialTheme.typography.bodySmall)
         ErrorText(state.saveError)
         SubmitButton(
@@ -131,44 +131,4 @@ private fun DayDropdown(
             }
         }
     }
-}
-
-@Composable
-private fun TimeField(
-    label: String,
-    time: LocalTime,
-    onChange: (LocalTime) -> Unit,
-) {
-    var picking by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text("$label: $time") }
-    if (picking) {
-        TimePickerDialog(
-            initial = time,
-            onConfirm = {
-                picking = false
-                onChange(it)
-            },
-            onDismiss = { picking = false },
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimePickerDialog(
-    initial: LocalTime,
-    onConfirm: (LocalTime) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val pickerState = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = { TimePicker(state = pickerState) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(LocalTime.of(pickerState.hour, pickerState.minute)) }) {
-                Text(stringResource(UiR.string.action_confirm))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) } },
-    )
 }
