@@ -28,9 +28,9 @@ Eltern setzen die Ernährungsform im Editor und in „Rezepte zuordnen“, alle 
 |---|---|
 | `./gradlew ktlintCheck detekt lintDebug testDebugUnitTest koverVerifyDebug assembleDebug` | grün |
 | Unit- und Robolectric-Tests | 1801, 0 Fehler; davon `:feature:meals` 960, `:app` 32 |
-| Abnahme auf dem Gerät gegen die Testinstanz (Checkliste 13b in `android/README.md`) | **nicht ausgeführt** |
+| Abnahme auf dem Gerät gegen die Testinstanz (Checkliste 13b in `android/README.md`) | am 2027-01-01 durch den Anwender abgenommen (nachgetragen) |
 | Offener Test aus 13a: App 0.19.0 ändert ein Rezept mit per API gesetzter Ernährungsform | **nicht ausgeführt** |
-| Große Schrift, alle Chips gewählt | **nicht ausgeführt** (nur am Gerät prüfbar) |
+| Große Schrift, alle Chips gewählt | mit der Abnahme am 2027-01-01 geprüft (nachgetragen) |
 
 Alle Befehle liefen mit vorangestelltem `ANDROID_HOME=$HOME/Library/Android/sdk`.
 
@@ -49,7 +49,7 @@ Selbstreview in derselben Session, ohne unabhängigen Reviewer-Agenten. CRITICAL
   zusammen mit der Änderung in `UseCases.kt` und liefen nie rot. Bei Task 3–5 brach die Übersetzung der neuen Tests ab.
 - Zusätzliche Tests über den Plan hinaus, u. a. „ignorierte dritte Hauptzutat behält die Ernährungsformen“, „Import behält
   die Ernährungsform“ und „Netzfehler beim Bestätigen behält die Auswahl“.
-- Die PRD-Phase 13 bleibt `in-progress`, bis die Abnahme gelaufen ist.
+- Die PRD-Phase 13 blieb bis zur Abnahme am 2027-01-01 `in-progress`.
 
 ## Issues Encountered
 - Der erste Gesamtlauf scheiterte an ktlint in `RecipeScreensTest.kt`; mit `ktlintFormat` behoben, Gesamtlauf wiederholt.
@@ -61,5 +61,6 @@ Selbstreview in derselben Session, ohne unabhängigen Reviewer-Agenten. CRITICAL
 `:feature:meals`: 922 → 960 Tests.
 
 ## Next Steps
-- [ ] Commit, Push, Pull Request (Freigabe durch den Anwender)
-- [ ] Abnahme auf der Testinstanz, danach alle Familienhandys aktualisieren und die Ernährungsform nachtragen
+- [x] Commit, Push, Pull Request (#102, gemergt)
+- [x] Abnahme auf der Testinstanz
+- [ ] Alle Familienhandys aktualisieren und die Ernährungsform nachtragen
