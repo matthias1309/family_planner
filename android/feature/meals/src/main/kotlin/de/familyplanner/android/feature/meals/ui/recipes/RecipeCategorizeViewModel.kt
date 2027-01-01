@@ -6,6 +6,7 @@ import de.familyplanner.android.core.data.ApiResult
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.SessionStore
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
@@ -49,6 +50,10 @@ sealed interface RecipeCategorizeEvent {
         val ingredient: MainIngredient,
     ) : RecipeCategorizeEvent
 
+    data class DietToggled(
+        val diet: Diet,
+    ) : RecipeCategorizeEvent
+
     data object Confirm : RecipeCategorizeEvent
 
     data object Skip : RecipeCategorizeEvent
@@ -56,7 +61,7 @@ sealed interface RecipeCategorizeEvent {
     data object Retry : RecipeCategorizeEvent
 }
 
-/** Geht die noch nicht zugeordneten Rezepte nacheinander durch (REQ-MEAL-092). */
+/** Geht die Rezepte ohne Zuordnung oder ohne bestätigte Ernährungsform nacheinander durch (REQ-MEAL-092, -095). */
 class RecipeCategorizeViewModel(
     sessions: SessionStore,
     private val recipes: RecipeUseCases,
@@ -76,6 +81,7 @@ class RecipeCategorizeViewModel(
             is RecipeCategorizeEvent.MealTypeToggled -> edit { it.copy(categories = it.categories.toggled(event.type)) }
             is RecipeCategorizeEvent.MainIngredientToggled ->
                 edit { it.copy(categories = it.categories.toggled(event.ingredient), isSuggestion = false) }
+            is RecipeCategorizeEvent.DietToggled -> edit { it.copy(categories = it.categories.toggled(event.diet)) }
             RecipeCategorizeEvent.Confirm -> confirm()
             RecipeCategorizeEvent.Skip -> skip()
             RecipeCategorizeEvent.Retry -> if (_state.value.loadError != null) load()
@@ -131,17 +137,22 @@ class RecipeCategorizeViewModel(
 
 private const val SETTLE_MILLIS = 500L
 
-private fun openRecipes(all: List<RecipeSummary>) = all.filterNot { it.categorized }.sortedBy { it.name.lowercase() }
+private fun openRecipes(all: List<RecipeSummary>) = all.filter { it.needsAssignment }.sortedBy { it.name.lowercase() }
 
 /** Zeigt das Rezept an [index] mit seiner Vorauswahl (REQ-MEAL-087). */
 private fun RecipeCategorizeUiState.show(index: Int): RecipeCategorizeUiState {
     val recipe = queue.getOrNull(index)
     val stored = recipe?.categories ?: RecipeCategories()
+    // Schon zugeordnete Rezepte bekommen keinen Vorschlag mehr: Ohne Hauptzutat war Absicht (REQ-MEAL-095).
     val suggestion =
-        if (recipe == null || stored.mainIngredients.isNotEmpty()) emptySet() else suggestMainIngredients(recipe.ingredientNames)
+        if (recipe == null || recipe.categorized || stored.mainIngredients.isNotEmpty()) {
+            emptySet()
+        } else {
+            suggestMainIngredients(recipe.ingredientNames)
+        }
     return copy(
         index = index,
-        categories = if (suggestion.isEmpty()) stored else stored.copy(mainIngredients = suggestion),
+        categories = if (suggestion.isEmpty()) stored else stored.withMainIngredients(suggestion),
         isSuggestion = suggestion.isNotEmpty(),
         isBusy = false,
         error = null,

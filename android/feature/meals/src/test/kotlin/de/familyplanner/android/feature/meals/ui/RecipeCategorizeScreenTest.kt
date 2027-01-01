@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
@@ -157,5 +158,32 @@ class RecipeCategorizeScreenTest {
 
         node("Nur für Eltern", substring = true).assertExists()
         node("Erneut versuchen").assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-095 diet chips report events`() {
+        show(running)
+
+        node("Ernährungsform").assertExists()
+        node("Nicht gewählt heißt „nicht geprüft“.").assertExists()
+        node("Glutenfrei").performScrollTo().performClick()
+
+        assertEquals(listOf<RecipeCategorizeEvent>(RecipeCategorizeEvent.DietToggled(Diet.GLUTEN_FREE)), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-095 diet chips lock while saving`() {
+        show(running.copy(isBusy = true))
+
+        node("Glutenfrei").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `REQ-MEAL-093 meat locks vegetarian and vegan in the run`() {
+        show(running.copy(categories = RecipeCategories(mainIngredients = setOf(MainIngredient.MEAT))))
+
+        node("Vegetarisch").assertIsNotEnabled()
+        node("Vegan").assertIsNotEnabled()
+        node("Laktosefrei").assertIsEnabled()
     }
 }

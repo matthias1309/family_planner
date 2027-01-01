@@ -373,13 +373,13 @@ Sortierung überstehen das Neuladen, aber nicht das Schließen der Liste. Beim P
 
 ### App-Seite (Phase 12c)
 
-REQ-MEAL-092, dazu -087. Eltern sehen unter der Rezeptliste „Rezepte zuordnen (n)“, solange n Rezepte unbestätigt sind
-(nicht in der Rezeptauswahl). Die Anzahl stammt aus der geladenen Liste.
+REQ-MEAL-092, -095, dazu -087. Eltern sehen unter der Rezeptliste „Rezepte zuordnen (n)“, solange n Rezepten die Zuordnung
+oder die bestätigte Ernährungsform fehlt (nicht in der Rezeptauswahl). Die Anzahl stammt aus der geladenen Liste.
 
 **Durchlauf** (`ui/recipes/RecipeCategorizeViewModel.kt`, `RecipeCategorizeScreen.kt`): Beim Öffnen wird die Liste frisch
-geladen; die Warteschlange sind die unbestätigten Rezepte nach Name und bleibt während des Durchlaufs gleich. Vorausgewählt
-sind die gespeicherte Mahlzeit und Hauptzutat; ohne Hauptzutat steht der Vorschlag da, als „Vorschlag“ markiert, bis er
-geändert wird. Anders als im Editor ist er vorausgewählt: „Bestätigen“ ist die Bestätigung.
+geladen; die Warteschlange sind diese Rezepte (`needsAssignment`) nach Name und bleibt während des Durchlaufs gleich.
+Vorausgewählt sind die gespeicherte Mahlzeit, Hauptzutat und Ernährungsform; nur bei noch nie zugeordneten Rezepten ohne
+Hauptzutat steht der Vorschlag da, als „Vorschlag“ markiert, bis er geändert wird. Anders als im Editor ist er vorausgewählt: „Bestätigen“ ist die Bestätigung.
 
 **Speichern** (`SaveRecipeCategoriesUseCase`): `PUT …/recipes/{recipeId}/categories` je Rezept, ändert nur die Zuordnung und
 merkt sie im Listen-Cache vor. Während der Anfrage sind Chips und Knöpfe gesperrt. Nach jedem Weiterblättern (auch „Überspringen“) ist „Bestätigen“ eine halbe Sekunde gesperrt, gegen einen nachgeschobenen zweiten Tipp. „Überspringen“ sendet nichts; das Rezept
@@ -413,6 +413,28 @@ Vorhandene Rezepte starten unbestätigt. Die Rezeptliste braucht eine Abfrage me
 
 **Tests:** `RecipeCategoriesTest`, `RecipeServiceTest`, `ExposedRecipeRepositoryTest`, `MealsMigrationV24Test`,
 `MealsRecipeDietsApiTest`.
+
+### App-Seite (Phase 13b)
+
+REQ-MEAL-093, -094 und -095.
+
+**Domäne** (`RecipeCategories.kt`): `Diet`, `RecipeCategories.diets`, `lockedDiets`. „Vegan“ setzt und sperrt
+„Vegetarisch“ und „Laktosefrei“ und nimmt sie beim Abwählen mit. Fleisch oder Fisch entfernt und sperrt „Vegetarisch“ und
+„Vegan“ (war „Vegan“ gewählt, auch „Laktosefrei“). Hauptzutaten werden nur über `withMainIngredients` gesetzt, auch beim
+Übernehmen eines Vorschlags. `RecipeSummary.dietsConfirmed` (fehlt: `true`) steuert nur den Durchgang, nicht die Anzeige.
+
+**Daten:** `diets` wird immer gesendet, auch `[]`; nur so gilt „ohne Ernährungsform bestätigt“.
+
+**Anzeige:** Die Rezeptansicht hängt die Ernährungsformen an die Kategorienzeile an. Fehlt „laktosefrei“ oder „glutenfrei“,
+steht „Laktose: nicht geprüft“ bzw. „Gluten: nicht geprüft“ darunter, auch bei bestätigten Rezepten. Die App behauptet nie
+„enthält“ und schlägt keine Ernährungsform vor. Die Listenzeile zeigt sie nicht.
+
+**Filter:** UND über alle gewählten Werte; „Vegan“ wählt im Filter nichts mit aus. Bei „Laktosefrei“ oder „Glutenfrei“ steht
+„Nicht geprüfte Rezepte sind ausgeblendet.“ über der Liste, auch bei zugeklapptem Filter. „Filter (n)“ zählt Hauptzutaten
+und Ernährungsformen.
+
+**Tests:** `RecipeCategoriesTest`, `RecipeFilterTest`, `UseCasesTest`, `RemoteRecipeRepositoryTest`,
+`RecipeCategoryViewModelsTest`, `RecipeCategorizeViewModelTest`, `RecipeCategorizeScreenTest`, `RecipeScreensTest`.
 
 ## App-Seite (Phase 2b)
 

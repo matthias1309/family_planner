@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.familyplanner.android.core.ui.components.ConfirmDialog
 import de.familyplanner.android.core.ui.components.ErrorText
 import de.familyplanner.android.feature.meals.R
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.Recipe
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
 import de.familyplanner.android.feature.meals.ui.image.RecipeHeaderImage
@@ -100,6 +101,7 @@ private fun RecipeBody(
     RecipeHeaderImage(recipe.id, recipe.imageId)
     Text(recipe.name, style = MaterialTheme.typography.headlineMedium)
     Text(recipe.categories.label(), style = MaterialTheme.typography.bodyMedium)
+    UncheckedDiets(recipe.categories.diets)
     state.servings?.let { Text(pluralStringResource(R.plurals.recipe_servings, it, it), style = MaterialTheme.typography.titleMedium) }
     Text(stringResource(R.string.recipe_ingredients), style = MaterialTheme.typography.titleSmall)
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -116,8 +118,21 @@ private fun RecipeBody(
     recipe.sourceUrl?.let { Text(stringResource(R.string.recipe_source, it), style = MaterialTheme.typography.bodySmall) }
 }
 
-/** „Hauptspeise · Nudeln“, in der Reihenfolge der Aufzählungen. */
-private fun RecipeCategories.label() = (mealTypes.sorted().map { it.label } + mainIngredients.sorted().map { it.label }).joinToString(" · ")
+/** „Hauptspeise · Nudeln · Vegetarisch“, in der Reihenfolge der Aufzählungen. */
+private fun RecipeCategories.label() =
+    (mealTypes.sorted().map { it.label } + mainIngredients.sorted().map { it.label } + diets.sorted().map { it.label })
+        .joinToString(" · ")
+
+/** Fehlt die Angabe, wurde sie nicht geprüft; „enthält …“ behauptet die App nie (REQ-MEAL-093). */
+@Composable
+private fun UncheckedDiets(diets: Set<Diet>) {
+    val unchecked =
+        listOfNotNull(
+            stringResource(R.string.recipe_lactose_unchecked).takeIf { Diet.LACTOSE_FREE !in diets },
+            stringResource(R.string.recipe_gluten_unchecked).takeIf { Diet.GLUTEN_FREE !in diets },
+        )
+    if (unchecked.isNotEmpty()) Text(unchecked.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+}
 
 @Composable
 private fun ManageButtons(

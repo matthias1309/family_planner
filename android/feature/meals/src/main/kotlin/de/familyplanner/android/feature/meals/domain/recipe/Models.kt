@@ -23,7 +23,12 @@ data class RecipeSummary(
     val ingredientNames: List<String> = emptyList(),
     /** Letzter Tag bis heute, an dem es das Rezept gab; `null` = noch nie. */
     val lastPlannedOn: LocalDate? = null,
-)
+    /** `false`, solange kein Elternteil die Ernährungsform gespeichert hat; steuert nur den Durchgang, nicht die Anzeige. */
+    val dietsConfirmed: Boolean = true,
+) {
+    /** Kommt in „Rezepte zuordnen“ vor (REQ-MEAL-092, -095). */
+    val needsAssignment: Boolean get() = !categorized || !dietsConfirmed
+}
 
 data class Recipe(
     val id: String,

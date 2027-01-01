@@ -61,6 +61,7 @@ private fun Recipe.toSummary(known: RecipeSummary?) =
         imageId = imageId,
         categories = categories,
         categorized = true,
+        dietsConfirmed = true,
         ingredientNames = ingredients.map { it.name },
         lastPlannedOn = known?.lastPlannedOn,
     )
@@ -90,7 +91,10 @@ class SaveRecipeCategoriesUseCase(
         return repository.saveCategories(recipeId, categories).also { result ->
             if (result is ApiResult.Success) {
                 cache.update { list ->
-                    list.map { if (it.id == recipeId) it.copy(categories = categories, categorized = true) else it }
+                    list.map {
+                        if (it.id != recipeId) return@map it
+                        it.copy(categories = categories, categorized = true, dietsConfirmed = true)
+                    }
                 }
             } else if ((result as ApiResult.Failure).error == AppError.NotFound) {
                 cache.update { list -> list.filterNot { it.id == recipeId } }

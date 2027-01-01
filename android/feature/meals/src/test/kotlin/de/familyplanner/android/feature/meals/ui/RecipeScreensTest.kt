@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -22,6 +23,7 @@ import de.familyplanner.android.core.ui.theme.FamilyPlannerTheme
 import de.familyplanner.android.feature.meals.domain.plan.Dish
 import de.familyplanner.android.feature.meals.domain.plan.PlannedDay
 import de.familyplanner.android.feature.meals.domain.plan.WeekPlanSnapshot
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeCategories
@@ -703,5 +705,84 @@ class RecipeScreensTest {
 
         compose.onNodeWithText("Fisch").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Reis").performScrollTo().assertIsEnabled()
+    }
+
+    // ---- Ernährungsform ----
+
+    @Test
+    fun `REQ-MEAL-093 view never claims lactose or gluten`() {
+        showView(RecipeUiState(recipe = carbonara, isLoading = false))
+
+        compose.onNodeWithText("Laktose: nicht geprüft · Gluten: nicht geprüft").assertExists()
+        compose.onNodeWithText("enthält", substring = true, ignoreCase = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `REQ-MEAL-093 view shows the checked diets`() {
+        val categories = RecipeCategories(diets = setOf(Diet.GLUTEN_FREE, Diet.VEGETARIAN))
+
+        showView(RecipeUiState(recipe = carbonara.copy(categories = categories), isLoading = false))
+
+        compose.onNodeWithText("Hauptspeise · Vegetarisch · Glutenfrei").assertExists()
+        compose.onNodeWithText("Laktose: nicht geprüft").assertExists()
+    }
+
+    @Test
+    fun `REQ-MEAL-093 editor reports the diet chips`() {
+        val events = mutableListOf<RecipeEditEvent>()
+        showEdit(RecipeEditUiState(recipeId = "r-1"), { events += it })
+
+        compose.onNodeWithText("Laktosefrei").performScrollTo().performClick()
+
+        assertEquals(listOf<RecipeEditEvent>(RecipeCategoryEvent.DietToggled(Diet.LACTOSE_FREE)), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-093 editor locks what vegan sets`() {
+        val categories = RecipeCategories().toggled(Diet.VEGAN)
+        showEdit(RecipeEditUiState(recipeId = "r-1", categories = categories))
+
+        compose
+            .onNodeWithText("Vegetarisch")
+            .performScrollTo()
+            .assertIsSelected()
+            .assertIsNotEnabled()
+        compose
+            .onNodeWithText("Laktosefrei")
+            .performScrollTo()
+            .assertIsSelected()
+            .assertIsNotEnabled()
+        compose
+            .onNodeWithText("Vegan")
+            .performScrollTo()
+            .assertIsSelected()
+            .assertIsEnabled()
+    }
+
+    @Test
+    fun `REQ-MEAL-094 filter counts and reports diets`() {
+        val events = mutableListOf<RecipeListEvent>()
+        val filter = RecipeFilter(mainIngredients = setOf(MainIngredient.PASTA), diets = setOf(Diet.VEGETARIAN))
+        showList(listState().copy(showFilter = true, filter = filter), onEvent = { events += it })
+
+        compose.onNodeWithText("Filter (2)").assertIsDisplayed()
+        scrollListTo("Glutenfrei").performClick()
+
+        assertEquals(listOf<RecipeListEvent>(RecipeListEvent.DietToggled(Diet.GLUTEN_FREE)), events)
+    }
+
+    @Test
+    fun `REQ-MEAL-094 hint shows with a closed filter and no result`() {
+        showList(listState().copy(filter = RecipeFilter(diets = setOf(Diet.LACTOSE_FREE))))
+
+        compose.onNodeWithText("Nicht geprüfte Rezepte sind ausgeblendet.").assertExists()
+        compose.onNodeWithText("Kein Rezept passt zu deiner Auswahl.").assertExists()
+    }
+
+    @Test
+    fun `REQ-MEAL-094 no hint for vegetarian`() {
+        showList(listState().copy(filter = RecipeFilter(diets = setOf(Diet.VEGETARIAN))))
+
+        compose.onNodeWithText("Nicht geprüfte Rezepte sind ausgeblendet.").assertDoesNotExist()
     }
 }

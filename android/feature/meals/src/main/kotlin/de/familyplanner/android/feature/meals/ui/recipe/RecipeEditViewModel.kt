@@ -7,6 +7,7 @@ import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.SessionStore
 import de.familyplanner.android.feature.meals.domain.plan.PlanLimits
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.ImportRecipeUseCase
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
@@ -125,6 +126,10 @@ sealed interface RecipeCategoryEvent : RecipeEditEvent {
         val ingredient: MainIngredient,
     ) : RecipeCategoryEvent
 
+    data class DietToggled(
+        val diet: Diet,
+    ) : RecipeCategoryEvent
+
     data object SuggestionAccepted : RecipeCategoryEvent
 }
 
@@ -176,10 +181,9 @@ class RecipeEditViewModel(
                 when (event) {
                     is RecipeCategoryEvent.MealTypeToggled -> it.categories.toggled(event.type)
                     is RecipeCategoryEvent.MainIngredientToggled -> it.categories.toggled(event.ingredient)
+                    is RecipeCategoryEvent.DietToggled -> it.categories.toggled(event.diet)
                     RecipeCategoryEvent.SuggestionAccepted ->
-                        it.categories.copy(
-                            mainIngredients = it.suggestion.ifEmpty { it.categories.mainIngredients },
-                        )
+                        it.categories.withMainIngredients(it.suggestion.ifEmpty { it.categories.mainIngredients })
                 }
             it.copy(categories = categories)
         }

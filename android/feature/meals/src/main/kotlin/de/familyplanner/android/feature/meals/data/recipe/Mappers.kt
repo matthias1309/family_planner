@@ -3,6 +3,7 @@ package de.familyplanner.android.feature.meals.data.recipe
 import de.familyplanner.android.feature.meals.data.mapAllOrNull
 import de.familyplanner.android.feature.meals.data.parseDate
 import de.familyplanner.android.feature.meals.data.parseInstant
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.Ingredient
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
@@ -16,6 +17,7 @@ import de.familyplanner.api.model.SaveRecipeCategoriesRequest
 import de.familyplanner.api.model.SaveRecipeRequest
 import de.familyplanner.api.model.Ingredient as ApiIngredient
 import de.familyplanner.api.model.Recipe as ApiRecipe
+import de.familyplanner.api.model.RecipeDiet as ApiRecipeDiet
 import de.familyplanner.api.model.RecipeMainIngredient as ApiRecipeMainIngredient
 import de.familyplanner.api.model.RecipeMealType as ApiRecipeMealType
 import de.familyplanner.api.model.RecipeNote as ApiRecipeNote
@@ -34,8 +36,10 @@ internal fun ApiRecipeSummary.toDomain(): RecipeSummary? {
         name = name,
         servings = servings,
         imageId = imageId,
-        categories = categoriesOf(mealTypes, mainIngredients),
+        categories = categoriesOf(mealTypes, mainIngredients, diets),
         categorized = categorized ?: true,
+        // Älterer Server ohne das Feld: Sonst käme jedes Rezept endlos wieder in den Durchgang.
+        dietsConfirmed = dietsConfirmed ?: true,
         ingredientNames = ingredientNames.orEmpty(),
         lastPlannedOn = lastDay,
     ).takeIf { servings >= RecipeLimits.SERVINGS_MIN }
@@ -45,6 +49,7 @@ internal fun ApiRecipeSummary.toDomain(): RecipeSummary? {
 private fun categoriesOf(
     mealTypes: List<ApiRecipeMealType>?,
     mainIngredients: List<ApiRecipeMainIngredient>?,
+    diets: List<ApiRecipeDiet>?,
 ) = RecipeCategories(
     mealTypes =
         mealTypes
@@ -53,6 +58,7 @@ private fun categoriesOf(
             .orEmpty()
             .ifEmpty { setOf(MealType.MAIN) },
     mainIngredients = mainIngredients?.map { MainIngredient.valueOf(it.name) }?.toSet().orEmpty(),
+    diets = diets?.map { Diet.valueOf(it.name) }?.toSet().orEmpty(),
 )
 
 /** `null` bei unlesbarer Zeit: Serverfehler statt Absturz. */
@@ -72,11 +78,11 @@ internal fun ApiRecipe.toDomain(): Recipe? {
         createdBy = createdBy,
         notes = domainNotes,
         imageId = imageId,
-        categories = categoriesOf(mealTypes, mainIngredients),
+        categories = categoriesOf(mealTypes, mainIngredients, diets),
     ).takeIf { servings >= RecipeLimits.SERVINGS_MIN }
 }
 
-/** Sendet immer beide Listen; nur so bestätigt das Speichern die Zuordnung (ADR-0026). */
+/** Sendet immer alle Listen; nur so bestätigt das Speichern Zuordnung und Ernährungsform (ADR-0026, -0027). */
 internal fun RecipeDraft.toApi() =
     SaveRecipeRequest(
         name = name,
@@ -86,10 +92,13 @@ internal fun RecipeDraft.toApi() =
         sourceUrl = sourceUrl,
         mealTypes = categories.apiMealTypes(),
         mainIngredients = categories.apiMainIngredients(),
+        diets = categories.apiDiets(),
     )
 
-internal fun RecipeCategories.toApi() = SaveRecipeCategoriesRequest(apiMealTypes(), apiMainIngredients())
+internal fun RecipeCategories.toApi() = SaveRecipeCategoriesRequest(apiMealTypes(), apiMainIngredients(), apiDiets())
 
 private fun RecipeCategories.apiMealTypes() = mealTypes.sorted().map { ApiRecipeMealType.valueOf(it.name) }
 
 private fun RecipeCategories.apiMainIngredients() = mainIngredients.sorted().map { ApiRecipeMainIngredient.valueOf(it.name) }
+
+private fun RecipeCategories.apiDiets() = diets.sorted().map { ApiRecipeDiet.valueOf(it.name) }

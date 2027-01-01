@@ -7,6 +7,7 @@ import de.familyplanner.android.core.data.AppError
 import de.familyplanner.android.core.data.session.Role
 import de.familyplanner.android.core.data.session.SessionStore
 import de.familyplanner.android.core.ui.BerlinZone
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
 import de.familyplanner.android.feature.meals.domain.recipe.RecipeFilter
@@ -45,7 +46,7 @@ data class RecipeListUiState(
     val canBackfill: Boolean get() = isParent && !pick
 
     /** Noch nicht zugeordnete Rezepte für den Durchlauf (REQ-MEAL-092); 0 = kein Knopf. */
-    val uncategorizedCount: Int get() = if (isParent && !pick) recipes.count { !it.categorized } else 0
+    val uncategorizedCount: Int get() = if (isParent && !pick) recipes.count { it.needsAssignment } else 0
 }
 
 sealed interface RecipeListEvent {
@@ -61,6 +62,10 @@ sealed interface RecipeListEvent {
 
     data class MainIngredientToggled(
         val ingredient: MainIngredient,
+    ) : RecipeListEvent
+
+    data class DietToggled(
+        val diet: Diet,
     ) : RecipeListEvent
 
     data object SortToggled : RecipeListEvent
@@ -99,6 +104,7 @@ class RecipeListViewModel(
                 changeFilter { it.copy(mealTypes = it.mealTypes.toggled(event.type)) }
             is RecipeListEvent.MainIngredientToggled ->
                 changeFilter { it.copy(mainIngredients = it.mainIngredients.toggled(event.ingredient)) }
+            is RecipeListEvent.DietToggled -> changeFilter { it.copy(diets = it.diets.toggled(event.diet)) }
             RecipeListEvent.ResetFilter -> changeFilter { RecipeFilter() }
             RecipeListEvent.FilterToggled -> _state.update { it.copy(showFilter = !it.showFilter) }
             RecipeListEvent.SortToggled -> toggleSort()

@@ -6,6 +6,7 @@ import de.familyplanner.android.core.data.network.ServerConfig
 import de.familyplanner.android.core.data.network.createJson
 import de.familyplanner.android.core.data.network.createRetrofit
 import de.familyplanner.android.feature.meals.data.recipe.RemoteRecipeRepository
+import de.familyplanner.android.feature.meals.domain.recipe.Diet
 import de.familyplanner.android.feature.meals.domain.recipe.Ingredient
 import de.familyplanner.android.feature.meals.domain.recipe.MainIngredient
 import de.familyplanner.android.feature.meals.domain.recipe.MealType
@@ -139,6 +140,7 @@ class RemoteRecipeRepositoryTest {
                     steps = listOf("Kochen."),
                     mealTypes = listOf(RecipeMealType.MAIN),
                     mainIngredients = emptyList(),
+                    diets = emptyList(),
                 ),
                 body,
             )
@@ -188,7 +190,7 @@ class RemoteRecipeRepositoryTest {
             assertEquals("PUT", request.method)
             assertEquals("/api/v1/meals/recipes/r-1/categories", request.url.encodedPath)
             assertEquals(
-                """{"mealTypes":["STARTER","DESSERT"],"mainIngredients":["PASTA","RICE"]}""",
+                """{"mealTypes":["STARTER","DESSERT"],"mainIngredients":["PASTA","RICE"],"diets":[]}""",
                 request.body?.utf8(),
             )
         }
@@ -200,7 +202,7 @@ class RemoteRecipeRepositoryTest {
 
             repository.saveCategories("r-1", RecipeCategories(setOf(MealType.DESSERT)))
 
-            assertEquals("""{"mealTypes":["DESSERT"],"mainIngredients":[]}""", server.takeRequest().body?.utf8())
+            assertEquals("""{"mealTypes":["DESSERT"],"mainIngredients":[],"diets":[]}""", server.takeRequest().body?.utf8())
         }
 
     @Test
@@ -349,6 +351,48 @@ class RemoteRecipeRepositoryTest {
             assertEquals(true, summary.categorized)
             assertNull(summary.lastPlannedOn)
             assertEquals(RecipeCategories(), recipe.categories)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 older server gives no diets and no open recipe`() =
+        runTest {
+            enqueue(200, ok("""[{"id":"r-1","name":"A","servings":4}]"""))
+
+            val summary = (repository.list() as ApiResult.Success).data.single()
+
+            assertEquals(emptySet(), summary.categories.diets)
+            assertEquals(true, summary.dietsConfirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 list maps every diet and the missing confirmation`() =
+        runTest {
+            val row =
+                """{"id":"r-1","name":"A","servings":4,"dietsConfirmed":false,""" +
+                    """"diets":["VEGETARIAN","VEGAN","LACTOSE_FREE","GLUTEN_FREE"]}"""
+            enqueue(200, ok("[$row]"))
+
+            val summary = (repository.list() as ApiResult.Success).data.single()
+
+            assertEquals(Diet.entries.toSet(), summary.categories.diets)
+            assertEquals(false, summary.dietsConfirmed)
+        }
+
+    @Test
+    fun `REQ-MEAL-093 saving always sends the diets`() =
+        runTest {
+            enqueue(200, ok(recipeJson()))
+            enqueue(204)
+            val all = RecipeCategories(diets = Diet.entries.reversed().toSet())
+
+            repository.update("r-1", draft)
+            repository.saveCategories("r-1", all)
+
+            val recipeBody = server.takeRequest().body!!.utf8()
+            val categoriesBody = server.takeRequest().body!!.utf8()
+            assertTrue(recipeBody.contains(""""diets":[]"""), recipeBody)
+            val expected = """"diets":["VEGETARIAN","VEGAN","LACTOSE_FREE","GLUTEN_FREE"]"""
+            assertTrue(categoriesBody.contains(expected), categoriesBody)
         }
 
     @Test
