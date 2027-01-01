@@ -1,6 +1,7 @@
 package de.familyplanner.gamification.account
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.gamification.fakes.GamificationFixture
 import de.familyplanner.gamification.ledger.EntryKind

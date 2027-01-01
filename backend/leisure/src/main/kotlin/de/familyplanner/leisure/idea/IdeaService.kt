@@ -3,6 +3,7 @@ package de.familyplanner.leisure.idea
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.events.EventNotifier
 import de.familyplanner.core.events.dispatchSafely
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.time.today
 import org.slf4j.LoggerFactory
 import java.time.Clock

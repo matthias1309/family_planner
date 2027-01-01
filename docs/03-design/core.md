@@ -13,6 +13,7 @@ Entscheidung zur Anmeldung: [ADR-0008](../02-architecture/adr/0008-device-pairin
 | `Device` | `id`, `memberId`, `name` (1–60), `createdAt`, `lastSeenAt?`, `revokedAt?` | Token/Hash verlässt das Repository nicht |
 | `PairingCode` | `codeHash`, `memberId`, `expiresAt`, `usedAt?` | nur Hash gespeichert, 6 Ziffern, TTL 15 min |
 | `DevicePrincipal` | `deviceId`, `memberId`, `role` | Ergebnis der Bearer-Authentifizierung |
+| `Actor` | `id`, `role`, `isParent` | wer einen Request ausführt; `DevicePrincipal.toActor()`, von allen Modulen genutzt |
 
 Services: `MemberService`, `SetupService`, `PairingService`, `DeviceService`. Fehler ausschließlich als `AppException`
 (`StatusPages` in `app` übersetzt in HTTP + Envelope `{success, data, error}`).

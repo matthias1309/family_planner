@@ -2,13 +2,14 @@ package de.familyplanner.tasks.board
 
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.events.EventNotifier
+import de.familyplanner.core.events.dispatchSafely
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.Member
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.MemberRepository
 import de.familyplanner.core.member.Role
 import de.familyplanner.tasks.catalog.CatalogRepository
 import de.familyplanner.tasks.catalog.CatalogTaskId
-import kotlinx.coroutines.CancellationException
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Duration
@@ -80,7 +81,7 @@ class BoardService(
     suspend fun accept(
         actor: Actor,
         id: TaskCardId,
-    ): TaskCard = move(actor, id, TaskTransition.ACCEPT, null).also { notifySubscribers() }
+    ): TaskCard = move(actor, id, TaskTransition.ACCEPT, null).also { events.dispatchSafely() }
 
     suspend fun reject(
         actor: Actor,
@@ -134,19 +135,6 @@ class BoardService(
     private suspend fun requireChild(id: MemberId) {
         val member = members.findById(id) ?: throw AppException.NotFound(MEMBER_NOT_FOUND)
         if (member.role != Role.CHILD) throw AppException.Validation("Aufgaben können nur Kindern zugewiesen werden")
-    }
-
-    /** A failing delivery never fails the request; the event stays in the log and is retried (ADR-0016). */
-    private suspend fun notifySubscribers() {
-        try {
-            events.dispatchPending()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (
-            @Suppress("TooGenericExceptionCaught") failure: Exception,
-        ) {
-            log.error("Event delivery failed", failure)
-        }
     }
 
     private suspend fun requireMember(id: MemberId): Member = members.findById(id) ?: throw AppException.NotFound(MEMBER_NOT_FOUND)

@@ -1,11 +1,11 @@
 package de.familyplanner.leisure.diary
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberRepository
 import de.familyplanner.core.member.validatedParticipants
 import de.familyplanner.core.time.today
 import de.familyplanner.leisure.activity.ActivityId
-import de.familyplanner.leisure.idea.Actor
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.util.UUID

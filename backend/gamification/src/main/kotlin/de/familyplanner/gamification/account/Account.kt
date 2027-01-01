@@ -6,14 +6,6 @@ import de.familyplanner.core.member.Role
 import de.familyplanner.gamification.ledger.LedgerEntry
 import de.familyplanner.gamification.ledger.Totals
 
-/** Who performs a request. */
-data class Actor(
-    val id: MemberId,
-    val role: Role,
-) {
-    val isParent: Boolean get() = role == Role.PARENT
-}
-
 data class Account(
     val memberId: MemberId,
     val totals: Totals,

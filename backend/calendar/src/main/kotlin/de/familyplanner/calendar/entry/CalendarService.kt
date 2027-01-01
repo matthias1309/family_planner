@@ -1,6 +1,7 @@
 package de.familyplanner.calendar.entry
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberRepository
 import de.familyplanner.core.member.validatedParticipants
 import de.familyplanner.core.time.parseDate

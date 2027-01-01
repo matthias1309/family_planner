@@ -8,6 +8,7 @@ import de.familyplanner.calendar.entry.CalendarService
 import de.familyplanner.core.auth.AUTH_DEVICE
 import de.familyplanner.core.auth.principalOrThrow
 import de.familyplanner.core.auth.requireParent
+import de.familyplanner.core.auth.toActor
 import de.familyplanner.core.auth.uuidParameter
 import de.familyplanner.core.error.AppException
 import io.ktor.http.HttpStatusCode

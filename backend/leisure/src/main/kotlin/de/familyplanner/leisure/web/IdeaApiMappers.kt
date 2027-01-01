@@ -1,7 +1,5 @@
 package de.familyplanner.leisure.web
 
-import de.familyplanner.core.auth.DevicePrincipal
-import de.familyplanner.leisure.idea.Actor
 import de.familyplanner.leisure.idea.Idea
 import de.familyplanner.leisure.idea.IdeaCost
 import de.familyplanner.leisure.idea.IdeaDuration
@@ -13,8 +11,6 @@ import de.familyplanner.api.model.IdeaDuration as ApiIdeaDuration
 import de.familyplanner.api.model.IdeaInput as ApiIdeaInput
 import de.familyplanner.api.model.IdeaSetting as ApiIdeaSetting
 import de.familyplanner.api.model.IdeaStatus as ApiIdeaStatus
-
-fun DevicePrincipal.toActor() = Actor(memberId, role)
 
 fun ApiIdeaInput.toInput() =
     IdeaInput(

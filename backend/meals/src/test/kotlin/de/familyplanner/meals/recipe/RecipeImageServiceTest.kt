@@ -2,13 +2,13 @@ package de.familyplanner.meals.recipe
 
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.fakes.MutableClock
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.Role
 import de.familyplanner.meals.fakes.InMemoryRecipeImageRepository
 import de.familyplanner.meals.fakes.InMemoryRecipeRepository
 import de.familyplanner.meals.fakes.jpeg
 import de.familyplanner.meals.fakes.lines
-import de.familyplanner.meals.plan.Actor
 import kotlinx.coroutines.test.runTest
 import java.time.Instant
 import kotlin.test.BeforeTest

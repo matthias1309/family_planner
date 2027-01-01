@@ -1,6 +1,5 @@
 package de.familyplanner.calendar.fakes
 
-import de.familyplanner.calendar.entry.Actor
 import de.familyplanner.calendar.entry.CalendarEntryInput
 import de.familyplanner.calendar.entry.CalendarService
 import de.familyplanner.calendar.entry.ScheduleEventHandler
@@ -10,6 +9,7 @@ import de.familyplanner.core.events.StoredEvent
 import de.familyplanner.core.fakes.InMemoryMemberRepository
 import de.familyplanner.core.fakes.MutableClock
 import de.familyplanner.core.fakes.aMember
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.Role
 import java.time.Instant
 

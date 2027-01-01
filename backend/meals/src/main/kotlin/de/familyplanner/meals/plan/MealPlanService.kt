@@ -2,6 +2,7 @@ package de.familyplanner.meals.plan
 
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.error.validatedName
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
 import de.familyplanner.core.member.MemberRepository
 import de.familyplanner.core.member.Role

@@ -3,11 +3,11 @@ package de.familyplanner.leisure.activity
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.events.EventNotifier
 import de.familyplanner.core.events.dispatchSafely
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberRepository
 import de.familyplanner.core.member.validatedParticipants
 import de.familyplanner.core.time.schedule
 import de.familyplanner.core.time.today
-import de.familyplanner.leisure.idea.Actor
 import de.familyplanner.leisure.idea.IDEA_NOT_FOUND
 import de.familyplanner.leisure.idea.IdeaId
 import org.slf4j.LoggerFactory

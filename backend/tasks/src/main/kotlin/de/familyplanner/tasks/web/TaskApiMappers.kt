@@ -1,7 +1,5 @@
 package de.familyplanner.tasks.web
 
-import de.familyplanner.core.auth.DevicePrincipal
-import de.familyplanner.tasks.board.Actor
 import de.familyplanner.tasks.board.CardNote
 import de.familyplanner.tasks.board.Lane
 import de.familyplanner.tasks.board.TaskCard
@@ -13,8 +11,6 @@ import de.familyplanner.api.model.TaskCard as ApiTaskCard
 import de.familyplanner.api.model.TaskLane as ApiTaskLane
 import de.familyplanner.api.model.TaskNote as ApiTaskNote
 import de.familyplanner.api.model.TaskStatus as ApiTaskStatus
-
-fun DevicePrincipal.toActor() = Actor(memberId, role)
 
 fun CatalogTask.toApi() =
     ApiCatalogTask(

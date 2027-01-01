@@ -4,10 +4,10 @@ import de.familyplanner.core.events.EventNotifier
 import de.familyplanner.core.fakes.InMemoryMemberRepository
 import de.familyplanner.core.fakes.MutableClock
 import de.familyplanner.core.fakes.aMember
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.Role
 import de.familyplanner.leisure.activity.ActivityService
 import de.familyplanner.leisure.diary.DiaryService
-import de.familyplanner.leisure.idea.Actor
 import de.familyplanner.leisure.idea.Idea
 import de.familyplanner.leisure.idea.IdeaInput
 import de.familyplanner.leisure.idea.IdeaReviewService

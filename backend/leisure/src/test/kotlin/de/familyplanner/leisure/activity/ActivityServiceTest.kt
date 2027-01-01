@@ -3,8 +3,8 @@ package de.familyplanner.leisure.activity
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.events.ScheduledEntryPublished
 import de.familyplanner.core.events.ScheduledEntryWithdrawn
+import de.familyplanner.core.member.Actor
 import de.familyplanner.leisure.fakes.LeisureFixture
-import de.familyplanner.leisure.idea.Actor
 import de.familyplanner.leisure.idea.Idea
 import de.familyplanner.leisure.idea.IdeaId
 import kotlinx.coroutines.test.runTest

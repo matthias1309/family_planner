@@ -5,9 +5,9 @@ import de.familyplanner.core.events.StoredEvent
 import de.familyplanner.core.fakes.InMemoryMemberRepository
 import de.familyplanner.core.fakes.MutableClock
 import de.familyplanner.core.fakes.aMember
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.Role
 import de.familyplanner.gamification.account.AccountService
-import de.familyplanner.gamification.account.Actor
 import de.familyplanner.gamification.avatar.AvatarService
 import de.familyplanner.gamification.badges.BadgeService
 import de.familyplanner.gamification.ledger.PointsEventHandler

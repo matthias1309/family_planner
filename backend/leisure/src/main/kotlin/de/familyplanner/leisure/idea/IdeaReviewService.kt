@@ -2,6 +2,7 @@ package de.familyplanner.leisure.idea
 
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.error.validatedName
+import de.familyplanner.core.member.Actor
 import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Instant

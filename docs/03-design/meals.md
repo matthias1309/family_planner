@@ -108,7 +108,7 @@ selbst, sondern sagen nur ab. Backend/API: 4a; App: Abschnitt „App-Seite (Phas
 |---|---|
 | `DishStatus` | `SUBMITTED` („wartet auf Freigabe“), `APPROVED` („freigegeben“), `REJECTED` („abgelehnt“). Bestehende und von Eltern gespeicherte Gerichte sind `APPROVED`. |
 | `Dish` (erweitert) | + `status`, `rejectionReason`, `late` |
-| `Actor` | `id`, `role` — wer schreibt (aus dem Geräte-Token) |
+| `Actor` | `id`, `role` — wer schreibt (aus dem Geräte-Token); liegt in `core.member` |
 | Kocht in Woche W | Kind hat in `AttendanceService.week(W)` eine Einreichfrist (`cooks=true` und in W an mind. einem Tag anwesend) |
 | Regeln für **jedes** Kindergericht (Kind oder Eltern speichern) | (1) Kind kocht in der Planwoche, sonst 400; (2) Tag ist Anwesenheitstag, sonst 400 (REQ-MEAL-021); (3) mind. eine Zutat, sonst 400 (REQ-MEAL-020); (4) höchstens **ein** Gericht je Kind und Planwoche, sonst 409; (5) keine Absage für Kind+Woche, sonst 409. (4)+(5) atomar im Repository. |
 | Kind als Akteur | darf nur `cookId == eigene ID` anlegen und nur eigene Gerichte ändern (sonst 403); Planwoche ≥ aktuelle Planwoche, sonst 400; Löschen: 403 |

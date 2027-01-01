@@ -1,8 +1,8 @@
 package de.familyplanner.meals.recipe
 
 import de.familyplanner.core.error.AppException
+import de.familyplanner.core.member.Actor
 import de.familyplanner.core.member.MemberId
-import de.familyplanner.meals.plan.Actor
 import org.slf4j.LoggerFactory
 import java.time.Clock
 

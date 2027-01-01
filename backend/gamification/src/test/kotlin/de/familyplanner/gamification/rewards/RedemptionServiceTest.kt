@@ -1,7 +1,7 @@
 package de.familyplanner.gamification.rewards
 
 import de.familyplanner.core.error.AppException
-import de.familyplanner.gamification.account.Actor
+import de.familyplanner.core.member.Actor
 import de.familyplanner.gamification.fakes.GamificationFixture
 import de.familyplanner.gamification.ledger.EntryKind
 import kotlinx.coroutines.test.runTest

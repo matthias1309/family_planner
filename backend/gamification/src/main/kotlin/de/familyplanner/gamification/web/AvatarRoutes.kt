@@ -6,6 +6,7 @@ import de.familyplanner.api.model.AvatarPurchaseResponse
 import de.familyplanner.api.model.MemberAvatarListResponse
 import de.familyplanner.core.auth.AUTH_DEVICE
 import de.familyplanner.core.auth.principalOrThrow
+import de.familyplanner.core.auth.toActor
 import de.familyplanner.core.auth.uuidParameter
 import de.familyplanner.core.error.AppException
 import de.familyplanner.core.member.MemberId

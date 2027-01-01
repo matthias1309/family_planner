@@ -1,7 +1,5 @@
 package de.familyplanner.meals.web
 
-import de.familyplanner.core.auth.DevicePrincipal
-import de.familyplanner.meals.plan.Actor
 import de.familyplanner.meals.plan.Dish
 import de.familyplanner.meals.plan.DishCourse
 import de.familyplanner.meals.plan.PlanDay
@@ -13,8 +11,6 @@ import de.familyplanner.api.model.DishCourseType as ApiDishCourseType
 import de.familyplanner.api.model.DishStatus as ApiDishStatus
 import de.familyplanner.api.model.PlanDay as ApiPlanDay
 import de.familyplanner.api.model.WeekPlan as ApiWeekPlan
-
-fun DevicePrincipal.toActor() = Actor(memberId, role)
 
 fun Dish.toApi(dayValid: Boolean = true) =
     ApiDish(
