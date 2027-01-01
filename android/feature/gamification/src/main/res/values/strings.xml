@@ -113,7 +113,6 @@
     <string name="game_avatar_title">Avatar &amp; Shop</string>
     <string name="game_avatar_open">Avatar &amp; Shop</string>
     <string name="game_avatar_setup">Richte deinen Avatar ein</string>
-    <string name="game_avatar_mine">Dein Avatar</string>
     <string name="game_avatar_buy">Kaufen für %1$d P</string>
     <string name="game_avatar_buy_title">„%1$s“ kaufen?</string>
     <string name="game_avatar_buy_text">Kostet %1$d Punkte. Danach hast du noch %2$d.</string>

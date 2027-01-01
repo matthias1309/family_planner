@@ -28,15 +28,6 @@ class ExposedAttendanceRepository(
     override suspend fun findProfiles(): List<AttendanceProfile> =
         dbQuery(db) { MealAttendanceProfilesTable.selectAll().map { it.toProfile() } }
 
-    override suspend fun findProfile(memberId: MemberId): AttendanceProfile? =
-        dbQuery(db) {
-            MealAttendanceProfilesTable
-                .selectAll()
-                .where { MealAttendanceProfilesTable.memberId eq memberId.value }
-                .singleOrNull()
-                ?.toProfile()
-        }
-
     override suspend fun saveProfile(
         profile: AttendanceProfile,
         at: Instant,

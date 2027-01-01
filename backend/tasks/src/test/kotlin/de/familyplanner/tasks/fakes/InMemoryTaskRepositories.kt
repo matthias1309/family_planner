@@ -10,7 +10,6 @@ import de.familyplanner.tasks.board.TaskStatus
 import de.familyplanner.tasks.board.TaskTransition
 import de.familyplanner.tasks.board.TransitionOutcome
 import de.familyplanner.tasks.board.from
-import de.familyplanner.tasks.board.isRemovable
 import de.familyplanner.tasks.board.to
 import de.familyplanner.tasks.catalog.CatalogRepository
 import de.familyplanner.tasks.catalog.CatalogTask
@@ -106,7 +105,7 @@ class InMemoryTaskCardRepository : TaskCardRepository {
 
     override suspend fun remove(id: TaskCardId): TransitionOutcome {
         val card = cards[id] ?: return TransitionOutcome.NOT_FOUND
-        if (!card.status.isRemovable()) return TransitionOutcome.WRONG_STATUS
+        if (card.status == TaskStatus.DONE) return TransitionOutcome.WRONG_STATUS
         cards.remove(id)
         return TransitionOutcome.CHANGED
     }

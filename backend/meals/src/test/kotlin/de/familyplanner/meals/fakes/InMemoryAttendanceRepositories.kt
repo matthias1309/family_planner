@@ -17,8 +17,6 @@ class InMemoryAttendanceRepository : AttendanceRepository {
 
     override suspend fun findProfiles(): List<AttendanceProfile> = profiles.values.toList()
 
-    override suspend fun findProfile(memberId: MemberId): AttendanceProfile? = profiles[memberId]
-
     override suspend fun saveProfile(
         profile: AttendanceProfile,
         at: Instant,

@@ -23,10 +23,7 @@ data class DiaryEntry(
     val schedule: Schedule,
     val participantIds: List<String>,
     val ratings: List<DiaryRating>,
-) {
-    /** „Nochmal machen“ braucht die Idee. */
-    val canRepeat: Boolean get() = ideaId != null
-}
+)
 
 /** [due] nur für Eltern; [dueError] getrennt, damit das Tagebuch trotzdem erscheint. */
 data class DiaryBoard(

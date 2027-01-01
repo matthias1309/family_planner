@@ -63,17 +63,11 @@ class ExposedAttendanceRepositoryTest {
                 )
 
             attendance.saveProfile(AttendanceProfile(memberId, cooks = true, pattern = alternating), now)
-            val stored = attendance.findProfile(memberId)
+            val stored = attendance.findProfiles().single()
             attendance.saveProfile(AttendanceProfile(memberId, cooks = false, pattern = AttendancePattern.Always), now)
 
             assertEquals(AttendanceProfile(memberId, true, alternating), stored)
             assertEquals(listOf(AttendanceProfile(memberId, false, AttendancePattern.Always)), attendance.findProfiles())
-        }
-
-    @Test
-    fun `REQ-MEAL-010 unknown profile is null`() =
-        runTest {
-            assertNull(attendance.findProfile(MemberId("00000000-0000-0000-0000-000000000000")))
         }
 
     @Test

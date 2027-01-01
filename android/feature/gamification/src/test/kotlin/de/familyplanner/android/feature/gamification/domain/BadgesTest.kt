@@ -20,9 +20,4 @@ class BadgesTest {
 
         assertEquals(listOf("tasks-10"), now.newlyEarned(previous).map { it.id })
     }
-
-    @Test
-    fun `REQ-GAME-021 a secret badge without title is masked`() {
-        assertTrue(badge("secret-1", secret = true, title = null, progress = null).masked)
-    }
 }

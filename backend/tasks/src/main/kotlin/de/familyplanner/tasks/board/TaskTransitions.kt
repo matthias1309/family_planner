@@ -34,5 +34,3 @@ fun TaskTransition.isAllowedFor(
         REPORT, WITHDRAW -> !actor.isParent && card.memberId == actor.id
         ACCEPT, REJECT -> actor.isParent
     }
-
-fun TaskStatus.isRemovable(): Boolean = this != DONE

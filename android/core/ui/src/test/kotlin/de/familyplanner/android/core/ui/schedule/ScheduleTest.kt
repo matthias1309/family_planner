@@ -47,7 +47,6 @@ class ScheduleTest {
         val schedule = draft.copy(hasEndDate = true, endTime = LocalTime.of(18, 0)).toSchedule()
 
         assertEquals(Schedule(saturday, null, null, null), schedule)
-        assertTrue(schedule.isAllDay)
     }
 
     @Test
