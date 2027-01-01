@@ -383,14 +383,16 @@ Bestehende Rezepte zuordnen (REQ-MEAL-092, -087).
 - [x] Danach zeigt „Hauptspeise“ + „Nudeln“ die zugeordneten Rezepte
 - [x] Zutaten, Schritte, Bild und Notizen der zugeordneten Rezepte sind unverändert
 
-## Abnahme-Checkliste Phase 13b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 13a deployt; offen)
+## Abnahme-Checkliste Phase 13b (manuell, Eltern- und Kind-Testhandy gegen die Testinstanz; Backend 13a deployt; abgenommen 2027-01-01)
+
+Abgenommen am 2027-01-01 durch den Anwender.
 
 Ernährungsform (REQ-MEAL-093–095).
 
-- [ ] „Vegan“ wählen → „Vegetarisch“ und „Laktosefrei“ gewählt und gesperrt; abwählen → alle drei weg
-- [ ] Hauptzutat Fleisch → „Vegetarisch“ und „Vegan“ gesperrt
-- [ ] Das Kind sieht am Rezept die Ernährungsform bzw. „Laktose: nicht geprüft · Gluten: nicht geprüft“
-- [ ] „Vegetarisch“ + „Glutenfrei“ zeigt nur Rezepte mit beidem; der Hinweis auf nicht geprüfte Rezepte steht auch bei zugeklapptem Filter
-- [ ] Nach dem Update zeigt „Rezepte zuordnen (n)“ alle Rezepte; Mahlzeit und Hauptzutat sind vorausgewählt
-- [ ] Zugeordnete Nachspeise ohne Hauptzutat: kein Vorschlag; ohne Ernährungsform bestätigen → erscheint nicht erneut
-- [ ] Große Schrift: Die Chips brechen um, „Bestätigen“ bleibt erreichbar
+- [x] „Vegan“ wählen → „Vegetarisch“ und „Laktosefrei“ gewählt und gesperrt; abwählen → alle drei weg
+- [x] Hauptzutat Fleisch → „Vegetarisch“ und „Vegan“ gesperrt
+- [x] Das Kind sieht am Rezept die Ernährungsform bzw. „Laktose: nicht geprüft · Gluten: nicht geprüft“
+- [x] „Vegetarisch“ + „Glutenfrei“ zeigt nur Rezepte mit beidem; der Hinweis auf nicht geprüfte Rezepte steht auch bei zugeklapptem Filter
+- [x] Nach dem Update zeigt „Rezepte zuordnen (n)“ alle Rezepte; Mahlzeit und Hauptzutat sind vorausgewählt
+- [x] Zugeordnete Nachspeise ohne Hauptzutat: kein Vorschlag; ohne Ernährungsform bestätigen → erscheint nicht erneut
+- [x] Große Schrift: Die Chips brechen um, „Bestätigen“ bleibt erreichbar
