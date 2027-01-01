@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Family Planner API
-  version: 0.17.0
+  version: 0.18.0
   description: Vertrag zwischen Android-App und Backend (ADR-0004). Alle Antworten nutzen den Envelope {success, data, error}.
 servers:
   - url: https://planner.home.arpa:8095
@@ -580,7 +580,7 @@ paths:
     put:
       operationId: saveRecipeCategories
       tags: [meals]
-      summary: Mahlzeit und Hauptzutat festlegen (nur Eltern)
+      summary: Mahlzeit, Hauptzutat und Ernährungsform festlegen (nur Eltern)
       description: Ändert nur die Zuordnung, nicht Zutaten oder Schritte (ADR-0026).
       parameters:
         - $ref: '#/components/parameters/RecipeId'
@@ -2738,12 +2738,27 @@ components:
         LEGUMES = Hülsenfrüchte, DOUGH = Teig/Brot
       enum: [MEAT, FISH, PASTA, RICE, POTATOES, VEGETABLES, LEGUMES, DOUGH]
 
+    RecipeDiet:
+      type: string
+      description: >-
+        VEGETARIAN = vegetarisch, VEGAN = vegan, LACTOSE_FREE = laktosefrei, GLUTEN_FREE = glutenfrei. Ein fehlender Wert
+        heißt „nicht geprüft“, nie „enthält“ (ADR-0027).
+      enum: [VEGETARIAN, VEGAN, LACTOSE_FREE, GLUTEN_FREE]
+
     SaveRecipeCategoriesRequest:
       type: object
       required: [mealTypes, mainIngredients]
       properties:
         mealTypes: { type: array, minItems: 1, maxItems: 3, items: { $ref: '#/components/schemas/RecipeMealType' } }
         mainIngredients: { type: array, maxItems: 2, items: { $ref: '#/components/schemas/RecipeMainIngredient' } }
+        diets:
+          type: array
+          nullable: true
+          maxItems: 4
+          description: >-
+            Additiv seit 0.18.0; fehlt/null = unverändert, [] entfernt alle. Gesetzt = Ernährungsform bestätigt. VEGETARIAN und
+            VEGAN mit Hauptzutat MEAT oder FISH sind 400.
+          items: { $ref: '#/components/schemas/RecipeDiet' }
 
     Recipe:
       type: object
@@ -2771,6 +2786,11 @@ components:
           maxItems: 2
           description: Additiv seit 0.17.0
           items: { $ref: '#/components/schemas/RecipeMainIngredient' }
+        diets:
+          type: array
+          maxItems: 4
+          description: Additiv seit 0.18.0; VEGAN kommt immer mit VEGETARIAN und LACTOSE_FREE
+          items: { $ref: '#/components/schemas/RecipeDiet' }
 
     RecipeImage:
       type: object
@@ -2845,7 +2865,13 @@ components:
           maxItems: 2
           description: Additiv seit 0.17.0
           items: { $ref: '#/components/schemas/RecipeMainIngredient' }
+        diets:
+          type: array
+          maxItems: 4
+          description: Additiv seit 0.18.0; VEGAN kommt immer mit VEGETARIAN und LACTOSE_FREE
+          items: { $ref: '#/components/schemas/RecipeDiet' }
         categorized: { type: boolean, description: 'Additiv seit 0.17.0; false, solange kein Elternteil die Zuordnung gespeichert hat' }
+        dietsConfirmed: { type: boolean, description: 'Additiv seit 0.18.0; false, solange kein Elternteil die Ernährungsform gespeichert hat' }
         ingredientNames:
           type: array
           maxItems: 30
@@ -2883,6 +2909,14 @@ components:
           maxItems: 2
           description: Additiv seit 0.17.0; fehlt/null = beim Ändern unverändert, beim Anlegen keine; [] entfernt alle.
           items: { $ref: '#/components/schemas/RecipeMainIngredient' }
+        diets:
+          type: array
+          nullable: true
+          maxItems: 4
+          description: >-
+            Additiv seit 0.18.0; fehlt/null = unverändert, [] entfernt alle. Gesetzt = Ernährungsform bestätigt. VEGETARIAN und
+            VEGAN mit Hauptzutat MEAT oder FISH sind 400.
+          items: { $ref: '#/components/schemas/RecipeDiet' }
 
     PlanDay:
       type: object

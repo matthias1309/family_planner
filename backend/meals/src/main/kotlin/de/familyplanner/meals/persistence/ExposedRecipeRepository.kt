@@ -33,7 +33,7 @@ class ExposedRecipeRepository(
             val rows = MealRecipesTable.selectAll().toList()
             val ids = rows.map { it[MealRecipesTable.id] }
             val images = recipeImageIds(ids)
-            val categories = recipeCategoriesOf(rows.associate { it[MealRecipesTable.id] to it.confirmed() })
+            val categories = recipeCategoriesOf(rows)
             val ingredientNames = ingredientNamesByRecipe()
             val lastPlanned = lastPlannedDays(today)
             rows.map {
@@ -52,12 +52,16 @@ class ExposedRecipeRepository(
 
     override suspend fun saveCategories(
         id: RecipeId,
-        categories: RecipeCategories,
         at: Instant,
+        change: (RecipeCategories) -> RecipeCategories,
     ): Boolean =
         dbQuery(db) {
-            val updated = MealRecipesTable.update({ MealRecipesTable.id eq id.value }) { it[categorizedAt] = at.toEpochMilli() }
-            if (updated == 0) return@dbQuery false
+            val row = MealRecipesTable.selectAll().where { MealRecipesTable.id eq id.value }.firstOrNull() ?: return@dbQuery false
+            val categories = change(recipeCategoriesOf(listOf(row)).getValue(id.value))
+            MealRecipesTable.update({ MealRecipesTable.id eq id.value }) {
+                it[categorizedAt] = at.toEpochMilli().takeIf { categories.confirmed }
+                it[dietsConfirmedAt] = at.toEpochMilli().takeIf { categories.dietsConfirmed }
+            }
             deleteCategories(id)
             insertCategories(id, categories)
             true
@@ -88,6 +92,7 @@ class ExposedRecipeRepository(
                 it[createdAt] = at.toEpochMilli()
                 it[updatedAt] = at.toEpochMilli()
                 it[categorizedAt] = at.toEpochMilli().takeIf { recipe.categories.confirmed }
+                it[dietsConfirmedAt] = at.toEpochMilli().takeIf { recipe.categories.dietsConfirmed }
             }
             insertContent(recipe)
             insertCategories(recipe.id, recipe.categories)
@@ -109,6 +114,8 @@ class ExposedRecipeRepository(
                 it[sourceUrl] = recipe.sourceUrl
                 it[updatedAt] = at.toEpochMilli()
                 if (recipe.categories.confirmed) it[categorizedAt] = at.toEpochMilli()
+                // Unconditional: a conflict with meat or fish has to reopen the recipe.
+                it[dietsConfirmedAt] = at.toEpochMilli().takeIf { recipe.categories.dietsConfirmed }
             }
             deleteContent(recipe.id)
             insertContent(recipe)
@@ -183,9 +190,7 @@ class ExposedRecipeRepository(
             sourceUrl = row[MealRecipesTable.sourceUrl],
             createdBy = MemberId(row[MealRecipesTable.createdBy]),
             imageId = recipeImageIds(listOf(id))[id],
-            categories = recipeCategoriesOf(mapOf(id to row.confirmed())).getValue(id),
+            categories = recipeCategoriesOf(listOf(row)).getValue(id),
         )
     }
-
-    private fun ResultRow.confirmed() = this[MealRecipesTable.categorizedAt] != null
 }

@@ -7,11 +7,11 @@ interface RecipeRepository {
     /** [today] bounds [RecipeSummary.lastPlannedOn]: later days are only planned, not eaten yet. */
     suspend fun findAllSummaries(today: LocalDate): List<RecipeSummary>
 
-    /** Atomically replaces the categories and confirms them; false if the recipe is unknown. */
+    /** Atomically applies [change] to the stored categories; false if the recipe is unknown. */
     suspend fun saveCategories(
         id: RecipeId,
-        categories: RecipeCategories,
         at: Instant,
+        change: (RecipeCategories) -> RecipeCategories,
     ): Boolean
 
     suspend fun findById(id: RecipeId): Recipe?
